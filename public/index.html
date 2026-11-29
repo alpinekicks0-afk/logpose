@@ -976,11 +976,17 @@ function frame(c){
   return `<div class="frame${c.kind==="sheet"?" sheet":""}">${img}</div>`;
 }
 
+const NOT_OUT_YET = 1e9;
 function popKey(c){
   if (c.popOverride){ const m = String(c.popOverride).match(/[\d,]+/); if (m){ const n = parseInt(m[0].replace(/,/g,""),10); if (!isNaN(n)) return n; } }
   const t = totals(c);
   if (c.uncountable || (t.unknown && !t.events)) return Infinity;
-  return t.ongoing ? t.toDate : t.all;
+  // Rank a card from a season still being played by that season's full schedule, not by the
+  // copies handed out so far; otherwise a new prize card looks like the rarest card of its
+  // character until its events catch up. Before its first event no copy exists at all, so it
+  // sorts after every card that does. The tile still shows the count so far.
+  if (t.ongoing) return t.toDate ? t.all : NOT_OUT_YET + t.all;
+  return t.all;
 }
 function pct(n,d){ return d ? Math.round(n/d*1000)/10 + "%" : "—"; }
 function gradeLine(label, g){

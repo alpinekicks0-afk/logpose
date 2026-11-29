@@ -52,6 +52,7 @@ function totals(c){
   }
   return {all, toDate, events, eventsToDate, ongoing, unknown, packsAll, packsToDate};
 }
+const NOT_OUT_YET = 1e9;
 function popKey(c){
   if (!c.dist && !c.popOverride) return null;
   if (c.popOverride){
@@ -60,7 +61,10 @@ function popKey(c){
   }
   const t = totals(c);
   if (c.uncountable || (t.unknown && !t.events)) return null;
-  return t.ongoing ? t.toDate : t.all;
+  // Same rule as popKey() in public/index.html: a season still being played ranks by its full
+  // schedule, and a card with no copies handed out yet sorts after every card that exists.
+  if (t.ongoing) return t.toDate ? t.all : NOT_OUT_YET + t.all;
+  return t.all;
 }
 function popText(c){
   if (c.popOverride) return c.popOverride;
@@ -87,6 +91,8 @@ for (const [id, c] of Object.entries(ctx.CARDS)){
   copy.pop = popText(c);
   const pk = popKey(c);
   if (pk !== null && pk !== undefined) copy.popKey = pk;
+  // The count documented to date, for pages that rank strictly by what has been handed out.
+  if (pk !== null && pk !== undefined){ const t = totals(c); copy.popDoc = (!c.popOverride && t.ongoing) ? t.toDate : pk; }
   cards[id] = copy;
 }
 const MS_RANK = ["Crew Alt-Art","Oda Signature","Special Manga","Manga Leader","Manga Rare","Event Manga","Gold SSP","Silver SSP","Demon Pack SSP","Wanted SP","Special Alt-Art","SP Card","Anime 25th parallel","Chinese TR","French TR","Japanese TR","Treasure Rare"];

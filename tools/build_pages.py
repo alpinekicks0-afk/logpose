@@ -842,8 +842,8 @@ def main(site_json, out_dir):
     # The most linkable page on the site: a single ranked list is the thing
     # people cite and argue with, which is what earns inbound links.
     ranked = sorted(
-        [i for i in card_slug if cards[i].get("popKey")],
-        key=lambda i: (cards[i]["popKey"], cards[i]["name"]))
+        [i for i in card_slug if cards[i].get("popDoc")],
+        key=lambda i: (cards[i]["popDoc"], cards[i]["name"]))
     if ranked:
         body = ['<nav class="crumb"><a href="/">Log Pose</a> › Rarest cards</nav>',
                 "<h1>The rarest ONE PIECE Card Game cards, by documented population</h1>",
