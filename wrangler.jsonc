@@ -23,5 +23,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "logpose-accounts", "database_id": "b9a6092a-d9da-481c-a287-266368d73f2c" }
   ],
-  "previews": {}
+  // Preview builds use their own database, so testing never touches members' data.
+  "previews": {
+    "d1_databases": [
+      { "binding": "DB", "database_name": "logpose-accounts-preview", "database_id": "bd17eb2a-db15-4b2b-a6bb-99b77be4d78e" }
+    ]
+  }
 }
