@@ -16,8 +16,12 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
-  // Accounts stay switched off until a D1 database is bound as DB (here for
-  // production, and under "previews" for preview builds) and the sign-in and
-  // captcha keys are set. See docs/accounts-setup.md.
+  // Accounts need a D1 database bound as DB (here for the live site, and under
+  // "previews" for preview builds) plus the sign-in and captcha keys. Until
+  // every piece is present the Account page says accounts are not switched on.
+  // See docs/accounts-setup.md.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "logpose-accounts", "database_id": "b9a6092a-d9da-481c-a287-266368d73f2c" }
+  ],
   "previews": {}
 }
