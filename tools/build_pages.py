@@ -1067,8 +1067,8 @@ def main(site_json, out_dir):
 <li><strong>Reports.</strong> If you report an account, what you wrote and which account and chat it concerns.</li>
 </ul>
 <h2>Who can see your account</h2>
-<p>A <strong>private</strong> account cannot be found in search. Only friends you have accepted can see its wishlist, collection and links, and nobody is sent a chat request about cards it owns. A <strong>public</strong> account can be found by other signed-in members, who can see its wishlist, collection and links; when a card in a public collection is on someone's wishlist, both people get a chat request naming that card. Nothing in an account is shown to visitors who are not signed in, and accounts are kept out of search engines.</p>
-<p>If you add a card to your wishlist, the public collectors who own it are sent a chat request. They see your username only if your account is public, you are friends, or you both accept.</p>
+<p>A <strong>private</strong> account cannot be found in search. Only friends you have accepted can see its wishlist, collection and links, and it gets chat requests only with those friends. A <strong>public</strong> account can be found by other signed-in members, who can see its wishlist, collection and links.</p>
+<p>A chat request is sent when a card on one member's wishlist is in another member's collection. It goes to both people, names the card and shows each of them the other's username. Requests are only created between two public accounts, or between two friends. Nothing in an account is shown to visitors who are not signed in, and accounts are kept out of search engines.</p>
 <h2>Chats</h2>
 <p>A chat opens only when both people accept a request. Messages are stored in our database so they can be delivered; they are private to the two of you but are not end-to-end encrypted. We read a chat only when one of the two people in it reports it, in order to look into that report.</p>
 <h2>Deleting your account</h2>

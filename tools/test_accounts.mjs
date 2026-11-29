@@ -53,6 +53,7 @@ class Client {
 }
 
 const CARD_A = "luffy-st01-001-serial-2023", CARD_B = "borsalino-op02-114-2023", CARD_C = "kuzan-op02-096-2023";
+const CARD_D = "nami-op15-108-regional-2627s2", CARD_E = "robin-op15-109-regional-2627s2", CARD_F = "luffy-op15-119-regional-2627s2";
 
 try {
   // ---- signed out -------------------------------------------------------------
@@ -130,24 +131,18 @@ try {
   eq((await alice.call("/api/collection/" + col[0].id, "PATCH", { grader: "psa", grade: "8" })).ok, true, "grade can be changed");
   eq((await alice.call("/api/card-status?card=" + CARD_A)).owned.length, 7, "card status shows owned copies");
 
-  // ---- matching: wishlist meets a public collection -----------------------------------
+  // ---- matching: a public wishlist meets a public collection ----------------------------
   const bob = new Client("bob");
-  eq((await bob.signUp({ isPublic: false })).ok, true, "bob signs up (private)");
+  eq((await bob.signUp()).ok, true, "bob signs up (public)");
   eq((await bob.call("/api/collection/" + col[0].id, "PATCH", { grader: "raw", grade: "" })).status, 404, "cannot edit someone else's collection entry");
   eq((await bob.call("/api/collection/" + col[0].id, "DELETE")).status, 404, "cannot delete someone else's collection entry");
   eq((await bob.call("/api/wishlist/" + CARD_A, "PUT")).ok, true, "bob wishes for a card alice owns");
   let aReq = (await alice.call("/api/requests")).items, bReq = (await bob.call("/api/requests")).items;
   eq([aReq.length, bReq.length], [1, 1], "both get exactly one chat request (7 copies, one request)");
-  eq([aReq[0].cardId, aReq[0].role, aReq[0].other], [CARD_A, "owner", null], "owner sees the card; private wisher's name is hidden");
+  eq([aReq[0].cardId, aReq[0].role, aReq[0].other], [CARD_A, "owner", "bob"], "owner sees the card and who wants it");
   eq([bReq[0].cardId, bReq[0].role, bReq[0].other], [CARD_A, "wisher", "alice"], "wisher sees the card and the public owner");
   eq([(await alice.call("/api/me")).counts.requests, (await bob.call("/api/me")).counts.requests], [1, 1], "both are notified");
   eq((await alice.call("/api/chats")).items.length, 0, "no chat before both accept");
-
-  // A private owner produces no request at all.
-  eq((await bob.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" })).ok, true, "private bob owns card B");
-  eq((await alice.call("/api/wishlist/" + CARD_B, "PUT")).ok, true, "alice wishes for card B");
-  eq((await alice.call("/api/requests")).items.length, 1, "no request for a private owner's card");
-  eq((await bob.call("/api/requests")).items.length, 1, "private owner is not notified either");
 
   // A stranger cannot answer or see someone else's request.
   const carol = new Client("carol");
@@ -163,7 +158,7 @@ try {
   r = await alice.call("/api/requests/" + aReq[0].id, "POST", { action: "accept" });
   ok(r.connected === true && r.chatId > 0, "second accept opens the chat");
   const chatId = r.chatId;
-  eq((await alice.call("/api/requests")).items[0].other, "bob", "names are shown once connected");
+  eq((await alice.call("/api/requests")).items[0].connected, true, "the request shows as connected");
 
   // ---- chat -------------------------------------------------------------------------------
   let msgs = await bob.call(`/api/chats/${chatId}/messages`);
@@ -206,6 +201,13 @@ try {
   eq((await dave.call("/api/chats")).items.length, 0, "no chat after a decline");
 
   // ---- profiles, privacy and search ----------------------------------------------------------------
+  // bob goes private. A private account gets no chat requests with people who are not friends.
+  eq((await bob.call("/api/me", "PATCH", { isPublic: false })).user.isPublic, false, "bob goes private");
+  eq((await bob.call("/api/chats")).items.length, 1, "going private keeps chats that were already open");
+  eq((await bob.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" })).ok, true, "private bob owns card B");
+  eq((await alice.call("/api/wishlist/" + CARD_B, "PUT")).ok, true, "alice wishes for card B");
+  eq((await alice.call("/api/requests")).items.filter(x => x.cardId === CARD_B).length, 0, "no request about a private stranger's card");
+  eq((await bob.call("/api/requests")).items.filter(x => x.cardId === CARD_B).length, 0, "and the private owner is not asked either");
   eq((await carol.call("/api/users/search?q=al")).items.map(u => u.username), ["alice"], "public profile is found");
   eq((await carol.call("/api/users/search?q=bo")).items.length, 0, "private profile is not found");
   eq((await carol.call("/api/users/search?q=%25")).items.length, 0, "wildcards do not list everyone");
@@ -243,6 +245,8 @@ try {
   eq((await alice.call("/api/requests")).items.filter(x => x.cardId === CARD_B).length, 1, "going public offers it again");
 
   // ---- blocks ---------------------------------------------------------------------------------------
+  await bob.call("/api/me", "PATCH", { isPublic: true });
+  eq((await alice.call("/api/requests")).items.filter(x => x.cardId === CARD_B && x.other === "bob").length, 1, "bob going public opens the request about his card B");
   eq((await bob.call("/api/blocks", "POST", { username: "alice" })).ok, true, "bob blocks alice");
   eq((await alice.call(`/api/chats/${chatId}/messages`, "POST", { body: "hello?" })).error, "blocked", "blocked: alice cannot message");
   eq((await bob.call(`/api/chats/${chatId}/messages`, "POST", { body: "hello?" })).error, "blocked", "blocked: bob cannot message either");
@@ -294,6 +298,48 @@ try {
   const bob2 = new Client("bob");
   eq((await bob2.signUp()).ok, true, "a deleted identity can sign up again");
   eq((await bob2.call("/api/wishlist")).items.length, 0, "and starts empty");
+
+  // ---- private accounts only get chat requests with friends ----------------------------------------------------
+  const paula = new Client("paula"), quinn = new Client("quinn");
+  await paula.signUp({ isPublic: false });
+  await quinn.signUp();
+  const reqs = async who => (await who.call("/api/requests")).items;
+  const shape = items => items.map(x => [x.cardId, x.role, x.other, x.connected]).sort();
+  await quinn.call("/api/collection", "POST", { cardId: CARD_D, grader: "psa", grade: "9" });
+  await paula.call("/api/wishlist/" + CARD_D, "PUT");
+  eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "private wisher + public stranger who owns the card: no request for either");
+  await paula.call("/api/collection", "POST", { cardId: CARD_E, grader: "raw" });
+  await quinn.call("/api/wishlist/" + CARD_E, "PUT");
+  eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "private owner + public stranger who wants the card: no request for either");
+  eq((await paula.call("/api/friends", "POST", { username: "quinn" })).relation, "requested", "private paula asks quinn to be friends");
+  eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "a friend request that is not accepted yet changes nothing");
+  eq((await quinn.call("/api/friends/paula", "POST", { action: "accept" })).relation, "friends", "quinn accepts");
+  eq(shape(await reqs(paula)), [[CARD_D, "wisher", "quinn", false], [CARD_E, "owner", "quinn", false]], "once friends, paula gets both requests");
+  eq(shape(await reqs(quinn)), [[CARD_D, "owner", "paula", false], [CARD_E, "wisher", "paula", false]], "and so does quinn");
+  eq([(await paula.call("/api/me")).counts.requests, (await quinn.call("/api/me")).counts.requests], [2, 2], "both are notified");
+  await quinn.call("/api/collection", "POST", { cardId: CARD_F, grader: "bgs", grade: "9.5" });
+  await paula.call("/api/wishlist/" + CARD_F, "PUT");
+  eq((await reqs(paula)).filter(x => x.cardId === CARD_F).length, 1, "new cards added while friends also raise a request");
+  // one becomes a chat, one is declined, one stays open
+  const pick = async (who, card) => (await reqs(who)).find(x => x.cardId === card).id;
+  await paula.call("/api/requests/" + await pick(paula, CARD_D), "POST", { action: "accept" });
+  r = await quinn.call("/api/requests/" + await pick(quinn, CARD_D), "POST", { action: "accept" });
+  ok(r.connected === true, "friends connect about card D");
+  const pqChat = r.chatId;
+  await paula.call("/api/requests/" + await pick(paula, CARD_E), "POST", { action: "decline" });
+  const openF = await pick(quinn, CARD_F);
+  // the friendship ends: the open request goes, the chat stays
+  eq((await quinn.call("/api/friends/paula", "POST", { action: "remove" })).relation, "none", "quinn removes paula as a friend");
+  eq(shape(await reqs(paula)), [[CARD_D, "wisher", "quinn", true]], "open requests are withdrawn when the friendship ends; the chat they opened stays");
+  eq((await quinn.call("/api/requests/" + openF, "POST", { action: "accept" })).status, 404, "a withdrawn request cannot be accepted");
+  eq((await paula.call(`/api/chats/${pqChat}/messages`, "POST", { body: "still here" })).ok, true, "the existing chat still works");
+  eq((await quinn.call("/api/users/paula")).status, 404, "and paula's private profile is hidden again");
+  // paula goes public: public + public may match again, but her earlier "no" stands
+  await paula.call("/api/me", "PATCH", { isPublic: true });
+  eq(shape(await reqs(quinn)), [[CARD_F, "owner", "paula", false], [CARD_D, "owner", "paula", true]], "going public reopens the open request; the declined one stays closed");
+  await paula.call("/api/me", "PATCH", { isPublic: false });
+  eq(shape(await reqs(quinn)), [[CARD_D, "owner", "paula", true]], "going private withdraws it again");
+  eq([(await paula.call("/api/me")).counts.requests, (await quinn.call("/api/me")).counts.requests], [0, 0], "nothing is left waiting");
 
   // ---- rate limits ------------------------------------------------------------------------------------------
   const fast = new Client("speedy");

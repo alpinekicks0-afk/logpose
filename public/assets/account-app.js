@@ -178,8 +178,8 @@
       h("label", { for: "lpa-username", text: "Choose a username" }), name,
       h("p", { class: "hint", text: "3–20 letters, numbers or underscores. This is the name other collectors see." }),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection. You cannot be found in search.")),
-      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist and collection, and collectors who want a card you own can send you a chat request.")),
+      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection, and you only get chat requests with friends. You cannot be found in search.")),
+      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. You get chat requests with any public collector who owns a card you want, or wants a card you own.")),
       h("label", { class: "check", for: "lpa-adult" }, adult, h("span", { text: "I am 18 or older." })),
       h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ".")),
       h("label", { text: "Confirm you are a real person" }), captcha,
@@ -262,7 +262,9 @@
       return b;
     });
     frame.appendChild(h("h2", { text: "Wishlist" }));
-    frame.appendChild(h("p", { class: "muted", text: "Cards you are looking for. If a public collector owns one, you will both get a chat request." }));
+    frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
+      ? "Cards you are looking for. If a public collector or one of your friends owns one, you will both get a chat request."
+      : "Cards you are looking for. Your profile is private, so you only get a chat request when one of your friends owns one." }));
     frame.appendChild(search); frame.appendChild(empty); frame.appendChild(grid);
     load().catch(function (e) { flash(frame, e.message); });
   }
@@ -299,8 +301,8 @@
     });
     frame.appendChild(h("h2", { text: "Collection" }));
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
-      ? "Cards you own, with their grade. Your profile is public, so collectors who want one of these can send you a chat request."
-      : "Cards you own, with their grade. Your profile is private, so only your friends can see this." }));
+      ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend wants one of these."
+      : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend wants one." }));
     frame.appendChild(search); frame.appendChild(empty); frame.appendChild(grid);
     load().catch(function (e) { flash(frame, e.message); });
   }
@@ -319,7 +321,7 @@
   // ---- chat requests -------------------------------------------------------
   function viewRequests(frame) {
     frame.appendChild(h("h2", { text: "Chat requests" }));
-    frame.appendChild(h("p", { class: "muted", text: "When a card on someone's wishlist is in a public collector's collection, both get a request here. A chat opens only if both of you accept." }));
+    frame.appendChild(h("p", { class: "muted", text: "When a card on one person's wishlist is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. A chat opens only if both of you accept." }));
     var body = h("div"); frame.appendChild(body);
     function load() {
       return api("/api/requests").then(function (d) {
@@ -567,8 +569,8 @@
       h("label", { text: "Username" }), h("p", { style: "margin:0" }, h("b", { text: S.me.username }), " ",
         h("a", { href: profileHref(S.me.username), text: "View your profile" })),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends can see your wishlist and collection. You cannot be found in search, and nobody is sent a chat request about cards you own.")),
-      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. Collectors who want a card you own get a chat request.")),
+      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection, and you only get chat requests with friends. You cannot be found in search.")),
+      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. You get chat requests with any public collector who owns a card you want, or wants a card you own.")),
       h("label", { for: "lpa-ig", text: "Instagram" }), ig, h("p", { class: "hint", text: "Your username or profile link. Shown on your profile." }),
       h("label", { for: "lpa-refs", text: "Refs link" }), refs, h("p", { class: "hint", text: "A link to your references from past deals, starting with https://. Shown on your profile." }),
       h("div", { class: "lpa-row", style: "margin-top:16px" }, save, saved));

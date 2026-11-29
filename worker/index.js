@@ -199,6 +199,55 @@ async function blockedEitherWay(env, a, b) {
 const NO_BLOCK = (a, b) =>
   `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${a} AND b.blocked_id = ${b}) OR (b.blocker_id = ${b} AND b.blocked_id = ${a}))`;
 
+const FRIENDS = (a, b) =>
+  `EXISTS (SELECT 1 FROM friendships fr WHERE fr.user_lo = MIN(${a}, ${b}) AND fr.user_hi = MAX(${a}, ${b}) AND fr.status = 'accepted')`;
+
+// Who may be sent a chat request about a card: two public accounts, or two
+// friends. A private account therefore only ever gets requests with friends.
+const MAY_MATCH = (wisher, owner) =>
+  `(((SELECT is_public FROM users WHERE id = ${wisher}) = 1 AND (SELECT is_public FROM users WHERE id = ${owner}) = 1)
+    OR ${FRIENDS(wisher, owner)})`;
+
+// Create the chat requests that are allowed for cards on this person's wishlist.
+// cardId / otherId narrow it to one card or one other person; null means all.
+function offerAsWisher(env, userId, cardId, otherId, max) {
+  return q(env,
+    `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
+     SELECT DISTINCT ?1, c.user_id, c.card_id, ?2, ?2
+       FROM wishlist w JOIN collection c ON c.card_id = w.card_id AND c.user_id <> ?1
+      WHERE w.user_id = ?1 AND (?3 IS NULL OR w.card_id = ?3) AND (?4 IS NULL OR c.user_id = ?4)
+        AND ${MAY_MATCH("?1", "c.user_id")} AND ${NO_BLOCK("?1", "c.user_id")}
+      LIMIT ${Number(max)}`, userId, now(), cardId, otherId).run();
+}
+
+// ...and for cards in this person's collection that others are wishing for.
+function offerAsOwner(env, userId, cardId, otherId, max) {
+  return q(env,
+    `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
+     SELECT DISTINCT w.user_id, ?1, w.card_id, ?2, ?2
+       FROM collection c JOIN wishlist w ON w.card_id = c.card_id AND w.user_id <> ?1
+      WHERE c.user_id = ?1 AND (?3 IS NULL OR c.card_id = ?3) AND (?4 IS NULL OR w.user_id = ?4)
+        AND ${MAY_MATCH("w.user_id", "?1")} AND ${NO_BLOCK("w.user_id", "?1")}
+      LIMIT ${Number(max)}`, userId, now(), cardId, otherId).run();
+}
+
+// New friends: open requests for the cards one wants and the other owns, both ways.
+async function offerBetween(env, a, b) {
+  await offerAsWisher(env, a, null, b, 100);
+  await offerAsOwner(env, a, null, b, 100);
+}
+
+// Withdraw open requests that are no longer allowed (someone went private, or a
+// friendship ended). Chats both people accepted stay; a "no" stays a "no".
+function withdrawMatches(env, userId, otherId) {
+  return q(env,
+    `DELETE FROM matches
+      WHERE (wisher_id = ?1 OR owner_id = ?1) AND (?2 IS NULL OR wisher_id = ?2 OR owner_id = ?2)
+        AND wisher_status <> 'declined' AND owner_status <> 'declined'
+        AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')
+        AND NOT ${MAY_MATCH("wisher_id", "owner_id")}`, userId, otherId).run();
+}
+
 // ------------------------------------------------------------------- auth --
 
 function safeNext(v) {
@@ -382,10 +431,10 @@ async function getMe(request, env, me) {
     return json({ user: null, signupPending: !!pending }, 200, headers);
   }
   const [reqs, unread, friends] = await env.DB.batch([
-    q(env, `SELECT COUNT(*) n FROM matches m JOIN users uo ON uo.id = m.owner_id
+    q(env, `SELECT COUNT(*) n FROM matches m
              WHERE ((m.wisher_id = ?1 AND m.wisher_status = 'pending' AND m.owner_status <> 'declined')
                  OR (m.owner_id = ?1 AND m.owner_status = 'pending' AND m.wisher_status <> 'declined'))
-               AND uo.is_public = 1 AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}`, me.id),
+               AND ${MAY_MATCH("m.wisher_id", "m.owner_id")} AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}`, me.id),
     q(env, `SELECT COUNT(*) n FROM messages mm JOIN chats c ON c.id = mm.chat_id
              WHERE (c.user_lo = ?1 OR c.user_hi = ?1) AND (mm.sender_id IS NULL OR mm.sender_id <> ?1)
                AND mm.id > COALESCE((SELECT last_read_id FROM chat_reads r WHERE r.chat_id = c.id AND r.user_id = ?1), 0)`, me.id),
@@ -405,16 +454,13 @@ async function patchMe(request, env, me) {
   const isPublic = "isPublic" in body ? (body.isPublic === true ? 1 : 0) : me.is_public;
   await q(env, `UPDATE users SET instagram = ?, refs_url = ?, is_public = ? WHERE id = ?`, instagram, refsUrl, isPublic, me.id).run();
   if (isPublic && !me.is_public) {
-    // Newly public: offer this collection to everyone already wishing for those cards.
-    await q(env,
-      `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
-       SELECT w.user_id, ?1, w.card_id, ?2, ?2
-         FROM wishlist w JOIN (SELECT DISTINCT card_id FROM collection WHERE user_id = ?1) c ON c.card_id = w.card_id
-        WHERE w.user_id <> ?1 AND ${NO_BLOCK("w.user_id", "?1")} LIMIT 300`, me.id, now()).run();
+    // Newly public: open requests with the other public accounts whose lists meet this one's.
+    await offerAsOwner(env, me.id, null, null, 300);
+    await offerAsWisher(env, me.id, null, null, 300);
   }
   if (!isPublic && me.is_public) {
-    // Gone private: withdraw every request that is not already a two-way yes.
-    await q(env, `DELETE FROM matches WHERE owner_id = ? AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id).run();
+    // Gone private: withdraw open requests with everyone who is not a friend.
+    await withdrawMatches(env, me.id, null);
   }
   return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl } });
 }
@@ -458,13 +504,8 @@ async function addWish(env, me, cardId) {
   const count = await q(env, `SELECT COUNT(*) n FROM wishlist WHERE user_id = ?`, me.id).first();
   if (count.n >= MAX_WISHLIST) throw new HttpError(400, "full", "Your wishlist is full.");
   await q(env, `INSERT OR IGNORE INTO wishlist (user_id, card_id, created_at) VALUES (?, ?, ?)`, me.id, cardId, now()).run();
-  // Offer a chat with public collectors who already own this card.
-  await q(env,
-    `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
-     SELECT ?1, c.user_id, ?2, ?3, ?3
-       FROM (SELECT DISTINCT user_id FROM collection WHERE card_id = ?2 AND user_id <> ?1) c
-       JOIN users u ON u.id = c.user_id AND u.is_public = 1
-      WHERE ${NO_BLOCK("?1", "c.user_id")} LIMIT 25`, me.id, cardId, now()).run();
+  // Offer a chat with the collectors who own this card and may be matched with this account.
+  await offerAsWisher(env, me.id, cardId, null, 25);
   return json({ ok: true });
 }
 
@@ -493,12 +534,7 @@ async function addOwned(request, env, me) {
   if (count.n >= MAX_COLLECTION) throw new HttpError(400, "full", "Your collection is full.");
   const r = await q(env, `INSERT INTO collection (user_id, card_id, grader, grade, created_at) VALUES (?, ?, ?, ?, ?)`,
     me.id, cardId, g.grader, g.grade, now()).run();
-  if (me.is_public) {
-    await q(env,
-      `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
-       SELECT w.user_id, ?1, ?2, ?3, ?3 FROM wishlist w
-        WHERE w.card_id = ?2 AND w.user_id <> ?1 AND ${NO_BLOCK("w.user_id", "?1")} LIMIT 25`, me.id, cardId, now()).run();
-  }
+  await offerAsOwner(env, me.id, cardId, null, 25);
   return json({ ok: true, item: { id: r.meta.last_row_id, cardId, grader: g.grader, grade: g.grade } });
 }
 
@@ -534,9 +570,9 @@ async function cardStatus(env, me, cardId) {
 async function listRequests(env, me) {
   const r = await q(env,
     `SELECT m.id, m.card_id, m.wisher_id, m.owner_id, m.wisher_status, m.owner_status, m.created_at,
-            uw.username wname, uw.is_public wpub, uo.username oname, uo.is_public opub,
+            uw.username wname, uo.username oname,
             (SELECT c.id FROM chats c WHERE c.user_lo = MIN(m.wisher_id, m.owner_id) AND c.user_hi = MAX(m.wisher_id, m.owner_id)) chat_id,
-            (SELECT 1 FROM friendships f WHERE f.user_lo = MIN(m.wisher_id, m.owner_id) AND f.user_hi = MAX(m.wisher_id, m.owner_id) AND f.status = 'accepted') friends
+            ${MAY_MATCH("m.wisher_id", "m.owner_id")} allowed
        FROM matches m JOIN users uw ON uw.id = m.wisher_id JOIN users uo ON uo.id = m.owner_id
       WHERE (m.wisher_id = ?1 OR m.owner_id = ?1) AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}
       ORDER BY m.updated_at DESC, m.id DESC LIMIT 300`, me.id).all();
@@ -547,12 +583,10 @@ async function listRequests(env, me) {
     const theirs = iAmWisher ? m.owner_status : m.wisher_status;
     const connected = mine === "accepted" && theirs === "accepted";
     if (mine === "declined" || theirs === "declined") continue;   // a "no" from either side closes it quietly
-    if (!connected && !m.opub) continue;                           // the owner has since gone private
-    const otherPublic = iAmWisher ? !!m.opub : !!m.wpub;
-    const showName = otherPublic || connected || !!m.friends;
+    if (!connected && !m.allowed) continue;                        // one of them has since gone private
     items.push({
       id: m.id, cardId: m.card_id, role: iAmWisher ? "wisher" : "owner",
-      other: showName ? (iAmWisher ? m.oname : m.wname) : null,
+      other: iAmWisher ? m.oname : m.wname,
       mine, theirs, connected, chatId: connected ? m.chat_id : null, createdAt: m.created_at,
     });
   }
@@ -563,12 +597,12 @@ async function answerRequest(request, env, me, idRaw) {
   const body = await readJson(request);
   const action = body.action;
   if (action !== "accept" && action !== "decline") throw new HttpError(400, "bad_action", "Choose accept or decline.");
-  const m = await q(env, `SELECT m.*, uo.is_public opub FROM matches m JOIN users uo ON uo.id = m.owner_id WHERE m.id = ?`, Number(idRaw) || 0).first();
+  const m = await q(env, `SELECT m.*, ${MAY_MATCH("m.wisher_id", "m.owner_id")} allowed FROM matches m WHERE m.id = ?`, Number(idRaw) || 0).first();
   if (!m || (m.wisher_id !== me.id && m.owner_id !== me.id)) throw new HttpError(404, "not_found", "That chat request no longer exists.");
   const iAmWisher = m.wisher_id === me.id;
   const otherId = iAmWisher ? m.owner_id : m.wisher_id;
   const theirs = iAmWisher ? m.owner_status : m.wisher_status;
-  if (theirs === "declined" || await blockedEitherWay(env, me.id, otherId)) {
+  if (theirs === "declined" || !m.allowed || await blockedEitherWay(env, me.id, otherId)) {
     throw new HttpError(404, "not_found", "That chat request no longer exists.");
   }
   const column = iAmWisher ? "wisher_status" : "owner_status";
@@ -714,6 +748,7 @@ async function requestFriend(request, env, me) {
   if (f) {
     if (f.status === "pending" && f.requested_by === u.id) {   // they already asked: this is a yes
       await q(env, `UPDATE friendships SET status = 'accepted' WHERE user_lo = ? AND user_hi = ?`, lo, hi).run();
+      await offerBetween(env, me.id, u.id);
       return json({ ok: true, relation: "friends" });
     }
     return json({ ok: true, relation: f.status === "accepted" ? "friends" : "requested" });
@@ -734,10 +769,12 @@ async function answerFriend(request, env, me, username) {
   if (body.action === "accept") {
     if (f.status !== "pending" || f.requested_by === me.id) throw new HttpError(400, "bad_action", "There is no request from them to accept.");
     await q(env, `UPDATE friendships SET status = 'accepted' WHERE user_lo = ? AND user_hi = ?`, lo, hi).run();
+    await offerBetween(env, me.id, u.id);
     return json({ ok: true, relation: "friends" });
   }
   if (body.action === "decline" || body.action === "remove") {
     await q(env, `DELETE FROM friendships WHERE user_lo = ? AND user_hi = ?`, lo, hi).run();
+    await withdrawMatches(env, me.id, u.id);   // no longer friends: requests that relied on it are withdrawn
     return json({ ok: true, relation: "none" });
   }
   throw new HttpError(400, "bad_action", "Choose accept, decline or remove.");
