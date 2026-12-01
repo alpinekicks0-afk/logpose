@@ -61,6 +61,7 @@ async function api(request, env, url) {
       ready: !!env.DB,
       providers: { google: hasProvider(env, "google"), discord: hasProvider(env, "discord") },
       turnstileSiteKey: env.TURNSTILE_SITE_KEY || "",
+      captchaReady: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET),
     });
   }
   if (!env.DB) throw new HttpError(503, "not_set_up", "Accounts are not switched on yet.");
