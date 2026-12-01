@@ -14,9 +14,6 @@ branch="${WORKERS_CI_BRANCH:-}"
 if [ -z "$branch" ]; then echo "preview_secrets: not a Cloudflare preview build, nothing to do"; exit 0; fi
 name="$(printf '%s' "$branch" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-')"
 status=0
-# TEMPORARY canary: prove the put/delete commands work in this container. Removed in the next commit.
-echo "canary: put"; printf 'canary-value' | npx wrangler preview secret put LP_CANARY --name "$name"; echo "canary: put exit $?"
-echo "canary: delete"; npx wrangler preview secret delete LP_CANARY --name "$name" </dev/null; echo "canary: delete exit $?"
 for key in TURNSTILE_SECRET GOOGLE_CLIENT_SECRET DISCORD_CLIENT_SECRET; do
   value="${!key:-}"
   if [ -z "$value" ]; then echo "preview_secrets: $key is not among the build secrets, skipped"; continue; fi
