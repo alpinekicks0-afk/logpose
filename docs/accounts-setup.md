@@ -52,7 +52,7 @@ OAuth client ID → Web application. Authorised redirect URIs:
 On the consent screen: user type External, app name Log Pose, and publish it
 (the only scope used is `openid`, which needs no Google review).
 
-Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+`GOOGLE_CLIENT_ID` goes in `wrangler.jsonc`; `GOOGLE_CLIENT_SECRET` is a secret.
 
 ## 4. Sign in with Discord
 
@@ -61,7 +61,7 @@ discord.com/developers/applications → New Application → OAuth2 → Redirects
 - `https://logpose.cards/api/auth/discord/callback`
 - `https://<preview host>/api/auth/discord/callback`
 
-Secrets: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`.
+`DISCORD_CLIENT_ID` goes in `wrangler.jsonc`; `DISCORD_CLIENT_SECRET` is a secret.
 
 Either provider can be left out; the sign-in page only shows the ones that
 have both values set.
@@ -69,14 +69,30 @@ have both values set.
 ## 5. Entering the secrets
 
 Live site: Cloudflare dashboard → Workers & Pages → logpose → Settings →
-Variables and Secrets → Add → type Secret.
+Variables and secrets → Add → type Secret. Secrets entered there survive
+deploys.
 
-Previews do not inherit the live site's secrets. Set them for all previews
-with `npx wrangler preview base-config secret put <NAME>` (or in the
-dashboard's preview settings for the Worker).
+- `TURNSTILE_SECRET`
+- `GOOGLE_CLIENT_SECRET`
+- `DISCORD_CLIENT_SECRET` (only if Discord sign-in is set up)
 
-The five secrets: `TURNSTILE_SECRET`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`.
+The matching public values (`TURNSTILE_SITE_KEY`, `GOOGLE_CLIENT_ID`,
+`DISCORD_CLIENT_ID`) are not secret and live in `wrangler.jsonc` under `vars`,
+once at the top level for the live site and once under `previews`.
+
+Previews do not inherit the live site's secrets. A preview gets them from its
+own build settings: open the preview in the dashboard → Settings → Builds →
+Variables and secrets, add the same names as type Secret, and make sure its
+Preview command is
+
+```
+npx wrangler preview && if [ -f tools/preview_secrets.sh ]; then bash tools/preview_secrets.sh; fi
+```
+
+`tools/preview_secrets.sh` copies those build secrets onto the preview after
+each preview build. (This route exists because the dashboard could not add
+runtime secrets while the live Worker was static files only. New previews can
+also be given secrets with `npx wrangler preview secret put <NAME> --name <preview>`.)
 
 ## 6. Reading reports
 
