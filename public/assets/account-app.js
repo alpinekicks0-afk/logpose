@@ -755,7 +755,7 @@
 
   // ---- profile + settings ----------------------------------------------------
   function viewSettings(frame) {
-    var ig = h("input", { type: "text", id: "lpa-ig", value: S.me.instagram, maxlength: "60", autocapitalize: "off", spellcheck: "false", placeholder: "alpine.cards" });
+    var ig = h("input", { type: "text", id: "lpa-ig", value: S.me.instagram, maxlength: "60", autocapitalize: "off", spellcheck: "false", placeholder: "your.username" });
     var refs = h("input", { type: "url", id: "lpa-refs", value: S.me.refsUrl, maxlength: "300", placeholder: "https://…" });
     var pub = h("input", { type: "radio", name: "vis", id: "lpa-set-public", checked: S.me.isPublic });
     var priv = h("input", { type: "radio", name: "vis", id: "lpa-set-private", checked: !S.me.isPublic });

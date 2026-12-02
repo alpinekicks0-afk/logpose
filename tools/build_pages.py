@@ -960,12 +960,10 @@ def main(site_json, out_dir):
 <p>Some cards have a few leaks while others do not, so as a general rule of thumb, assume the true pop accounting for leaks is 20–25%, or 10–15 cards, higher than the official pop mentioned below.</p>
 <p>That's all — have fun hunting, collect the grails you love, and find your One Piece!</p>
 <p>How a count is built, and why it is not a PSA population, is on the <a href="/methodology/">methodology</a> page.</p>
-<h2>The founders</h2>
-<p>Log Pose is kept by two collectors. Alpine (<a href="https://www.instagram.com/alpine.cards/" rel="noopener">@alpine.cards</a>) and Davy (<a href="https://www.instagram.com/davy_d_xebec_/" rel="noopener">@davy_d_xebec_</a>).</p>
 <h2>Disclaimer</h2>
 <p><strong>Unofficial fan project.</strong> One Piece TCG Log Pose is an independent, non-commercial fan site. It is not affiliated with, endorsed by, sponsored by, or in any way officially connected to Bandai Co., Ltd., Bandai Namco, Shueisha, Toei Animation, Eiichiro Oda, or any of their subsidiaries or affiliates.</p>
 <p>ONE PIECE and the ONE PIECE CARD GAME, including all card names, card images, logos, characters and artwork, are the property of their respective owners. All such material appears here for identification, commentary and reference under fair use. No ownership is claimed over any of it. Population figures are our own research, compiled from the official event and product pages cited throughout the site.</p>
-<p>Nothing here is financial or investment advice. Population counts are best-effort estimates from published sources and may be incomplete or wrong; do not treat them as a guarantee of scarcity or value when buying, selling or grading a card. If you are a rights holder and want something removed, get in touch through either Instagram account above and we will take it down.</p>
+<p>Nothing here is financial or investment advice. Population counts are best-effort estimates from published sources and may be incomplete or wrong; do not treat them as a guarantee of scarcity or value when buying, selling or grading a card. If you are a rights holder and want something removed, message <a href="https://www.instagram.com/logpose.cards/" rel="noopener">@logpose.cards</a> on Instagram and we will take it down.</p>
 """.strip()
     page("/about/", out_dir, title=esc(about_title), desc=esc(about_desc),
          canon=SITE + "/about/", ogtitle=esc(about_title), ogtype="website",
@@ -1053,7 +1051,7 @@ def main(site_json, out_dir):
               "Privacy", f"""
 <h1>Privacy</h1>
 <p class="sub">Last updated {updated}.</p>
-<p>Log Pose is a fan reference site kept by two collectors (see <a href="/about/">About</a>). This page says, in plain words, what happens to information when you use logpose.cards.</p>
+<p>Log Pose is a fan reference site. This page says, in plain words, what happens to information when you use logpose.cards.</p>
 <h2>Browsing without an account</h2>
 <p>You can read every page without signing in, and when you do we collect nothing that identifies you. The site has no advertising and no tracking or advertising cookies. We do not sell or share personal information.</p>
 <h2>If you create an account</h2>

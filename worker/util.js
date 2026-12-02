@@ -100,7 +100,7 @@ export function cleanInstagram(v) {
   if (m) s = m[1];
   s = s.replace(/^@/, "");
   if (!/^[A-Za-z0-9._]{1,30}$/.test(s)) {
-    throw new HttpError(400, "bad_instagram", "Enter an Instagram username, like alpine.cards.");
+    throw new HttpError(400, "bad_instagram", "Enter an Instagram username, like logpose.cards.");
   }
   return s;
 }
