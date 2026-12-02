@@ -1110,6 +1110,29 @@ def main(site_json, out_dir):
 """)
 
     # ---- account page -------------------------------------------------------
+    # The islands (sections of the ledger) each card is filed under, for the filters in the
+    # account section. A card can sit on more than one island.
+    def section_cards(node, out):
+        if isinstance(node, dict):
+            for key, val in node.items():
+                if key == "cards" and isinstance(val, list):
+                    out.update(c if isinstance(c, str) else c.get("id") for c in val)
+                else:
+                    section_cards(val, out)
+        elif isinstance(node, list):
+            for val in node:
+                section_cards(val, out)
+        return out
+    island_keys = [k for k in tabnames if k in data["secs"] and k != "characters"]
+    island_list = [[k, tabnames[k]] for k in island_keys]
+    card_islands = {}
+    for k in island_keys:
+        for cid in section_cards(data["secs"][k], set()):
+            card_islands.setdefault(cid, []).append(k)
+    for cid, c in cards.items():
+        if c.get("tab") in island_keys and c["tab"] not in card_islands.setdefault(cid, []):
+            card_islands[cid].append(c["tab"])
+
     acct_title = "Your account | Log Pose"
     acct_html = SHELL.format(
         title=esc(acct_title), desc="Your Log Pose account: wishlist, collection, chat requests, chats and friends.",
@@ -1117,8 +1140,8 @@ def main(site_json, out_dir):
         ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
         body="""<nav class="crumb"><a href="/">Log Pose</a> › Account</nav>
 <link rel="stylesheet" href="/assets/account.css">
-<div id="lp-account"><noscript>The account section needs JavaScript.</noscript><p class="sub">Loading your account…</p></div>
-<script src="/assets/account-app.js" defer></script>""")
+<div id="lp-account" data-islands="%s"><noscript>The account section needs JavaScript.</noscript><p class="sub">Loading your account…</p></div>
+<script src="/assets/account-app.js" defer></script>""" % esc(json.dumps(island_list, ensure_ascii=False, separators=(",", ":"))))
     acct_canon = '<link rel="canonical" href="' + SITE + '/account/">\n'
     assert acct_canon in acct_html
     acct_html = acct_html.replace(acct_canon, '<meta name="robots" content="noindex">\n', 1)
@@ -1216,7 +1239,8 @@ def main(site_json, out_dir):
         f.write("var CARD_SLUGS = " + json.dumps(card_slug, ensure_ascii=False, separators=(",", ":")) + ";\n")
     sync_data_asset(out_dir)
     index = {cid: {"n": c.get("name", ""), "no": c.get("number", ""), "p": c.get("place", ""),
-                   "i": c.get("image", ""), "s": card_slug.get(cid, "")} for cid, c in cards.items()}
+                   "i": c.get("image", ""), "s": card_slug.get(cid, ""), "t": card_islands.get(cid, [])}
+             for cid, c in cards.items()}
     with open(os.path.join(out_dir, "assets", "cards-index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
 

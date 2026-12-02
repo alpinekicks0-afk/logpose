@@ -26,11 +26,13 @@ export const SCHEMA = [
      expires_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS wishlist (
      user_id INTEGER NOT NULL, card_id TEXT NOT NULL, created_at INTEGER NOT NULL,
+     position INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (user_id, card_id))`,
   `CREATE INDEX IF NOT EXISTS wishlist_card ON wishlist(card_id)`,
   `CREATE TABLE IF NOT EXISTS collection (
      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, card_id TEXT NOT NULL,
-     grader TEXT NOT NULL, grade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)`,
+     grader TEXT NOT NULL, grade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+     position INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS collection_user ON collection(user_id)`,
   `CREATE INDEX IF NOT EXISTS collection_card ON collection(card_id)`,
   // One row per (wisher, owner, card). Each side accepts or declines on its own.
@@ -79,6 +81,16 @@ const MIGRATIONS = [
       // The badge was introduced before launch, so everyone already here joined during the beta.
       `UPDATE users SET beta_tester = 1`,
     ],
+  },
+  // The order a member arranges their lists in. Lower comes first. Existing
+  // rows keep the order they were shown in before: newest first.
+  {
+    table: "collection", column: "position",
+    sql: [`ALTER TABLE collection ADD COLUMN position INTEGER NOT NULL DEFAULT 0`, `UPDATE collection SET position = -id`],
+  },
+  {
+    table: "wishlist", column: "position",
+    sql: [`ALTER TABLE wishlist ADD COLUMN position INTEGER NOT NULL DEFAULT 0`, `UPDATE wishlist SET position = -rowid`],
   },
 ];
 

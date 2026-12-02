@@ -65,4 +65,18 @@
 .lpa-beta{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:3px 9px 3px 7px;border-radius:999px;background:var(--sea);color:var(--gold);border:1px solid var(--gold);font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
 .lpa-beta svg{width:12px;height:12px;fill:currentColor;flex:none}
 #lp-account h1 .lpa-beta{font-size:12px;position:relative;top:-3px}
+/* Island filters and "Edit order" mode on the Wishlist and Collection tabs. */
+#lp-account [hidden]{display:none!important}
+.lpa-chips{display:flex;flex-wrap:wrap;gap:6px;margin:1.1em 0 .3em}
+.lpa-chip{font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;border:1px solid var(--rule);background:rgba(255,255,255,.3);color:var(--ink);cursor:pointer}
+.lpa-chip .n{margin-left:6px;font-weight:500;opacity:.65}
+.lpa-chip.on{background:var(--sea);color:#efe3c6;border-color:var(--sea)}
+.lpa-editbar{display:flex;gap:8px;justify-content:flex-end;min-height:0;margin:.5em 0 0}
+.lpa-card.editing{border-style:dashed;border-color:rgba(36,26,16,.4)}
+.lpa-move{display:flex;gap:6px;align-items:stretch}
+.lpa-move .lpa-btn{padding:6px 9px}
+.lpa-handle{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;border-radius:8px;background:var(--sea);color:#efe3c6;font:600 12px/1 system-ui,sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lpa-handle svg{width:13px;height:13px;fill:currentColor}
+.lpa-card.drag{opacity:.55;outline:2px solid var(--gold);outline-offset:2px}
+body.lpa-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 

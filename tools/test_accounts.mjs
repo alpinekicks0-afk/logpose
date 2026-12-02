@@ -358,6 +358,40 @@ try {
   const sess = env.DB._raw.prepare(`SELECT token_hash FROM sessions`).all().map(x => x.token_hash);
   ok(!sess.includes(alice.jar.get("lp_s")), "session tokens are stored hashed, not as issued");
 
+  // ---- arranging lists ------------------------------------------------------------------------------------------------
+  const orla = new Client("orla");
+  await orla.signUp();
+  const col2 = async () => (await orla.call("/api/collection")).items;
+  const wish2 = async () => (await orla.call("/api/wishlist")).items.map(x => x.cardId);
+  for (const c of [CARD_D, CARD_E, CARD_F]) await orla.call("/api/collection", "POST", { cardId: c, grader: "raw" });
+  eq((await col2()).map(x => x.cardId), [CARD_F, CARD_E, CARD_D], "a collection starts newest first");
+  let ids = (await col2()).map(x => x.id);                       // [F, E, D]
+  eq((await orla.call("/api/order/collection", "PUT", { ids: [ids[2], ids[0], ids[1]] })).ok, true, "a new order is saved");
+  eq((await col2()).map(x => x.cardId), [CARD_D, CARD_F, CARD_E], "and the collection comes back in that order");
+  eq((await carol.call("/api/users/orla")).collection.map(x => x.cardId), [CARD_D, CARD_F, CARD_E], "other members see the same order");
+  await orla.call("/api/collection", "POST", { cardId: CARD_A, grader: "psa", grade: "10" });
+  eq((await col2()).map(x => x.cardId), [CARD_A, CARD_D, CARD_F, CARD_E], "a card added later goes to the front");
+  ids = (await col2()).map(x => x.id);
+  eq((await orla.call("/api/order/collection", "PUT", { ids: [ids[3], ids[2]] })).ok, true, "a partial order is accepted");
+  eq((await col2()).map(x => x.cardId).slice(-2).sort(), [CARD_D, CARD_F].sort(), "cards left out of an order are not lost");
+  eq((await col2()).length, 4, "nothing is added or removed by reordering");
+  const aliceIds = (await alice.call("/api/collection")).items.map(x => x.id);
+  const aliceBefore = (await alice.call("/api/collection")).items.map(x => x.id);
+  await orla.call("/api/order/collection", "PUT", { ids: aliceIds.slice().reverse() });
+  eq((await alice.call("/api/collection")).items.map(x => x.id), aliceBefore, "nobody can rearrange someone else's collection");
+  eq((await orla.call("/api/order/collection", "PUT", { ids: "nope" })).error, "bad_order", "a malformed order is refused");
+  eq((await orla.call("/api/order/collection", "PUT", { ids: [1.5, -2] })).error, "bad_order", "non-id values are refused");
+  eq((await orla.call("/api/order/elsewhere", "PUT", { ids: [] })).status, 404, "only wishlist and collection can be ordered");
+  eq((await anon.call("/api/order/collection", "PUT", { ids: [] })).status, 401, "ordering needs sign-in");
+  for (const c of [CARD_A, CARD_B, CARD_C]) await orla.call("/api/wishlist/" + c, "PUT");
+  eq(await wish2(), [CARD_C, CARD_B, CARD_A], "a wishlist starts newest first");
+  eq((await orla.call("/api/order/wishlist", "PUT", { cardIds: [CARD_A, CARD_C, CARD_B] })).ok, true, "a wishlist order is saved");
+  eq(await wish2(), [CARD_A, CARD_C, CARD_B], "and the wishlist comes back in that order");
+  eq((await carol.call("/api/users/orla")).wishlist, [CARD_A, CARD_C, CARD_B], "other members see the wishlist in that order");
+  eq((await orla.call("/api/order/wishlist", "PUT", { cardIds: ["<script>"] })).error, "bad_order", "bad card ids are refused");
+  await orla.call("/api/wishlist/" + CARD_D, "PUT");
+  eq(await wish2(), [CARD_D, CARD_A, CARD_C, CARD_B], "a card wished for later goes to the front");
+
   // ---- beta tester badge ---------------------------------------------------------------------------------------------
   eq((await alice.call("/api/me")).user.betaTester, true, "accounts made while the beta is open are beta testers");
   eq((await carol.call("/api/users/alice")).betaTester, true, "the badge shows on the profile");
@@ -388,10 +422,19 @@ try {
   const old = await startServer(PORT + 2, { BETA_OPEN: "false" });
   old.env.DB._raw.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     is_public INTEGER NOT NULL DEFAULT 0, instagram TEXT NOT NULL DEFAULT '', refs_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
-    INSERT INTO users (username, is_public, created_at) VALUES ('founder', 1, 1);`);
+    INSERT INTO users (username, is_public, created_at) VALUES ('founder', 1, 1);
+    CREATE TABLE collection (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, card_id TEXT NOT NULL,
+      grader TEXT NOT NULL, grade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+    INSERT INTO collection (user_id, card_id, grader, created_at) VALUES (1, 'first-card', 'raw', 10), (1, 'second-card', 'raw', 20), (1, 'third-card', 'raw', 30);
+    CREATE TABLE wishlist (user_id INTEGER NOT NULL, card_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, card_id));
+    INSERT INTO wishlist (user_id, card_id, created_at) VALUES (1, 'wish-one', 10), (1, 'wish-two', 20);`);
   await fetch(old.origin + "/api/me");                       // first request upgrades the database
   eq(Number(old.env.DB._raw.prepare(`SELECT beta_tester b FROM users WHERE username = 'founder'`).get().b), 1,
     "accounts that existed before the badge was added are marked beta testers");
+  eq(old.env.DB._raw.prepare(`SELECT card_id FROM collection WHERE user_id = 1 ORDER BY position, created_at DESC, id DESC`).all().map(r => r.card_id),
+    ["third-card", "second-card", "first-card"], "collections from before ordering existed keep their newest-first order");
+  eq(old.env.DB._raw.prepare(`SELECT card_id FROM wishlist WHERE user_id = 1 ORDER BY position, created_at DESC, card_id`).all().map(r => r.card_id),
+    ["wish-two", "wish-one"], "and so do wishlists");
   await fetch(old.origin + "/api/me");
   eq(Number(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'beta_tester'`).get().n), 1,
     "the upgrade runs once and is safe to repeat");

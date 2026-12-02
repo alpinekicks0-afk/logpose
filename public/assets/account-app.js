@@ -265,26 +265,188 @@
     return h("div", { class: "lpa-search" }, input, results);
   }
 
-  // ---- wishlist ------------------------------------------------------------
-  function viewWishlist(frame) {
-    var grid = h("div", { class: "lpa-grid" }), empty = h("p", { class: "muted" });
-    function load() {
-      return api("/api/wishlist").then(function (d) {
-        clear(grid);
-        empty.textContent = d.items.length ? "" : "Nothing on your wishlist yet. Search above, or use the Wishlist button on any card page.";
-        d.items.forEach(function (it) {
-          var rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
-          rm.addEventListener("click", function () {
-            busy(rm, api("/api/wishlist/" + encodeURIComponent(it.cardId), { method: "DELETE" })).then(load).catch(function (e) { flash(frame, e.message); });
-          });
-          grid.appendChild(tile(it.cardId, rm));
+  // ---- wishlist + collection: island filters and edit-order mode ---------------
+  var ISLANDS = [];
+  try { ISLANDS = JSON.parse(root.getAttribute("data-islands") || "[]"); } catch (e) {}
+
+  function gripIcon() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
+    [[5, 3], [11, 3], [5, 8], [11, 8], [5, 13], [11, 13]].forEach(function (p) {
+      var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", 1.6); svg.appendChild(c);
+    });
+    return svg;
+  }
+
+  // One list of cards with filter chips and an "Edit order" mode.
+  // opts: frame, emptyText, keyOf(item), fetch() -> Promise<items>, saveOrder(keys) -> Promise,
+  //       controls(item, reload) -> what a tile shows normally, label(item) -> short text in edit mode,
+  //       onEditing(bool) -> called when edit mode starts or ends.
+  function cardList(opts) {
+    var st = { items: [], filter: "", editing: false, dirty: false };
+    var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by island" });
+    var bar = h("div", { class: "lpa-editbar" });
+    var hint = h("p", { class: "muted", hidden: true, text: "Drag a card by its handle, or use the arrows, to change the order. Press Done to save." });
+    var empty = h("p", { class: "muted" });
+    var grid = h("div", { class: "lpa-grid" });
+    var drag = null;
+
+    function islandsOf(it) { return card(it.cardId).t || []; }
+    function visible() {
+      return st.filter ? st.items.filter(function (it) { return islandsOf(it).indexOf(st.filter) >= 0; }) : st.items;
+    }
+
+    function drawChips() {
+      clear(chips);
+      var counts = {};
+      st.items.forEach(function (it) { islandsOf(it).forEach(function (k) { counts[k] = (counts[k] || 0) + 1; }); });
+      if (st.filter && !counts[st.filter]) st.filter = "";
+      var present = ISLANDS.filter(function (i) { return counts[i[0]]; });
+      chips.hidden = !present.length;
+      function chip(key, label, n) {
+        var on = st.filter === key;
+        var b = h("button", { type: "button", class: "lpa-chip" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-island": key || "all" },
+          label, h("span", { class: "n", text: String(n) }));
+        b.addEventListener("click", function () { st.filter = key; draw(); });
+        return b;
+      }
+      chips.appendChild(chip("", "All", st.items.length));
+      present.forEach(function (i) { chips.appendChild(chip(i[0], i[1], counts[i[0]])); });
+    }
+
+    function drawBar() {
+      clear(bar);
+      if (st.editing) {
+        var done = h("button", { class: "lpa-btn small", type: "button", text: "Done" });
+        var cancel = h("button", { class: "lpa-btn ghost small", type: "button", text: "Cancel" });
+        done.addEventListener("click", function () {
+          if (!st.dirty) { st.editing = false; draw(); return; }
+          busy(done, opts.saveOrder(st.items.map(opts.keyOf)))
+            .then(function () { st.editing = false; st.dirty = false; return load(); })
+            .catch(function (e) { flash(opts.frame, e.message); });
         });
+        cancel.addEventListener("click", function () { st.editing = false; st.dirty = false; load().catch(function () {}); });
+        bar.appendChild(done); bar.appendChild(cancel);
+      } else if (st.items.length > 1) {
+        var edit = h("button", { class: "lpa-btn ghost small", type: "button", text: "Edit order" });
+        edit.addEventListener("click", function () { st.editing = true; draw(); });
+        bar.appendChild(edit);
+      }
+      hint.hidden = !st.editing;
+      if (opts.onEditing) opts.onEditing(st.editing);
+    }
+
+    // Put the cards on screen in a new order without disturbing the ones a filter is hiding.
+    function applyVisibleOrder(newVisible) {
+      var slot = {}, k = 0;
+      visible().forEach(function (it) { slot[String(opts.keyOf(it))] = true; });
+      st.items = st.items.map(function (it) { return slot[String(opts.keyOf(it))] ? newVisible[k++] : it; });
+      st.dirty = true;
+    }
+    function step(it, delta) {
+      var vis = visible().slice(), i = vis.indexOf(it), j = i + delta;
+      if (i < 0 || j < 0 || j >= vis.length) return;
+      vis.splice(i, 1); vis.splice(j, 0, it);
+      applyVisibleOrder(vis); drawGrid();
+      var again = grid.querySelector('[data-key="' + String(opts.keyOf(it)) + '"] .' + (delta < 0 ? "lpa-prev" : "lpa-next"));
+      if (again && again.disabled) again = again.parentNode.querySelector("button:not([disabled])");
+      if (again) again.focus();
+    }
+
+    // Dragging: the card being moved stays in the grid and trades places with whichever card the
+    // pointer is over, so what you see while dragging is the order you will get.
+    function place() {
+      var under = document.elementFromPoint(drag.x, drag.y);
+      var over = under && under.closest ? under.closest(".lpa-card") : null;
+      if (!over || over === drag.el || over.parentNode !== grid) return;
+      var tiles = Array.prototype.slice.call(grid.children);
+      grid.insertBefore(drag.el, tiles.indexOf(drag.el) < tiles.indexOf(over) ? over.nextSibling : over);
+      drag.moved = true;
+    }
+    function onMove(ev) { if (drag) { drag.x = ev.clientX; drag.y = ev.clientY; place(); } }
+    function tick() {                       // scroll the page when the pointer nears the top or bottom edge
+      if (!drag) return;
+      var edge = 70, dy = drag.y < edge ? -14 : drag.y > window.innerHeight - edge ? 14 : 0;
+      if (dy) { window.scrollBy(0, dy); place(); }
+    }
+    function endDrag() {
+      if (!drag) return;
+      clearInterval(drag.timer);
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", endDrag);
+      document.removeEventListener("pointercancel", endDrag);
+      document.body.classList.remove("lpa-dragging");
+      if (drag.moved) {
+        var byKey = {};
+        visible().forEach(function (it) { byKey[String(opts.keyOf(it))] = it; });
+        applyVisibleOrder(Array.prototype.map.call(grid.children, function (el) { return byKey[el.getAttribute("data-key")]; }));
+      }
+      drag = null;
+      drawGrid();
+    }
+    function startDrag(ev, el) {
+      if (drag || (ev.button != null && ev.button > 0)) return;
+      ev.preventDefault();
+      drag = { el: el, x: ev.clientX, y: ev.clientY, moved: false, timer: setInterval(tick, 30) };
+      el.classList.add("drag");
+      document.body.classList.add("lpa-dragging");
+      document.addEventListener("pointermove", onMove);
+      document.addEventListener("pointerup", endDrag);
+      document.addEventListener("pointercancel", endDrag);
+    }
+
+    function drawGrid() {
+      clear(grid);
+      var vis = visible();
+      empty.textContent = st.items.length ? "" : opts.emptyText;
+      vis.forEach(function (it, i) {
+        var el;
+        if (!st.editing) {
+          el = tile(it.cardId, opts.controls(it, load));
+        } else {
+          var prev = h("button", { class: "lpa-btn ghost small lpa-prev", type: "button", "aria-label": "Move earlier", title: "Move earlier", text: "◀" });
+          var next = h("button", { class: "lpa-btn ghost small lpa-next", type: "button", "aria-label": "Move later", title: "Move later", text: "▶" });
+          var grip = h("span", { class: "lpa-handle", title: "Drag to move" }, gripIcon(), "Drag");
+          prev.disabled = i === 0; next.disabled = i === vis.length - 1;
+          prev.addEventListener("click", function () { step(it, -1); });
+          next.addEventListener("click", function () { step(it, 1); });
+          el = tile(it.cardId, [opts.label ? h("div", { class: "g", text: opts.label(it) }) : null, h("div", { class: "lpa-move" }, prev, grip, next)]);
+          el.classList.add("editing");
+          grip.addEventListener("pointerdown", function (ev) { startDrag(ev, el); });
+        }
+        el.setAttribute("data-key", String(opts.keyOf(it)));
+        grid.appendChild(el);
       });
     }
-    var search = cardSearch("Add a card: search by name or number", function (cid) {
+
+    function draw() { drawChips(); drawBar(); drawGrid(); }
+    function load() { return opts.fetch().then(function (items) { st.items = items; draw(); }); }
+    return { el: h("div", null, chips, bar, hint, empty, grid), load: load };
+  }
+
+  // ---- wishlist ------------------------------------------------------------
+  function viewWishlist(frame) {
+    var search;
+    var list = cardList({
+      frame: frame,
+      emptyText: "Nothing on your wishlist yet. Search above, or use the Wishlist button on any card page.",
+      keyOf: function (it) { return it.cardId; },
+      fetch: function () { return api("/api/wishlist").then(function (d) { return d.items; }); },
+      saveOrder: function (keys) { return api("/api/order/wishlist", { method: "PUT", body: { cardIds: keys } }); },
+      onEditing: function (on) { if (search) search.hidden = on; },
+      controls: function (it, reload) {
+        var rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
+        rm.addEventListener("click", function () {
+          busy(rm, api("/api/wishlist/" + encodeURIComponent(it.cardId), { method: "DELETE" })).then(reload).catch(function (e) { flash(frame, e.message); });
+        });
+        return rm;
+      },
+    });
+    search = cardSearch("Add a card: search by name or number", function (cid) {
       var b = h("button", { class: "lpa-btn small", type: "button", text: "Add to wishlist" });
       b.addEventListener("click", function () {
-        busy(b, api("/api/wishlist/" + encodeURIComponent(cid), { method: "PUT" })).then(function () { b.textContent = "Added"; b.disabled = true; return load(); })
+        busy(b, api("/api/wishlist/" + encodeURIComponent(cid), { method: "PUT" })).then(function () { b.textContent = "Added"; b.disabled = true; return list.load(); })
           .then(refreshCounts).catch(function (e) { flash(frame, e.message); });
       });
       return b;
@@ -293,37 +455,42 @@
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
       ? "Cards you are looking for. If a public collector or one of your friends owns one, you will both get a chat request."
       : "Cards you are looking for. Your profile is private, so you only get a chat request when one of your friends owns one." }));
-    frame.appendChild(search); frame.appendChild(empty); frame.appendChild(grid);
-    load().catch(function (e) { flash(frame, e.message); });
+    frame.appendChild(search); frame.appendChild(list.el);
+    list.load().catch(function (e) { flash(frame, e.message); });
   }
 
   // ---- collection ----------------------------------------------------------
   function viewCollection(frame) {
-    var grid = h("div", { class: "lpa-grid" }), empty = h("p", { class: "muted" });
-    function load() {
-      return api("/api/collection").then(function (d) {
-        clear(grid);
-        empty.textContent = d.items.length ? "" : "Nothing in your collection yet. Search above, or use the Collection button on any card page.";
-        d.items.forEach(function (it) {
-          var sel = gradeSelect(it.grader + ":" + it.grade);
-          sel.addEventListener("change", function () {
-            api("/api/collection/" + it.id, { method: "PATCH", body: splitGrade(sel.value) }).catch(function (e) { flash(frame, e.message); });
-          });
-          var rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
-          rm.addEventListener("click", function () {
-            busy(rm, api("/api/collection/" + it.id, { method: "DELETE" })).then(load).catch(function (e) { flash(frame, e.message); });
-          });
-          grid.appendChild(tile(it.cardId, [sel, rm]));
+    var search;
+    var list = cardList({
+      frame: frame,
+      emptyText: "Nothing in your collection yet. Search above, or use the Collection button on any card page.",
+      keyOf: function (it) { return it.id; },
+      fetch: function () { return api("/api/collection").then(function (d) { return d.items; }); },
+      saveOrder: function (keys) { return api("/api/order/collection", { method: "PUT", body: { ids: keys } }); },
+      onEditing: function (on) { if (search) search.hidden = on; },
+      label: function (it) { return gradeLabel(it.grader, it.grade); },
+      controls: function (it, reload) {
+        var sel = gradeSelect(it.grader + ":" + it.grade);
+        sel.addEventListener("change", function () {
+          var g = splitGrade(sel.value);
+          api("/api/collection/" + it.id, { method: "PATCH", body: g })
+            .then(function () { it.grader = g.grader; it.grade = g.grade; }).catch(function (e) { flash(frame, e.message); });
         });
-      });
-    }
-    var search = cardSearch("Add a card you own: search by name or number", function (cid) {
+        var rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
+        rm.addEventListener("click", function () {
+          busy(rm, api("/api/collection/" + it.id, { method: "DELETE" })).then(reload).catch(function (e) { flash(frame, e.message); });
+        });
+        return [sel, rm];
+      },
+    });
+    search = cardSearch("Add a card you own: search by name or number", function (cid) {
       var sel = gradeSelect("raw:");
       var b = h("button", { class: "lpa-btn small", type: "button", text: "Add" });
       b.addEventListener("click", function () {
         var g = splitGrade(sel.value);
         busy(b, api("/api/collection", { method: "POST", body: { cardId: cid, grader: g.grader, grade: g.grade } }))
-          .then(function () { b.textContent = "Added"; return load(); }).then(refreshCounts).catch(function (e) { flash(frame, e.message); });
+          .then(function () { b.textContent = "Added"; return list.load(); }).then(refreshCounts).catch(function (e) { flash(frame, e.message); });
       });
       return h("div", { class: "lpa-row" }, sel, b);
     });
@@ -331,8 +498,8 @@
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
       ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend wants one of these."
       : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend wants one." }));
-    frame.appendChild(search); frame.appendChild(empty); frame.appendChild(grid);
-    load().catch(function (e) { flash(frame, e.message); });
+    frame.appendChild(search); frame.appendChild(list.el);
+    list.load().catch(function (e) { flash(frame, e.message); });
   }
 
   function refreshCounts() {

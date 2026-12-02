@@ -94,6 +94,7 @@ async function api(request, env, url) {
   if (path === "/api/me" && method === "PATCH") return patchMe(request, env, me);
   if (path === "/api/me" && method === "DELETE") return deleteMe(request, env, me);
 
+  if (seg[0] === "order" && seg.length === 2 && method === "PUT") return saveOrder(request, env, me, seg[1]);
   if (seg[0] === "wishlist") {
     if (seg.length === 1 && method === "GET") return listWishlist(env, me);
     if (seg.length === 2 && method === "PUT") return addWish(env, me, seg[1]);
@@ -503,7 +504,7 @@ async function deleteMe(request, env, me) {
 // --------------------------------------------------- wishlist + collection --
 
 async function listWishlist(env, me) {
-  const r = await q(env, `SELECT card_id, created_at FROM wishlist WHERE user_id = ? ORDER BY created_at DESC, card_id`, me.id).all();
+  const r = await q(env, `SELECT card_id, created_at FROM wishlist WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, me.id).all();
   return json({ items: r.results.map(x => ({ cardId: x.card_id, addedAt: x.created_at })) });
 }
 
@@ -512,7 +513,8 @@ async function addWish(env, me, cardId) {
   await limit(env, `add:${me.id}`, 3600, 600);
   const count = await q(env, `SELECT COUNT(*) n FROM wishlist WHERE user_id = ?`, me.id).first();
   if (count.n >= MAX_WISHLIST) throw new HttpError(400, "full", "Your wishlist is full.");
-  await q(env, `INSERT OR IGNORE INTO wishlist (user_id, card_id, created_at) VALUES (?, ?, ?)`, me.id, cardId, now()).run();
+  await q(env, `INSERT OR IGNORE INTO wishlist (user_id, card_id, created_at, position)
+     VALUES (?1, ?2, ?3, (SELECT COALESCE(MIN(position), 0) - 1 FROM wishlist WHERE user_id = ?1))`, me.id, cardId, now()).run();
   // Offer a chat with the collectors who own this card and may be matched with this account.
   await offerAsWisher(env, me.id, cardId, null, 25);
   return json({ ok: true });
@@ -526,10 +528,38 @@ async function removeWish(env, me, cardId) {
   return json({ ok: true });
 }
 
+// Save the order a member arranged their wishlist or collection in. The page
+// sends the whole list, first to last; anything it leaves out keeps its place.
+async function saveOrder(request, env, me, which) {
+  const body = await readJson(request);
+  await limit(env, `order:${me.id}`, 60, 30);
+  if (which === "collection") {
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids.map(Number))] : null;
+    if (!ids || ids.length > MAX_COLLECTION || ids.some(n => !Number.isInteger(n) || n < 1)) {
+      throw new HttpError(400, "bad_order", "That order could not be saved.");
+    }
+    await q(env,
+      `UPDATE collection SET position = (SELECT j.key FROM json_each(?1) j WHERE j.value = collection.id)
+        WHERE user_id = ?2 AND id IN (SELECT value FROM json_each(?1))`, JSON.stringify(ids), me.id).run();
+    return json({ ok: true });
+  }
+  if (which === "wishlist") {
+    const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(String))] : null;
+    if (!ids || ids.length > MAX_WISHLIST || ids.some(c => !/^[a-z0-9][a-z0-9-]{1,80}$/.test(c))) {
+      throw new HttpError(400, "bad_order", "That order could not be saved.");
+    }
+    await q(env,
+      `UPDATE wishlist SET position = (SELECT j.key FROM json_each(?1) j WHERE j.value = wishlist.card_id)
+        WHERE user_id = ?2 AND card_id IN (SELECT value FROM json_each(?1))`, JSON.stringify(ids), me.id).run();
+    return json({ ok: true });
+  }
+  throw new HttpError(404, "not_found", "There is nothing at that address.");
+}
+
 const ownedOut = x => ({ id: x.id, cardId: x.card_id, grader: x.grader, grade: x.grade, addedAt: x.created_at });
 
 async function listCollection(env, me) {
-  const r = await q(env, `SELECT id, card_id, grader, grade, created_at FROM collection WHERE user_id = ? ORDER BY created_at DESC, id DESC`, me.id).all();
+  const r = await q(env, `SELECT id, card_id, grader, grade, created_at FROM collection WHERE user_id = ? ORDER BY position, created_at DESC, id DESC`, me.id).all();
   return json({ items: r.results.map(ownedOut) });
 }
 
@@ -541,7 +571,9 @@ async function addOwned(request, env, me) {
   await limit(env, `add:${me.id}`, 3600, 600);
   const count = await q(env, `SELECT COUNT(*) n FROM collection WHERE user_id = ?`, me.id).first();
   if (count.n >= MAX_COLLECTION) throw new HttpError(400, "full", "Your collection is full.");
-  const r = await q(env, `INSERT INTO collection (user_id, card_id, grader, grade, created_at) VALUES (?, ?, ?, ?, ?)`,
+  const r = await q(env,
+    `INSERT INTO collection (user_id, card_id, grader, grade, created_at, position)
+     VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MIN(position), 0) - 1 FROM collection WHERE user_id = ?1))`,
     me.id, cardId, g.grader, g.grade, now()).run();
   await offerAsOwner(env, me.id, cardId, null, 25);
   return json({ ok: true, item: { id: r.meta.last_row_id, cardId, grader: g.grader, grade: g.grade } });
@@ -721,8 +753,8 @@ async function getProfile(env, me, username) {
   const out = { ...publicUser(u), relation, wishlist: null, collection: null };
   if (self || u.is_public || friends) {
     const [w, c] = await env.DB.batch([
-      q(env, `SELECT card_id FROM wishlist WHERE user_id = ? ORDER BY created_at DESC, card_id`, u.id),
-      q(env, `SELECT card_id, grader, grade FROM collection WHERE user_id = ? ORDER BY created_at DESC, id DESC`, u.id),
+      q(env, `SELECT card_id FROM wishlist WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, u.id),
+      q(env, `SELECT card_id, grader, grade FROM collection WHERE user_id = ? ORDER BY position, created_at DESC, id DESC`, u.id),
     ]);
     out.wishlist = w.results.map(x => x.card_id);
     out.collection = c.results.map(x => ({ cardId: x.card_id, grader: x.grader, grade: x.grade }));
