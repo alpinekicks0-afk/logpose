@@ -1061,7 +1061,7 @@ def main(site_json, out_dir):
 <p>Accounts are optional and are for people aged 18 or over. An account stores only what is needed to make its features work:</p>
 <ul>
 <li><strong>Sign-in.</strong> You sign in with Google or Discord. We ask them only to confirm who you are, and we keep one thing from the answer: an ID number for your account with them, so we can recognise you next time. We never see your password. We do not ask for your email address, and we do not keep your name, picture or anything else Google or Discord may send along.</li>
-<li><strong>Your profile.</strong> The username you choose, whether your account is public or private, and an Instagram name and a references link if you add them.</li>
+<li><strong>Your profile.</strong> The username you choose, whether your account is public or private, an Instagram name and a references link if you add them, and a Beta Tester mark if you joined before launch.</li>
 <li><strong>Your lists.</strong> The cards on your wishlist and in your collection, with the grade you give each one.</li>
 <li><strong>Connections.</strong> Chat requests and your answers to them, friend requests and friends, accounts you have blocked, and the messages you send and receive in chats.</li>
 <li><strong>Reports.</strong> If you report an account, what you wrote and which account and chat it concerns.</li>

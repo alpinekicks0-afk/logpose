@@ -354,9 +354,26 @@ try {
 
   // ---- nothing personal is stored -------------------------------------------------------------------------------
   const cols = env.DB._raw.prepare(`SELECT name FROM pragma_table_info('users')`).all().map(x => x.name).sort();
-  eq(cols, ["created_at", "id", "instagram", "is_public", "refs_url", "username"], "users table holds no email, name or IP");
+  eq(cols, ["beta_tester", "created_at", "id", "instagram", "is_public", "refs_url", "username"], "users table holds no email, name or IP");
   const sess = env.DB._raw.prepare(`SELECT token_hash FROM sessions`).all().map(x => x.token_hash);
   ok(!sess.includes(alice.jar.get("lp_s")), "session tokens are stored hashed, not as issued");
+
+  // ---- beta tester badge ---------------------------------------------------------------------------------------------
+  eq((await alice.call("/api/me")).user.betaTester, true, "accounts made while the beta is open are beta testers");
+  eq((await carol.call("/api/users/alice")).betaTester, true, "the badge shows on the profile");
+  eq((await carol.call("/api/users/search?q=al")).items[0].betaTester, true, "and in search results");
+  env.BETA_OPEN = "false";                                   // launch day
+  const late = new Client("latecomer");
+  eq((await late.signUp()).ok, true, "someone joins after launch");
+  eq((await late.call("/api/me")).user.betaTester, false, "accounts made after launch get no badge");
+  eq((await alice.call("/api/me")).user.betaTester, true, "badges given before launch stay");
+  eq((await alice.call("/api/me", "PATCH", { isPublic: true, instagram: "alpine.cards" })).user.betaTester, true, "editing a profile keeps the badge");
+  eq((await late.call("/api/me", "PATCH", { betaTester: true })).user.betaTester, false, "nobody can give themselves the badge");
+  delete env.BETA_OPEN;
+  const later = new Client("evenlater");
+  await later.signUp();
+  eq((await later.call("/api/me")).user.betaTester, false, "with the switch missing altogether, no badge is given");
+  env.BETA_OPEN = "true";
 
   // ---- switched off --------------------------------------------------------------------------------------------------
   const off = await startServer(PORT + 1, { DB: undefined });
@@ -366,6 +383,19 @@ try {
   eq(offMe.status, 503, "and the API answers 'not switched on'");
   eq((await fetch(off.origin + "/")).status, 200, "while the site itself still loads");
   off.server.close();
+
+  // ---- a database from before the badge existed ---------------------------------------------------------------------
+  const old = await startServer(PORT + 2, { BETA_OPEN: "false" });
+  old.env.DB._raw.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    is_public INTEGER NOT NULL DEFAULT 0, instagram TEXT NOT NULL DEFAULT '', refs_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+    INSERT INTO users (username, is_public, created_at) VALUES ('founder', 1, 1);`);
+  await fetch(old.origin + "/api/me");                       // first request upgrades the database
+  eq(Number(old.env.DB._raw.prepare(`SELECT beta_tester b FROM users WHERE username = 'founder'`).get().b), 1,
+    "accounts that existed before the badge was added are marked beta testers");
+  await fetch(old.origin + "/api/me");
+  eq(Number(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'beta_tester'`).get().n), 1,
+    "the upgrade runs once and is safe to repeat");
+  old.server.close();
 
   console.log(`\nAll ${passed} checks passed.`);
 } catch (err) {

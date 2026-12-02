@@ -87,6 +87,28 @@
     return promise.then(function (v) { btn.disabled = false; return v; }, function (e) { btn.disabled = false; throw e; });
   }
   function profileHref(name) { return "/account/?u=" + encodeURIComponent(name); }
+  // The emblem given to everyone who joined before launch. It is permanent.
+  function betaBadge(u) {
+    if (!u || !u.betaTester) return null;
+    var b = h("span", { class: "lpa-beta", title: "Beta Tester: joined Log Pose before launch" });
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
+    var star = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    // an eight-point compass rose
+    star.setAttribute("d", "M8 0l1.6 5.2L13.7 2.3 10.8 6.4 16 8l-5.2 1.6 2.9 4.1-4.1-2.9L8 16l-1.6-5.2-4.1 2.9 2.9-4.1L0 8l5.2-1.6L2.3 2.3l4.1 2.9z");
+    svg.appendChild(star); b.appendChild(svg);
+    b.appendChild(document.createTextNode("Beta Tester"));
+    return b;
+  }
+  // "Signed in as …" line at the top of the account section.
+  function whoLine(p) {
+    clear(p);
+    p.appendChild(document.createTextNode("Signed in as "));
+    p.appendChild(h("b", { text: S.me.username }));
+    p.appendChild(document.createTextNode(" · " + (S.me.isPublic ? "public profile" : "private profile") + " "));
+    var badge = betaBadge(S.me); if (badge) p.appendChild(badge);
+    return p;
+  }
   // Shown wherever members can start or carry on a deal.
   function tradeNotice() {
     return h("div", { class: "lpa-risk", role: "note" },
@@ -144,8 +166,7 @@
     var frame = h("div", { class: "lpa-view" });
     clear(root).appendChild(h("div", null,
       h("h1", { text: "Your account" }),
-      h("p", { class: "muted" }, "Signed in as ", h("b", { text: S.me.username }), " · ",
-        S.me.isPublic ? "public profile" : "private profile"),
+      whoLine(h("p", { class: "muted" })),
       nav, frame));
     return frame;
   }
@@ -475,7 +496,7 @@
           clear(results); results.hidden = false;
           if (!d.items.length) { results.appendChild(h("div", { class: "r muted", text: "No public profile starts with that." })); return; }
           d.items.forEach(function (u) {
-            results.appendChild(h("div", { class: "r" }, h("a", { class: "who", href: profileHref(u.username), text: u.username }),
+            results.appendChild(h("div", { class: "r" }, h("span", null, h("a", { class: "who", href: profileHref(u.username), text: u.username }), " ", betaBadge(u)),
               h("a", { class: "lpa-btn ghost small", href: profileHref(u.username), text: "View profile" })));
           });
         }).catch(function (e) { flash(frame, e.message); });
@@ -491,7 +512,7 @@
       if (!items.length) return;
       body.appendChild(h("h3", { text: title }));
       body.appendChild(h("ul", { class: "lpa-list" }, items.map(function (u) {
-        return h("li", null, h("a", { class: "who", href: profileHref(u.username), text: u.username }), h("div", { class: "lpa-row" }, buttons(u)));
+        return h("li", null, h("span", null, h("a", { class: "who", href: profileHref(u.username), text: u.username }), " ", betaBadge(u)), h("div", { class: "lpa-row" }, buttons(u)));
       })));
     }
     function btn(label, cls, username, action) {
@@ -517,7 +538,7 @@
     clear(root).appendChild(h("div", null, h("p", null, h("a", { href: "/account/#friends", text: "← Your account" })), frame));
     api("/api/users/" + encodeURIComponent(username)).then(function (p) {
       var note = h("div");
-      frame.appendChild(h("h1", { text: p.username }));
+      frame.appendChild(h("h1", null, p.username, " ", betaBadge(p)));
       frame.appendChild(h("p", { class: "muted", text: (p.isPublic ? "Public profile" : "Private profile") +
         (p.relation === "friends" ? " · your friend" : p.relation === "self" ? " · this is you" : "") }));
       var links = h("p", { class: "lpa-profile-links" });
@@ -586,7 +607,7 @@
       ev.preventDefault(); saved.textContent = "";
       busy(save, api("/api/me", { method: "PATCH", body: { instagram: ig.value, refsUrl: refs.value, isPublic: pub.checked } }))
         .then(function (d) { ig.value = d.user.instagram; refs.value = d.user.refsUrl; saved.textContent = "Saved."; return refreshMe(); })
-        .then(function () { var p = root.querySelector("h1 + .muted"); if (p) { clear(p); p.appendChild(document.createTextNode("Signed in as ")); p.appendChild(h("b", { text: S.me.username })); p.appendChild(document.createTextNode(" · " + (S.me.isPublic ? "public profile" : "private profile"))); } refreshCounts(); })
+        .then(function () { var p = root.querySelector("h1 + .muted"); if (p) whoLine(p); refreshCounts(); })
         .catch(function (e) { flash(form, e.message); });
     });
     frame.appendChild(h("h2", { text: "Profile" })); frame.appendChild(form);

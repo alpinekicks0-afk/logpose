@@ -27,14 +27,18 @@
   "vars": {
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGYvqo1itY_LFrex",
     "GOOGLE_CLIENT_ID": "788620617953-2fi44ojebvsnnvpsnkd8rjpekr5knrh7.apps.googleusercontent.com",
-    "ADMIN_USERNAMES": "AlpineCards"
+    "ADMIN_USERNAMES": "AlpineCards",
+    // While "true", every new account gets the permanent Beta Tester badge.
+    // At launch set this to "false": badges already given stay, no new ones are made.
+    "BETA_OPEN": "true"
   },
   // Preview builds use their own database, so testing never touches members' data.
   "previews": {
     "vars": {
       "TURNSTILE_SITE_KEY": "0x4AAAAAAGYvqo1itY_LFrex",
       "GOOGLE_CLIENT_ID": "788620617953-2fi44ojebvsnnvpsnkd8rjpekr5knrh7.apps.googleusercontent.com",
-      "ADMIN_USERNAMES": "AlpineCards"
+      "ADMIN_USERNAMES": "AlpineCards",
+      "BETA_OPEN": "true"
     },
     "d1_databases": [
       { "binding": "DB", "database_name": "logpose-accounts-preview", "database_id": "bd17eb2a-db15-4b2b-a6bb-99b77be4d78e" }

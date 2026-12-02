@@ -146,6 +146,13 @@ function hasProvider(env, name) {
   return !!(env[`${P}_CLIENT_ID`] && env[`${P}_CLIENT_SECRET`]);
 }
 
+// While this is "true", every new account is marked a beta tester. The mark is
+// stored on the account and is never removed, so switching this off at launch
+// stops new badges without touching the ones already given.
+function betaOpen(env) {
+  return String(env.BETA_OPEN || "").toLowerCase() === "true";
+}
+
 function isAdmin(env, username) {
   return String(env.ADMIN_USERNAMES || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean)
     .includes(String(username).toLowerCase());
@@ -155,7 +162,7 @@ async function currentUser(request, env) {
   const token = parseCookies(request)[SESSION_COOKIE];
   if (!token) return null;
   const row = await q(env,
-    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, s.expires_at
+    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, u.beta_tester, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, await sha256(token)).first();
   if (!row || row.expires_at < now()) return null;
   return row;
@@ -184,7 +191,7 @@ async function knownCard(env, request, id) {
 
 async function userByName(env, username) {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(String(username || ""))) return null;
-  return q(env, `SELECT id, username, is_public, instagram, refs_url FROM users WHERE username = ?`, username).first();
+  return q(env, `SELECT id, username, is_public, instagram, refs_url, beta_tester FROM users WHERE username = ?`, username).first();
 }
 
 async function areFriends(env, a, b) {
@@ -391,8 +398,8 @@ async function signup(request, env) {
 
   let userId;
   try {
-    const r = await q(env, `INSERT INTO users (username, is_public, created_at) VALUES (?, ?, ?)`,
-      username, body.isPublic === true ? 1 : 0, now()).run();
+    const r = await q(env, `INSERT INTO users (username, is_public, beta_tester, created_at) VALUES (?, ?, ?, ?)`,
+      username, body.isPublic === true ? 1 : 0, betaOpen(env) ? 1 : 0, now()).run();
     userId = r.meta.last_row_id;
   } catch {
     throw new HttpError(409, "username_taken", "That username is taken. Try another.");
@@ -421,7 +428,8 @@ async function logout(request, env) {
 // ---------------------------------------------------------------- account --
 
 function publicUser(u) {
-  return { username: u.username, isPublic: !!u.is_public, instagram: u.instagram || "", refsUrl: u.refs_url || "" };
+  return { username: u.username, isPublic: !!u.is_public, instagram: u.instagram || "", refsUrl: u.refs_url || "",
+    betaTester: !!u.beta_tester };
 }
 
 async function getMe(request, env, me) {
@@ -463,7 +471,7 @@ async function patchMe(request, env, me) {
     // Gone private: withdraw open requests with everyone who is not a friend.
     await withdrawMatches(env, me.id, null);
   }
-  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl } });
+  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl, betaTester: !!me.beta_tester } });
 }
 
 async function deleteMe(request, env, me) {
@@ -691,10 +699,10 @@ async function searchUsers(env, me, term) {
   await limit(env, `search:${me.id}`, 60, 40);
   // Underscore is a LIKE wildcard, so escape it; usernames have no % or backslash.
   const r = await q(env,
-    `SELECT u.username FROM users u
+    `SELECT u.username, u.beta_tester FROM users u
       WHERE u.is_public = 1 AND u.id <> ?1 AND u.username LIKE ?2 ESCAPE '\\' AND ${NO_BLOCK("u.id", "?1")}
       ORDER BY LENGTH(u.username), u.username LIMIT 20`, me.id, s.replace(/_/g, "\\_") + "%").all();
-  return json({ items: r.results.map(u => ({ username: u.username })) });
+  return json({ items: r.results.map(u => ({ username: u.username, betaTester: !!u.beta_tester })) });
 }
 
 async function getProfile(env, me, username) {
@@ -726,15 +734,16 @@ async function getProfile(env, me, username) {
 
 async function listFriends(env, me) {
   const r = await q(env,
-    `SELECT u.username, f.status, f.requested_by FROM friendships f
+    `SELECT u.username, u.beta_tester, f.status, f.requested_by FROM friendships f
        JOIN users u ON u.id = CASE WHEN f.user_lo = ?1 THEN f.user_hi ELSE f.user_lo END
       WHERE (f.user_lo = ?1 OR f.user_hi = ?1) AND ${NO_BLOCK("f.user_lo", "f.user_hi")}
       ORDER BY u.username`, me.id).all();
   const out = { friends: [], incoming: [], outgoing: [] };
   for (const f of r.results) {
-    if (f.status === "accepted") out.friends.push({ username: f.username });
-    else if (f.requested_by === me.id) out.outgoing.push({ username: f.username });
-    else out.incoming.push({ username: f.username });
+    const who = { username: f.username, betaTester: !!f.beta_tester };
+    if (f.status === "accepted") out.friends.push(who);
+    else if (f.requested_by === me.id) out.outgoing.push(who);
+    else out.incoming.push(who);
   }
   return json(out);
 }

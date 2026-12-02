@@ -106,6 +106,7 @@ export function makeEnv(origin, overrides = {}) {
     GOOGLE_AUTH_URL: origin + "/__mock/authorize", DISCORD_AUTH_URL: origin + "/__mock/authorize",
     TURNSTILE_SITE_KEY: "test-mode", TURNSTILE_SECRET: "test-turnstile-secret",
     ADMIN_USERNAMES: "alpine",
+    BETA_OPEN: "true",
     ...overrides,
   };
 }

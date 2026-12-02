@@ -9,7 +9,8 @@ export const SCHEMA = [
      is_public INTEGER NOT NULL DEFAULT 0,
      instagram TEXT NOT NULL DEFAULT '',
      refs_url TEXT NOT NULL DEFAULT '',
-     created_at INTEGER NOT NULL)`,
+     created_at INTEGER NOT NULL,
+     beta_tester INTEGER NOT NULL DEFAULT 0)`,
   // Sign-in identities. Only the provider's opaque account id is kept: no
   // email address, name or avatar is requested or stored.
   `CREATE TABLE IF NOT EXISTS identities (
@@ -68,11 +69,37 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, w INTEGER NOT NULL, n INTEGER NOT NULL)`,
 ];
 
+// Columns added to tables that already exist. Each entry runs once per
+// database: it is skipped when its column is already there.
+const MIGRATIONS = [
+  {
+    table: "users", column: "beta_tester",
+    sql: [
+      `ALTER TABLE users ADD COLUMN beta_tester INTEGER NOT NULL DEFAULT 0`,
+      // The badge was introduced before launch, so everyone already here joined during the beta.
+      `UPDATE users SET beta_tester = 1`,
+    ],
+  },
+];
+
+async function migrate(db) {
+  for (const m of MIGRATIONS) {
+    const cols = await db.prepare(`PRAGMA table_info(${m.table})`).all();
+    if (cols.results.some(c => c.name === m.column)) continue;
+    try {
+      await db.batch(m.sql.map(sql => db.prepare(sql)));
+    } catch (err) {
+      // Another request added it at the same moment; that is fine.
+      if (!/duplicate column/i.test(String(err && err.message))) throw err;
+    }
+  }
+}
+
 let ready = null;
 
 export function ensureSchema(db) {
   if (!ready) {
-    ready = db.batch(SCHEMA.map(sql => db.prepare(sql))).catch(err => {
+    ready = db.batch(SCHEMA.map(sql => db.prepare(sql))).then(() => migrate(db)).catch(err => {
       ready = null;
       throw err;
     });

@@ -61,3 +61,8 @@
 .lpa-profile-links a{display:inline-block;margin:0 14px 4px 0}
 @media (max-width:520px){.lpa-grid{grid-template-columns:repeat(2,1fr);gap:10px}.lpa-msg{max-width:90%}}
 .lpa-risk{background:#f8e9cf;border:1px solid var(--rule);border-left:4px solid var(--rum);border-radius:8px;padding:10px 14px;font-size:14.5px;line-height:1.5;margin:.8em 0;color:var(--ink)}
+/* Beta Tester emblem: given to accounts created before launch, never afterwards. */
+.lpa-beta{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:3px 9px 3px 7px;border-radius:999px;background:var(--sea);color:var(--gold);border:1px solid var(--gold);font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.lpa-beta svg{width:12px;height:12px;fill:currentColor;flex:none}
+#lp-account h1 .lpa-beta{font-size:12px;position:relative;top:-3px}
+
