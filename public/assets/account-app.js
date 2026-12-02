@@ -87,6 +87,13 @@
     return promise.then(function (v) { btn.disabled = false; return v; }, function (e) { btn.disabled = false; throw e; });
   }
   function profileHref(name) { return "/account/?u=" + encodeURIComponent(name); }
+  // Shown wherever members can start or carry on a deal.
+  function tradeNotice() {
+    return h("div", { class: "lpa-risk", role: "note" },
+      h("b", { text: "Trade at your own risk. " }),
+      "Always do a thorough reference check before sending any money or cards. Log Pose is not a party to, and is not financially responsible for, any transaction that happens through the platform. ",
+      h("a", { href: "/terms/", text: "Terms" }), ".");
+  }
   function stopTimer() { if (S.timer) { clearInterval(S.timer); S.timer = null; } }
 
   // ---- start ---------------------------------------------------------------
@@ -181,7 +188,7 @@
       h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection, and you only get chat requests with friends. You cannot be found in search.")),
       h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. You get chat requests with any public collector who owns a card you want, or wants a card you own.")),
       h("label", { class: "check", for: "lpa-adult" }, adult, h("span", { text: "I am 18 or older." })),
-      h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ".")),
+      h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ". I understand that any trade is at my own risk and that Log Pose is not financially responsible for transactions between members.")),
       h("label", { text: "Confirm you are a real person" }), captcha,
       h("div", { class: "lpa-row", style: "margin-top:16px" }, submit));
     form.addEventListener("submit", function (ev) {
@@ -322,6 +329,7 @@
   function viewRequests(frame) {
     frame.appendChild(h("h2", { text: "Chat requests" }));
     frame.appendChild(h("p", { class: "muted", text: "When a card on one person's wishlist is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. A chat opens only if both of you accept." }));
+    frame.appendChild(tradeNotice());
     var body = h("div"); frame.appendChild(body);
     function load() {
       return api("/api/requests").then(function (d) {
@@ -388,8 +396,7 @@
     var note = h("div");
     var lastId = 0, other = null;
     frame.appendChild(h("p", null, h("a", { href: "/account/#chats", text: "← All chats" })));
-    frame.appendChild(head); frame.appendChild(note); frame.appendChild(log); frame.appendChild(form);
-    frame.appendChild(h("p", { class: "muted", text: "Be careful with deals: Log Pose does not verify anyone, hold payments or guarantee trades. Check references before sending money or cards." }));
+    frame.appendChild(head); frame.appendChild(note); frame.appendChild(tradeNotice()); frame.appendChild(log); frame.appendChild(form);
 
     function draw(d) {
       if (other === null) {
@@ -517,6 +524,7 @@
       if (p.instagram) links.appendChild(h("a", { href: "https://www.instagram.com/" + encodeURIComponent(p.instagram) + "/", target: "_blank", rel: "noopener nofollow ugc", text: "Instagram: @" + p.instagram }));
       if (/^https:\/\//i.test(p.refsUrl || "")) links.appendChild(h("a", { href: p.refsUrl, target: "_blank", rel: "noopener nofollow ugc", text: "Refs (opens " + hostOf(p.refsUrl) + ")" }));
       if (links.firstChild) frame.appendChild(links);
+      if (p.relation !== "self") frame.appendChild(tradeNotice());
 
       if (p.relation !== "self") {
         var row = h("div", { class: "lpa-row" });

@@ -1011,7 +1011,7 @@ def main(site_json, out_dir):
     # Plain-language pages. Keep them factual: the privacy page has to match
     # what the site really does (no accounts, no forms, no ads; three display
     # preferences in localStorage; Cloudflare hosting; Google Fonts in the app).
-    updated = "November 27, 2026"
+    updated = "December 1, 2026"
     contact = ('Message either of the two collectors who keep the site on Instagram: '
                '<a href="https://www.instagram.com/alpine.cards/" rel="noopener">@alpine.cards</a> or '
                '<a href="https://www.instagram.com/davy_d_xebec_/" rel="noopener">@davy_d_xebec_</a>.')
@@ -1102,6 +1102,7 @@ def main(site_json, out_dir):
 <p>List only cards you really own, and be honest about their grade. Do not use chats, friend requests or profile links to harass, spam, scam, threaten or advertise, or for anything illegal. You are responsible for what you post and for the links you add to your profile.</p>
 <p>You can block or report any account. We may remove content, or suspend or delete an account, that breaks these terms. You can delete your own account at any time from its Profile tab.</p>
 <h2>Trades between members</h2>
+<p><strong>Trade at your own risk.</strong> Always do a thorough reference check before sending any money or cards. Log Pose is not financially responsible for any transaction that happens through the platform.</p>
 <p>Log Pose only introduces collectors to each other. We are not a marketplace, broker or escrow service, and we take no part in any sale or trade. We do not verify who members are, that they own the cards they list, or the references they link to. Any deal you make is between you and the other person, at your own risk; check references and use a payment method with buyer protection.</p>
 <h2>No warranty</h2>
 <p>The site is provided as is. We try to keep it accurate and online, but we may change, correct or remove anything at any time, and we are not liable for decisions made using it.</p>

@@ -60,3 +60,4 @@
 .lpa-compose textarea{flex:1;max-width:none;min-height:44px;resize:vertical;font:16px/1.3 Georgia,serif;padding:9px 11px;border:1px solid rgba(36,26,16,.35);border-radius:8px;background:#fffaf0}
 .lpa-profile-links a{display:inline-block;margin:0 14px 4px 0}
 @media (max-width:520px){.lpa-grid{grid-template-columns:repeat(2,1fr);gap:10px}.lpa-msg{max-width:90%}}
+.lpa-risk{background:#f8e9cf;border:1px solid var(--rule);border-left:4px solid var(--rum);border-radius:8px;padding:10px 14px;font-size:14.5px;line-height:1.5;margin:.8em 0;color:var(--ink)}
