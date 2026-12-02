@@ -1011,10 +1011,9 @@ def main(site_json, out_dir):
     # Plain-language pages. Keep them factual: the privacy page has to match
     # what the site really does (no accounts, no forms, no ads; three display
     # preferences in localStorage; Cloudflare hosting; Google Fonts in the app).
-    updated = "December 1, 2026"
-    contact = ('Message either of the two collectors who keep the site on Instagram: '
-               '<a href="https://www.instagram.com/alpine.cards/" rel="noopener">@alpine.cards</a> or '
-               '<a href="https://www.instagram.com/davy_d_xebec_/" rel="noopener">@davy_d_xebec_</a>.')
+    updated = "December 2, 2026"
+    contact = ('Message Log Pose on Instagram: '
+               '<a href="https://www.instagram.com/logpose.cards/" rel="noopener">@logpose.cards</a>.')
 
     def info_page(path, title, desc, crumb, body):
         t = fit_title(title)
