@@ -354,7 +354,7 @@ try {
 
   // ---- nothing personal is stored -------------------------------------------------------------------------------
   const cols = env.DB._raw.prepare(`SELECT name FROM pragma_table_info('users')`).all().map(x => x.name).sort();
-  eq(cols, ["beta_tester", "created_at", "id", "instagram", "is_public", "refs_url", "username"], "users table holds no email, name or IP");
+  eq(cols, ["beta_tester", "created_at", "id", "instagram", "is_public", "refs_url", "stacking", "username"], "users table holds no email, name or IP");
   const sess = env.DB._raw.prepare(`SELECT token_hash FROM sessions`).all().map(x => x.token_hash);
   ok(!sess.includes(alice.jar.get("lp_s")), "session tokens are stored hashed, not as issued");
 
@@ -546,6 +546,13 @@ try {
   eq((await anon.call("/api/listings")).items.map(x => x.seller), ["hermit"], "takes its listing down too");
   eq((await shopper.call("/api/chats")).items.length, 1, "while the chat it led to stays");
   eq(Number(env.DB._raw.prepare(`SELECT COUNT(*) n FROM listing_photos`).get().n), 1, "and no photo is left behind");
+
+  // Stacking: a member's choice to show duplicate copies as one stack.
+  eq((await seller.call("/api/me")).user.stacking, false, "stacking is off until a member switches it on");
+  eq((await seller.call("/api/me", "PATCH", { stacking: true })).user.stacking, true, "a member can switch stacking on");
+  eq((await seller.call("/api/me", "PATCH", { instagram: "" })).user.stacking, true, "other profile changes leave it alone");
+  eq([(await seller.call("/api/me")).user.stacking, (await shopper.call("/api/users/seller")).stacking], [true, true], "it is remembered and shown with the profile");
+  eq((await seller.call("/api/me", "PATCH", { stacking: false })).user.stacking, false, "and can be switched off again");
 
   // The site's keepers can take down any listing; deleting an account removes its listings.
   const keeper = new Client("alpine"); await keeper.signIn();

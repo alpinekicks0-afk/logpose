@@ -10,7 +10,7 @@ export const SCHEMA = [
      instagram TEXT NOT NULL DEFAULT '',
      refs_url TEXT NOT NULL DEFAULT '',
      created_at INTEGER NOT NULL,
-     beta_tester INTEGER NOT NULL DEFAULT 0)`,
+     beta_tester INTEGER NOT NULL DEFAULT 0, stacking INTEGER NOT NULL DEFAULT 0)`,
   // Sign-in identities. Only the provider's opaque account id is kept: no
   // email address, name or avatar is requested or stored.
   `CREATE TABLE IF NOT EXISTS identities (
@@ -118,6 +118,8 @@ const MIGRATIONS = [
   // A chat request that came from someone asking about a listing carries the listing's id.
   { table: "matches", column: "listing_id", sql: [`ALTER TABLE matches ADD COLUMN listing_id INTEGER`] },
   { table: "reports", column: "listing_id", sql: [`ALTER TABLE reports ADD COLUMN listing_id INTEGER`] },
+  // Whether a member shows duplicate copies in their collection as one stack.
+  { table: "users", column: "stacking", sql: [`ALTER TABLE users ADD COLUMN stacking INTEGER NOT NULL DEFAULT 0`] },
 ];
 
 // Changes that run once per database and are then recorded in the meta table.

@@ -68,6 +68,48 @@
   function forSale(listing) {
     return listing ? h("span", { class: "lpa-forsale", text: "For sale · " + money(listing.price) }) : null;
   }
+  // ---- stacking: duplicate copies of one card shown as a single tile ---------
+  // Groups items that are the same card, keeping the order of each card's first copy.
+  function stacksOf(items) {
+    var seen = {}, out = [];
+    items.forEach(function (it) {
+      if (!seen[it.cardId]) { seen[it.cardId] = []; out.push(seen[it.cardId]); }
+      seen[it.cardId].push(it);
+    });
+    return out;
+  }
+  // "PSA 10 ×2 · Raw": the grades in a stack, best first as they are ordered in the list.
+  function gradeSummary(copies) {
+    var n = {}, order = [];
+    copies.forEach(function (it) {
+      var g = it.grader === "raw" ? "Raw" : gradeLabel(it.grader, it.grade);
+      if (!n[g]) { n[g] = 0; order.push(g); }
+      n[g]++;
+    });
+    return order.map(function (g) { return g + (n[g] > 1 ? " ×" + n[g] : ""); }).join(" · ");
+  }
+  function stackSale(copies) {
+    var listed = copies.filter(function (it) { return it.listing; });
+    if (!listed.length) return null;
+    return listed.length === 1 ? forSale(listed[0].listing) : h("span", { class: "lpa-forsale", text: listed.length + " for sale" });
+  }
+  // The switch, with an (i) that explains it on hover, on focus and on tap.
+  function stackSwitch(on, onChange) {
+    var sw = h("button", { type: "button", class: "lpa-switch", role: "switch", "aria-checked": on ? "true" : "false", id: "lpa-stacking", "aria-label": "Stacking" },
+      h("span", { class: "knob" }));
+    sw.addEventListener("click", function () {
+      var next = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", next ? "true" : "false");
+      onChange(next);
+    });
+    var tip = h("span", { class: "lpa-tip", role: "tooltip", id: "lpa-stacking-tip",
+      text: "Stacking groups duplicate copies of the same card into one tile with a count, like ×3. Open a stack to grade, remove or list a single copy. Switched off, every copy shows as its own card. This also applies to your profile." });
+    var info = h("button", { type: "button", class: "lpa-info", "aria-label": "What is stacking?", "aria-describedby": "lpa-stacking-tip" }, "i", tip);
+    info.addEventListener("click", function (ev) { ev.stopPropagation(); info.classList.toggle("open"); });
+    info.addEventListener("blur", function () { info.classList.remove("open"); });
+    return h("span", { class: "lpa-stackctl" }, h("label", { for: "lpa-stacking", text: "Stacking" }), sw, info);
+  }
+
   function splitGrade(v) { var i = v.indexOf(":"); return { grader: v.slice(0, i), grade: v.slice(i + 1) }; }
   function card(id) { return (S.index && S.index[id]) || { n: "Unknown card", no: id, p: "", i: "", s: "" }; }
   function cardImg(c) {
@@ -294,8 +336,10 @@
   // opts: frame, emptyText, keyOf(item), fetch() -> Promise<items>, saveOrder(keys) -> Promise,
   //       controls(item, reload) -> what a tile shows normally, label(item) -> short text in edit mode,
   //       onEditing(bool) -> called when edit mode starts or ends.
+  //       stack (optional): { on, save(bool) -> Promise } adds the Stacking switch; with it on,
+  //       copies of the same card are drawn as one tile that opens to show each copy.
   function cardList(opts) {
-    var st = { items: [], filter: "", editing: false, dirty: false };
+    var st = { items: [], filter: "", editing: false, dirty: false, stacking: !!(opts.stack && opts.stack.on), open: {} };
     var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by island" });
     var bar = h("div", { class: "lpa-editbar" });
     var hint = h("p", { class: "muted", hidden: true, text: "Drag a card by its handle, or use the arrows, to change the order. Press Done to save." });
@@ -339,11 +383,22 @@
         });
         cancel.addEventListener("click", function () { st.editing = false; st.dirty = false; load().catch(function () {}); });
         bar.appendChild(done); bar.appendChild(cancel);
-      } else if (st.items.length > 1) {
-        var edit = h("button", { class: "lpa-btn ghost small", type: "button", text: "Edit order" });
-        edit.addEventListener("click", function () { st.editing = true; draw(); });
-        bar.appendChild(edit);
+      } else {
+        if (opts.stack && st.items.length) {
+          bar.appendChild(stackSwitch(st.stacking, function (on) {
+            st.stacking = on; st.open = {};
+            drawGrid();
+            opts.stack.save(on).catch(function (e) { flash(opts.frame, e.message); });
+          }));
+        }
+        if (st.items.length > 1) {
+          var edit = h("button", { class: "lpa-btn ghost small", type: "button", text: "Edit order" });
+          edit.addEventListener("click", function () { st.editing = true; draw(); });
+          bar.appendChild(edit);
+        }
       }
+      hint.textContent = "Drag a card by its handle, or use the arrows, to change the order. Press Done to save." +
+        (st.stacking ? " Stacks are shown as separate copies while you edit." : "");
       hint.hidden = !st.editing;
       if (opts.onEditing) opts.onEditing(st.editing);
     }
@@ -411,6 +466,35 @@
       clear(grid);
       var vis = visible();
       empty.textContent = st.items.length ? "" : opts.emptyText;
+      if (st.stacking && !st.editing) {
+        stacksOf(vis).forEach(function (copies) {
+          var cid = copies[0].cardId;
+          function toggle(open) { st.open[cid] = open; drawGrid(); }
+          if (copies.length === 1) {
+            grid.appendChild(tile(cid, opts.controls(copies[0], load)));
+          } else if (!st.open[cid]) {
+            // One tile for the whole stack.
+            var show = h("button", { class: "lpa-btn ghost small", type: "button", text: "Show " + copies.length + " copies" });
+            show.addEventListener("click", function () { toggle(true); });
+            var el = tile(cid, [h("span", { class: "lpa-count", title: copies.length + " copies", text: "×" + copies.length }), stackSale(copies),
+              h("div", { class: "g", text: gradeSummary(copies) }), show]);
+            el.classList.add("stack");
+            el.setAttribute("data-stack", String(copies.length));
+            grid.appendChild(el);
+          } else {
+            // The stack opened out: each copy with its own controls, and a mark that closes it again.
+            copies.forEach(function (it, i) {
+              var close = h("button", { class: "lpa-count open", type: "button", title: "Stack these copies again", text: (i + 1) + " of " + copies.length + " ▴" });
+              close.addEventListener("click", function () { toggle(false); });
+              var one = tile(cid, [close].concat(opts.controls(it, load)));
+              one.classList.add("unstacked");
+              one.setAttribute("data-key", String(opts.keyOf(it)));
+              grid.appendChild(one);
+            });
+          }
+        });
+        return;
+      }
       vis.forEach(function (it, i) {
         var el;
         if (!st.editing) {
@@ -496,6 +580,10 @@
       fetch: function () { return api("/api/collection").then(function (d) { return d.items; }); },
       saveOrder: function (keys) { return api("/api/order/collection", { method: "PUT", body: { ids: keys } }); },
       onEditing: function (on) { if (search) search.hidden = on; },
+      stack: {
+        on: !!S.me.stacking,
+        save: function (on) { return api("/api/me", { method: "PATCH", body: { stacking: on } }).then(function () { S.me.stacking = on; }); },
+      },
       label: function (it) { return gradeLabel(it.grader, it.grade) + (it.listing ? " · for sale" : ""); },
       controls: function (it, reload) {
         var sel = gradeSelect(it.grader + ":" + it.grade);
@@ -900,8 +988,14 @@
         return;
       }
       frame.appendChild(h("h2", { text: "Collection (" + p.collection.length + ")" }));
-      frame.appendChild(p.collection.length ? h("div", { class: "lpa-grid", id: "lpa-their-collection" }, p.collection.map(function (it) {
-        return tile(it.cardId, [forSale(it.listing), h("div", { class: "g", text: gradeLabel(it.grader, it.grade) })]);
+      // A member who has Stacking on shows duplicate copies as one tile with a count.
+      var theirs = p.stacking ? stacksOf(p.collection) : p.collection.map(function (it) { return [it]; });
+      frame.appendChild(p.collection.length ? h("div", { class: "lpa-grid", id: "lpa-their-collection" }, theirs.map(function (copies) {
+        if (copies.length === 1) return tile(copies[0].cardId, [forSale(copies[0].listing), h("div", { class: "g", text: gradeLabel(copies[0].grader, copies[0].grade) })]);
+        var el = tile(copies[0].cardId, [h("span", { class: "lpa-count", title: copies.length + " copies", text: "×" + copies.length }), stackSale(copies),
+          h("div", { class: "g", text: gradeSummary(copies) })]);
+        el.classList.add("stack");
+        return el;
       })) : h("p", { class: "muted", text: "Nothing listed." }));
       var theirBuying = p.buying || [];
       frame.appendChild(h("h2", { text: "Looking to buy (" + theirBuying.length + ")" }));

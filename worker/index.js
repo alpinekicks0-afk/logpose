@@ -179,7 +179,7 @@ async function currentUser(request, env) {
   const token = parseCookies(request)[SESSION_COOKIE];
   if (!token) return null;
   const row = await q(env,
-    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, u.beta_tester, s.expires_at
+    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, u.beta_tester, u.stacking, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, await sha256(token)).first();
   if (!row || row.expires_at < now()) return null;
   return row;
@@ -208,7 +208,7 @@ async function knownCard(env, request, id) {
 
 async function userByName(env, username) {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(String(username || ""))) return null;
-  return q(env, `SELECT id, username, is_public, instagram, refs_url, beta_tester FROM users WHERE username = ?`, username).first();
+  return q(env, `SELECT id, username, is_public, instagram, refs_url, beta_tester, stacking FROM users WHERE username = ?`, username).first();
 }
 
 async function areFriends(env, a, b) {
@@ -482,7 +482,8 @@ async function logout(request, env) {
 
 function publicUser(u) {
   return { username: u.username, isPublic: !!u.is_public, instagram: u.instagram || "", refsUrl: u.refs_url || "",
-    betaTester: !!u.beta_tester };
+    betaTester: !!u.beta_tester,
+    stacking: !!u.stacking };   // show duplicate copies in the collection as one stack
 }
 
 async function getMe(request, env, me) {
@@ -514,7 +515,8 @@ async function patchMe(request, env, me) {
   const instagram = "instagram" in body ? cleanInstagram(body.instagram) : me.instagram;
   const refsUrl = "refsUrl" in body ? cleanRefsUrl(body.refsUrl) : me.refs_url;
   const isPublic = "isPublic" in body ? (body.isPublic === true ? 1 : 0) : me.is_public;
-  await q(env, `UPDATE users SET instagram = ?, refs_url = ?, is_public = ? WHERE id = ?`, instagram, refsUrl, isPublic, me.id).run();
+  const stacking = "stacking" in body ? (body.stacking === true ? 1 : 0) : (me.stacking ? 1 : 0);
+  await q(env, `UPDATE users SET instagram = ?, refs_url = ?, is_public = ?, stacking = ? WHERE id = ?`, instagram, refsUrl, isPublic, stacking, me.id).run();
   if (isPublic && !me.is_public) {
     // Newly public: open requests with the other public accounts whose lists meet this one's.
     await offerAsOwner(env, me.id, null, null, 300);
@@ -524,7 +526,7 @@ async function patchMe(request, env, me) {
     // Gone private: withdraw open requests with everyone who is not a friend.
     await withdrawMatches(env, me.id, null);
   }
-  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl, betaTester: !!me.beta_tester } });
+  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl, betaTester: !!me.beta_tester, stacking: !!stacking } });
 }
 
 async function deleteMe(request, env, me) {
