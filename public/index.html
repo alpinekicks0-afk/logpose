@@ -387,8 +387,6 @@ a.gl-nav{text-decoration:none;line-height:normal}
   .tagline{display:none}
   .pill{display:none}
   .mast .gl-nav{font-size:11.5px;padding:5px 8px;flex:none;white-space:nowrap}
-  .mast #toMap{font-size:0;padding:5px 8px}
-  .mast #toMap::before{content:"⚓";font-size:14px}
   .search{margin-top:10px}
   .search input{font-size:15px;padding:10px 40px 10px 40px;border-radius:10px}
   .search .sicon{left:12px;font-size:18px}
@@ -744,7 +742,6 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
   <p class="home-desc">logpose.cards is a social collecting layer for OPTCG comprising the full stack of card data, p2p marketplace, collection/wishlist tracker and collecting with friends because at the end of the day collecting is more fun with people. Since people love to share their binders and collections with their friends so creating a social layer for TCG enthusiasts globally to enjoy the hobby together is the goal.</p>
   <button type="button" class="sail" id="setSail" style="margin-top:26px">Set Sail</button>
   <button type="button" class="sail about-btn" id="aboutBtn">About / Disclaimer</button>
-  <button type="button" class="skip-adv" id="skipAdv">Skip the adventure → straight to the data</button>
   <nav class="sitelinks" aria-label="Browse by section">
     <a href="/account/">Account</a>
     <a href="/marketplace/">Marketplace</a>
@@ -769,18 +766,6 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
   </nav>
 </section>
 
-<section id="grandline" class="screen" aria-label="The Grand Line" hidden>
-  <div class="gl-topbar">
-    <button type="button" class="back nav-back" hidden>← Back</button>
-    <button type="button" class="back" id="glHome">Home</button>
-    <button type="button" class="back" id="glSkip">Skip to the log →</button>
-  </div>
-  <h2 class="gl-title">The Grand Line</h2>
-  <p class="gl-sub">Eleven islands, eleven ledgers — God Valley at the center. Drop anchor at any of them to open that part of the log.</p>
-  <div class="chart" id="chart" aria-label="Map of the Grand Line"></div>
-  <div class="route" id="route"></div>
-  <div class="library" id="library"></div>
-</section>
 
 <section id="about" class="screen" aria-label="About and disclaimer" hidden>
   <div class="gl-topbar">
@@ -813,7 +798,6 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
     <p class="tagline">Every One Piece championship prize card, its true population, and the official page that proves it.</p>
     <span class="pill">Sourced from Bandai</span>
     <button type="button" class="gl-nav nav-back" title="Go back to the previous page" hidden>← Back</button>
-    <button type="button" class="gl-nav" id="toMap" title="Back to the Grand Line map">⚓ Grand Line</button>
     <a class="gl-nav mkt-nav" href="/marketplace/" title="Marketplace: cards for sale from collectors">Marketplace</a>
     <a class="gl-nav lp-acct" href="/account/" title="Your account: wishlist, collection and chats">Account</a>
   </div>
@@ -907,7 +891,7 @@ function cardPermalink(id){
 }
 function pushNav(st){
   if (restoring) return;
-  let url = st.kind==="card" ? (cardPermalink(st.id) || ("#"+st.tab+"/"+st.id)) : st.kind==="tab" ? "#"+st.tab : st.kind==="home" ? HOME_URL : "#map";
+  let url = st.kind==="card" ? (cardPermalink(st.id) || ("#"+st.tab+"/"+st.id)) : st.kind==="tab" ? "#"+st.tab : st.kind==="about" ? "#about" : HOME_URL;
   if (url.charAt(0) === "#") url = LOG_URL + url;
   try{ history.pushState(st, "", url); }catch(e){}
   navDepth++; updateBackButtons();
@@ -924,7 +908,7 @@ function folderOf(id, tab){
   const cat = s.categories.find(c => (c.cards||[]).includes(id)); return cat ? cat.name : null;
 }
 function goBack(){
-  // Back climbs the index: card page → the tab index with that card's folder open → the Grand Line map → home.
+  // Back climbs the index: card page → the tab index with that card's folder open → home.
   if (!logEl.hidden && onCard && cardOrigin){
     const o = cardOrigin; cardOrigin = null;
     current = o.tab; view = o.view; document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab===o.tab ? "true":"false"));
@@ -947,14 +931,12 @@ function goBack(){
     else { const tile = document.querySelector(`#ledger [data-card="${id}"]`); if (tile){ let p = tile.closest("details"); while (p){ p.open = true; p = p.parentElement && p.parentElement.closest("details"); } setTimeout(() => tile.scrollIntoView({block:"center"}), 30); } }
     return;
   }
-  if (!logEl.hidden) { showScreen("map"); return; }
-  if (!glEl.hidden) { showScreen("home"); return; }
+  if (!logEl.hidden) { showScreen("home"); return; }
 }
 function applyState(st){
   restoring = true;
   try{
     if (!st || st.kind==="home" || st.kind==="founders") showScreen("home");
-    else if (st.kind==="map") showScreen("map");
     else if (st.kind==="tab"){ current = st.tab; if (st.view) view = st.view; document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab===current ? "true":"false")); renderSection(current); showScreen("log"); }
     else if (st.kind==="card"){ current = st.tab; document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab===current ? "true":"false")); showScreen("log"); renderCard(st.id); }
   } finally { restoring = false; }
@@ -1485,28 +1467,14 @@ const DECK = [
   { id:"luffy-op13-118-tc2026", cap:"Treasure Cup Top 8 · Luffy" },
   { id:"sheet-op05", cap:"The first uncut sheet · OP-05" },
 ];
-const ISLANDS = [
-  { land:"Fishman Island",   tab:"treasure",   stop:"Island 1", what:"Treasure Cup prize cards and uncut sheets", art:"img/islands/fishman.jpg" },
-  { land:"Punk Hazard",      tab:"regionals",  stop:"Island 2", what:"Every Regional placement card and card set", art:"img/islands/punkhazard.jpg" },
-  { land:"Wholecake Island", tab:"nationals",  stop:"Island 3", what:"Championship Finals trophies, sets and packs", art:"img/islands/wholecake.jpg" },
-  { land:"Wano",             tab:"worlds",     stop:"Island 4", what:"World Final trophy cards — one of each in the world", art:"img/islands/wano.jpg" },
-  { land:"Egghead Island",   tab:"serials",    stop:"Island 5", what:"Every serial-numbered prize card", art:"img/islands/egghead.jpg" },
-  { land:"Elbaph",           tab:"characters", stop:"Island 6", what:"Every championship card of every character, rarest first", art:"img/islands/elbaf.jpg" },
-  { land:"Marineford",       tab:"special",    stop:"Island 7", what:"Special Tournaments — Flame-Flame Fruit Coliseum, Red Bull, Extra Grand Battle, Pirates League", art:"img/islands/marineford.jpg" },
-  { land:"Water 7",          tab:"storecs",    stop:"Island 8", what:"Store Championship winner cards", art:"img/islands/water7.jpg" },
-  { land:"Loguetown",        tab:"mainsets",   stop:"Island 9", what:"Main Sets — every Treasure Rare, Manga Rare, SP Card and special parallel from OP-01 to OP-17, EB-01 to EB-04 and PRB-01/02", art:"img/islands/loguetown.jpg" },
-  { land:"Sabaody Archipelago", tab:"promos", stop:"Island 10", what:"Iconic Promos — collaboration, convention, anniversary and film tie-in promos", art:"img/islands/promos.jpg" },
-  { land:"God Valley",       tab:"featured",   stop:"The Center", what:"The chase cards — lore, art and populations", art:"img/islands/god-valley.jpg", center:true },
-];
-const LIBRARY = { land:"The Owl Library", tab:"citations", stop:"Last stop", what:"Every official page behind every number", art:"img/islands/owl-library.jpg" };
 const TAB_NAMES = { featured:"Featured", treasure:"Treasure Cup", regionals:"Regionals", nationals:"National Finals", worlds:"World Finals", storecs:"Store Championship", special:"Special Tournaments", mainsets:"Main Sets", promos:"Iconic Promos", serials:"Serialized", characters:"Character Index", citations:"Citations" };
 let mode = "basic";
 
-const homeEl = $("#home"), glEl = $("#grandline"), logEl = $("#log"), aboutEl = $("#about");
+const homeEl = $("#home"), logEl = $("#log"), aboutEl = $("#about");
 function showScreen(which){
-  if (which === "founders") which = "home";
+  if (which === "founders" || which === "map") which = "home";   // screens that no longer exist
   if (which !== "log") pushNav({kind:which});
-  homeEl.hidden = which !== "home"; glEl.hidden = which !== "map"; logEl.hidden = which !== "log"; aboutEl.hidden = which !== "about";
+  homeEl.hidden = which !== "home"; logEl.hidden = which !== "log"; aboutEl.hidden = which !== "about";
   document.body.classList.toggle("in-log", which === "log");
   window.scrollTo({top:0});
   if (which !== "home") stopDeck(); else startDeck();
@@ -1539,112 +1507,12 @@ function shuffleOnce(){
 function startDeck(){ if (deckTimer) return; deckTimer = setInterval(shuffleOnce, 2200); }
 function stopDeck(){ if (deckTimer){ clearInterval(deckTimer); deckTimer = null; } }
 
-// Grand Line map
-function buildMap(){
-  const route = $("#route"); if (!route) return;
-  const ordered = [...ISLANDS.filter(i => i.center), ...ISLANDS.filter(i => i.tab==="characters"), ...ISLANDS.filter(i => !i.center && i.tab!=="characters")];
-  route.innerHTML = ordered.map(i => `<button type="button" class="island${i.center?" center":""}${i.tab==="characters"?" wide":""}" data-go="${i.tab}"><img class="art" src="${esc(i.art)}" alt="" width="160" height="100" decoding="async"><span class="stop">${esc(i.stop)}</span><div class="lbl"><p class="land">${esc(i.land)}</p><p class="dest">${esc(TAB_NAMES[i.tab])}</p><p class="what">${esc(i.what)}</p></div></button>`).join("");
-  $("#library").innerHTML = `<button type="button" class="island" data-go="${LIBRARY.tab}"><img class="art" src="${esc(LIBRARY.art)}" alt="" width="160" height="100" decoding="async"><div class="lbl"><p class="land">${esc(LIBRARY.land)}</p><p class="dest">${esc(TAB_NAMES[LIBRARY.tab])}</p><p class="what">${esc(LIBRARY.what)}</p></div></button>`;
-  glEl.querySelectorAll(".route [data-go], .library [data-go]").forEach(b => b.addEventListener("click", () => openTab(b.dataset.go)));
-  buildChart();
-}
-
-// ---- Interactive sea chart ----
-const CHART_POS = { featured:[830,950], treasure:[280,260], nationals:[830,260], promos:[1380,260], serials:[280,740], characters:[1380,740], regionals:[280,1180], worlds:[1380,1180], storecs:[207,1600], mainsets:[622,1600], citations:[1037,1600], special:[1452,1600] };
-const ROUTE_ORDER = ["treasure","nationals","promos","characters","worlds","special","citations","mainsets","storecs","regionals","serials"];
-function blobPath(cx, cy, rx, ry, seed){
-  // deterministic irregular island outline
-  let s = seed*9301+49297; const rnd = () => { s = (s*9301+49297) % 233280; return s/233280; };
-  const n = 14; const pts = [];
-  for (let i=0;i<n;i++){ const a = i/n*Math.PI*2; const k = 0.9 + rnd()*0.17; pts.push([cx+Math.cos(a)*rx*k, cy+Math.sin(a)*ry*k]); }
-  let d = ""; for (let i=0;i<n;i++){ const p0=pts[i], p1=pts[(i+1)%n]; const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2; d += (i===0?`M${mx},${my}`:"") ; const nx=pts[(i+1)%n], nn=pts[(i+2)%n]; const mx2=(nx[0]+nn[0])/2, my2=(nx[1]+nn[1])/2; d += ` Q${nx[0]},${nx[1]} ${mx2},${my2}`; }
-  return d+"Z";
-}
-function buildChart(){
-  const chart = $("#chart"); if (!chart) return;
-  const stops = [...ISLANDS, LIBRARY];
-  const pts = ROUTE_ORDER.map(t => CHART_POS[t]);
-  const start = [120,150];
-  // one closed sea route around the ring of border islands — it never touches God Valley at the centre
-  const cx0 = 830, cy0 = 950;
-  let route = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i=0;i<pts.length;i++){
-    const a = pts[i], b = pts[(i+1)%pts.length];
-    const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
-    let vx = mx-cx0, vy = my-cy0; const len = Math.hypot(vx,vy)||1;
-    const push = 46;                      // bow each leg outward, away from the centre
-    route += ` Q${mx+vx/len*push},${my+vy/len*push} ${b[0]},${b[1]}`;
-  }
-  route += " Z";
-  let rhumb = ""; for (let k=0;k<32;k++){ const ang=k*Math.PI/16; rhumb += `<line x1="1540" y1="120" x2="${1540+Math.cos(ang)*2400}" y2="${120+Math.sin(ang)*2400}" stroke="rgba(70,45,20,${k%4===0?.22:.11})" stroke-width="${k%4===0?1.4:.8}"/>`; }
-  rhumb += `<circle cx="1540" cy="120" r="300" fill="none" stroke="rgba(70,45,20,.18)" stroke-width="1"/><circle cx="1540" cy="120" r="600" fill="none" stroke="rgba(70,45,20,.14)" stroke-width="1"/>`;
-  const beasts = `<g fill="none" stroke="rgba(70,45,20,.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M620,1130 c20,-40 50,-40 70,0 c20,-40 50,-40 70,0 c20,-40 50,-40 70,0 M620,1130 c-15,-10 -18,-25 -10,-40 c12,0 18,10 10,40"/>
-    <path d="M1010,1130 c25,-30 60,-30 80,0 c15,-25 45,-25 60,0 M1010,1130 c-20,-5 -28,-20 -20,-35 c14,2 22,15 20,35 M1155,1130 c8,-14 20,-16 30,-6"/>
-    <path d="M700,560 c18,-28 44,-28 60,0 c16,-28 42,-28 58,0 M700,560 c-14,-6 -20,-18 -14,-30"/>
-  </g>`;
-  let waves = ""; for (let y=70;y<1860;y+=70){ for (let x=(y/70)%2?20:60; x<1660; x+=120){ waves += `<path class="wave" d="M${x},${y} q15,-9 30,0 t30,0"/>`; } }
-  const isles = stops.map((i, idx) => {
-    const [cx,cy] = CHART_POS[i.tab]; const isLib = i.tab==="citations";
-    const SHAPE = { serials:[152,128], characters:[150,138], citations:[104,142], featured:[290,236], promos:[118,88] }; const [rx,ry] = SHAPE[i.tab] || [178,114]; const id = "clip-"+i.tab;
-    const d = blobPath(cx, cy, rx, ry, idx+3);
-    const label = TAB_NAMES[i.tab];
-    const bw = Math.max(260, label.length*19+60), bx = cx-bw/2, by = cy+ry+14;
-    return `<g class="isle" role="link" tabindex="0" data-go="${i.tab}" aria-label="${esc(label)} — ${esc(i.land)}">
-      <clipPath id="${id}"><path d="${d}"/></clipPath>
-      <g class="body">
-        <path d="${d}" fill="none" stroke="rgba(217,163,58,.0)" stroke-width="26" class="ring" style="stroke:rgba(176,54,43,.35)"/>
-        <path d="${d}" fill="#e7d7b1" stroke="#efe0bd" stroke-width="12" filter="url(#shadow)"/>
-        <image class="land-img" href="${esc(i.art)}" x="${cx-rx*1.12}" y="${cy-ry*1.12}" width="${rx*2.24}" height="${ry*2.24}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
-        <path d="${d}" fill="none" stroke="rgba(42,23,8,.85)" stroke-width="3"/>
-        ${isLib?"":`<g transform="translate(${cx-rx*0.78},${cy-ry*0.95})"><circle r="${i.center?24:19}" fill="var(--gold)" stroke="#2a1a0f" stroke-width="2.5"/><text class="stop-num" text-anchor="middle" dy="${i.center?7:5}" style="${i.center?"font-size:20px":""}">${i.center?"★":idx+1}</text></g>`}
-      </g>
-      <g class="banner">
-        <rect x="${bx}" y="${by}" width="${bw}" height="78" rx="12" fill="#2a1a0f" stroke="rgba(217,163,58,.55)" stroke-width="1.5" filter="url(#shadow)"/>
-        <text class="land-lbl" x="${cx}" y="${by+24}" text-anchor="middle">${esc(i.land)}</text>
-        <text class="dest-lbl" x="${cx}" y="${by+60}" text-anchor="middle">${esc(label)}</text>
-      </g>
-    </g>`;
-  }).join("");
-  chart.innerHTML = `<svg viewBox="0 0 1660 1860" xmlns="http://www.w3.org/2000/svg" role="group">
-    <defs>
-      <radialGradient id="sea" cx="50%" cy="45%" r="80%"><stop offset="0" stop-color="#e9d9b4"/><stop offset=".55" stop-color="#d8c295"/><stop offset=".85" stop-color="#b9995f"/><stop offset="1" stop-color="#8c6a3a"/></radialGradient>
-      <filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .06  0 0 0 .22 0"/></filter>
-      <filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .35 0"/></filter>
-      <radialGradient id="burn" cx="50%" cy="50%" r="72%"><stop offset=".7" stop-color="#3a2410" stop-opacity="0"/><stop offset="1" stop-color="#2a1708" stop-opacity=".55"/></radialGradient>
-      <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#2a1708" flood-opacity=".5"/></filter>
-      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#b0362b" flood-opacity=".7"/></filter>
-    </defs>
-    <rect width="1660" height="1860" fill="url(#sea)"/>
-    <rect width="1660" height="1860" filter="url(#stain)" opacity=".9"/>
-    <rect width="1660" height="1860" filter="url(#paper)"/>
-    ${rhumb}
-    ${waves}
-    <rect width="1660" height="1860" fill="url(#burn)"/>
-    <rect x="18" y="18" width="1624" height="1824" fill="none" stroke="rgba(70,45,20,.55)" stroke-width="2"/>
-    <rect x="30" y="30" width="1600" height="1800" fill="none" stroke="rgba(70,45,20,.35)" stroke-width="1"/>
-    <text class="chart-sub" x="830" y="70" text-anchor="middle">Reverse Mountain → around the ring of ten islands and the Library</text>
-    <path class="sea-route" d="${route}" fill="none" stroke="rgba(70,45,20,.8)" stroke-width="3.5" stroke-linecap="round"/>
-    <g transform="translate(${start[0]},${start[1]})"><path d="M-26,18 L0,-26 L26,18 Z" fill="#6b4a2a" stroke="#2a1708" stroke-width="2"/><text x="0" y="42" text-anchor="middle" class="ink-lbl">Reverse Mountain</text></g>
-    <g class="compass" transform="translate(1540,120)"><circle r="52" fill="rgba(233,217,180,.9)" stroke="#2a1708" stroke-width="2"/><circle r="40" fill="none" stroke="#2a1708" stroke-width="1"/><path d="M0,-46 L9,0 L0,46 L-9,0 Z" fill="#b0362b" stroke="#2a1708" stroke-width="1"/><path d="M-46,0 L0,9 L46,0 L0,-9 Z" fill="#2a1708"/><path d="M-30,-30 L0,-6 L30,30 M30,-30 L0,-6 L-30,30" stroke="#2a1708" stroke-width="1.5" fill="none"/><text y="-52" text-anchor="middle">N</text><text y="66" text-anchor="middle">S</text><text x="58" y="4" text-anchor="middle">E</text><text x="-58" y="4" text-anchor="middle">W</text></g>
-    ${isles}
-  </svg>`;
-  chart.querySelectorAll(".isle").forEach(g => {
-    g.addEventListener("click", () => openTab(g.dataset.go));
-    g.addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); openTab(g.dataset.go); } });
-  });
-}
-
-$("#setSail").addEventListener("click", () => showScreen("map"));
-$("#skipAdv").addEventListener("click", () => openTab("featured"));
+$("#setSail").addEventListener("click", () => openTab("featured"));
 $("#aboutBtn").addEventListener("click", () => showScreen("about"));
 $("#aboutHome").addEventListener("click", () => showScreen("home"));
 $("#aboutSkip").addEventListener("click", () => openTab("featured"));
-$("#glHome").addEventListener("click", () => showScreen("home"));
-$("#glSkip").addEventListener("click", () => openTab(current));
-$("#toMap").addEventListener("click", () => showScreen("map"));
 $("#brandHome").addEventListener("click", e => { e.preventDefault(); showScreen("home"); });
-buildDeck(); buildMap();
+buildDeck();
 
 /* ============================================================
    SEARCH — every card on the site, open its page instantly
