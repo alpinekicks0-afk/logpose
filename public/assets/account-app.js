@@ -217,6 +217,7 @@
         t[2] ? h("span", { class: "lpa-badge", text: String(t[2]) }) : null);
     }));
     nav.appendChild(h("a", { href: "/marketplace/", class: "lpa-out", text: "Marketplace →" }));
+    nav.appendChild(h("a", { href: "/collections/", class: "lpa-out", text: "Collections →" }));
     var frame = h("div", { class: "lpa-view" });
     clear(root).appendChild(h("div", null,
       h("h1", { text: "Your account" }),
@@ -260,8 +261,8 @@
       h("label", { for: "lpa-username", text: "Choose a username" }), name,
       h("p", { class: "hint", text: "3–20 letters, numbers or underscores. This is the name other collectors see." }),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search. If you list a card for sale, that listing is public and shows your username.")),
-      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
+      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search and never appear in Collections. If you list a card for sale, that listing is public and shows your username.")),
+      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists, bio and links, and your profile can appear in Collections. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
       h("label", { class: "check", for: "lpa-adult" }, adult, h("span", { text: "I am 18 or older." })),
       h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ". I understand that any trade is at my own risk and that Log Pose is not financially responsible for transactions between members.")),
       h("label", { text: "Confirm you are a real person" }), captcha,
@@ -1052,6 +1053,7 @@
       frame.appendChild(h("h1", null, p.username, " ", betaBadge(p)));
       frame.appendChild(h("p", { class: "muted", text: (p.isPublic ? "Public profile" : "Private profile") +
         (p.relation === "friends" ? " · your friend" : p.relation === "self" ? " · this is you" : "") }));
+      if (p.bio) frame.appendChild(h("p", { class: "lpa-bio", text: p.bio }));
       var links = h("p", { class: "lpa-profile-links" });
       if (p.instagram) links.appendChild(h("a", { href: "https://www.instagram.com/" + encodeURIComponent(p.instagram) + "/", target: "_blank", rel: "noopener nofollow ugc", text: "Instagram: @" + p.instagram }));
       if (/^https:\/\//i.test(p.refsUrl || "")) links.appendChild(h("a", { href: p.refsUrl, target: "_blank", rel: "noopener nofollow ugc", text: "Refs (opens " + hostOf(p.refsUrl) + ")" }));
@@ -1113,21 +1115,28 @@
     var refs = h("input", { type: "url", id: "lpa-refs", value: S.me.refsUrl, maxlength: "300", placeholder: "https://…" });
     var pub = h("input", { type: "radio", name: "vis", id: "lpa-set-public", checked: S.me.isPublic });
     var priv = h("input", { type: "radio", name: "vis", id: "lpa-set-private", checked: !S.me.isPublic });
+    var bio = h("textarea", { id: "lpa-bio", maxlength: "200", rows: "3", placeholder: "What you collect, what you are chasing, where you trade…" });
+    bio.value = S.me.bio || "";
+    var bioLeft = h("span", { class: "hint" });
+    var countBio = function () { bioLeft.textContent = (200 - bio.value.length) + " characters left"; };
+    bio.addEventListener("input", countBio); countBio();
     var save = h("button", { class: "lpa-btn", type: "submit", text: "Save profile" });
     var saved = h("span", { class: "ok" });
     var form = h("form", { class: "lpa-form" },
       h("label", { text: "Username" }), h("p", { style: "margin:0" }, h("b", { text: S.me.username }), " ",
         h("a", { href: profileHref(S.me.username), text: "View your profile" })),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search. If you list a card for sale, that listing is public and shows your username.")),
-      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
+      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search and never appear in Collections. If you list a card for sale, that listing is public and shows your username.")),
+      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists, bio and links, and your profile can appear in Collections. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
+      h("label", { for: "lpa-bio", text: "Bio" }), bio,
+      h("p", { class: "hint" }, "Shown on your profile. If your profile is public it is also shown with your collection in ", h("a", { href: "/collections/", text: "Collections" }), ". ", bioLeft),
       h("label", { for: "lpa-ig", text: "Instagram" }), ig, h("p", { class: "hint", text: "Your username or profile link. Shown on your profile." }),
       h("label", { for: "lpa-refs", text: "Refs link" }), refs, h("p", { class: "hint", text: "A link to your references from past deals, starting with https://. Shown on your profile." }),
       h("div", { class: "lpa-row", style: "margin-top:16px" }, save, saved));
     form.addEventListener("submit", function (ev) {
       ev.preventDefault(); saved.textContent = "";
-      busy(save, api("/api/me", { method: "PATCH", body: { instagram: ig.value, refsUrl: refs.value, isPublic: pub.checked } }))
-        .then(function (d) { ig.value = d.user.instagram; refs.value = d.user.refsUrl; saved.textContent = "Saved."; return refreshMe(); })
+      busy(save, api("/api/me", { method: "PATCH", body: { instagram: ig.value, refsUrl: refs.value, isPublic: pub.checked, bio: bio.value } }))
+        .then(function (d) { ig.value = d.user.instagram; refs.value = d.user.refsUrl; bio.value = d.user.bio; countBio(); saved.textContent = "Saved."; return refreshMe(); })
         .then(function () { var p = root.querySelector("h1 + .muted"); if (p) whoLine(p); refreshCounts(); })
         .catch(function (e) { flash(form, e.message); });
     });

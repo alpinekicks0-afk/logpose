@@ -151,3 +151,10 @@ export function cleanPhoto(v, maxChars, what) {
   }
   return s;
 }
+
+// A profile bio: one short paragraph of plain text.
+export function cleanBio(v) {
+  const s = String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+  if (s.length > 200) throw new HttpError(400, "bad_bio", "Keep your bio to 200 characters or fewer.");
+  return s;
+}

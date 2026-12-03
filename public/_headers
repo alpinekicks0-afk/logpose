@@ -38,3 +38,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 /marketplace/*
   Cache-Control: public, max-age=0, must-revalidate
+/assets/collections.js
+  Cache-Control: public, max-age=0, must-revalidate
+/collections/*
+  Cache-Control: public, max-age=0, must-revalidate

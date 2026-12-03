@@ -524,7 +524,7 @@ footer{{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-s
 <p><strong>Log Pose</strong> is an unofficial fan project. Not affiliated with, endorsed by or connected to
 Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners.
 Population figures are our own research from the official sources cited on each page.</p>
-<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/collections/">Collections</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 <script src="/assets/account.js" defer></script>
@@ -1063,7 +1063,7 @@ def main(site_json, out_dir):
 <p>Accounts are optional and are for people aged 18 or over. An account stores only what is needed to make its features work:</p>
 <ul>
 <li><strong>Sign-in.</strong> You sign in with Google or Discord. We ask them only to confirm who you are, and we keep one thing from the answer: an ID number for your account with them, so we can recognise you next time. We never see your password. We do not ask for your email address, and we do not keep your name, picture or anything else Google or Discord may send along.</li>
-<li><strong>Your profile.</strong> The username you choose, whether your account is public or private, an Instagram name and a references link if you add them, and a Beta Tester mark if you joined before launch.</li>
+<li><strong>Your profile.</strong> The username you choose, whether your account is public or private, a short bio, an Instagram name and a references link if you add them, and a Beta Tester mark if you joined before launch.</li>
 <li><strong>Your lists.</strong> The cards on your wishlist, on your Looking to buy list and in your collection, with the grade you give each owned card.</li>
 <li><strong>Alerts.</strong> A note for you when a card on your Looking to buy list is added to the collection of a collector you can be matched with, or is listed for sale. Alerts are deleted after 60 days.</li>
 <li><strong>Your listings.</strong> For each card you list for sale: the photo you upload, the price, and whether you accept trades.</li>
@@ -1074,6 +1074,7 @@ def main(site_json, out_dir):
 <p>A <strong>private</strong> account cannot be found in search. Only friends you have accepted can see its lists and links, and it gets chat requests only with those friends. A <strong>public</strong> account can be found by other signed-in members, who can see its lists and links.</p>
 <p>A chat request is sent when a card on one member's Looking to buy list is in another member's collection. Wishlist cards do not send chat requests. It goes to both people, names the card and shows each of them the other's username. Requests are only created between two public accounts, or between two friends.</p>
 <p><strong>Listings are public.</strong> When you list a card for sale, the listing appears on that card's page and on the Marketplace, where anyone can see it, including visitors who are not signed in. It shows your username, your photo of the card, its grade, your price and whether you accept trades. This is true for private accounts too: the listing shows your username, while your profile and lists stay hidden from everyone but your friends. A signed-in member who is interested can send you a chat request about the listing, which shows you their username; a chat opens only if you accept. Before a photo is uploaded your browser shrinks and re-saves it, which removes the location and device details that phones add to photos. Taking a listing down, or removing the card from your collection, deletes the listing and its photo.</p>
+<p><strong>Collections.</strong> If your account is public, your username, bio, the number of cards you own and a few of those cards can appear in Collections, a page where signed-in members browse public profiles in random order. Private accounts never appear there.</p>
 <p>Apart from listings, nothing in an account is shown to visitors who are not signed in, and the account pages are kept out of search engines.</p>
 <h2>Chats</h2>
 <p>A chat opens only when both people accept a request. Messages are stored in our database so they can be delivered; they are private to the two of you but are not end-to-end encrypted. We read a chat only when one of the two people in it reports it, in order to look into that report.</p>
@@ -1176,6 +1177,27 @@ def main(site_json, out_dir):
 <div id="lp-market" data-islands="%s"><noscript>The Marketplace needs JavaScript to show listings.</noscript><p class="sub">Loading listings…</p></div>
 <script src="/assets/listings.js" defer></script>""" % esc(json.dumps(island_list, ensure_ascii=False, separators=(",", ":"))))
     urls.append((SITE + "/marketplace/", "daily", "0.5"))
+
+    # ---- collections ------------------------------------------------------
+    # A shuffled showcase of public collector profiles. Like every profile it is
+    # for signed-in members, so the page is a shell that /assets/collections.js
+    # fills, and it is kept out of search engines.
+    col_title = "Collections: public collector profiles | Log Pose"
+    col_html = SHELL.format(
+        title=esc(col_title), desc="Browse the public profiles of Log Pose collectors and the ONE PIECE prize cards they own.",
+        canon=SITE + "/collections/", ogtitle=esc(col_title), ogtype="website", ogimage=SITE + "/og.png", jsonld="",
+        ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
+        body="""<nav class="crumb"><a href="/">Log Pose</a> › Collections</nav>
+<h1>Collections</h1>
+<p class="sub">Public collector profiles: who they are, what they collect, and a look at their cards. Shuffle to meet someone new.</p>
+<div id="lp-collections"><noscript>Collections needs JavaScript.</noscript><p class="sub">Loading collections…</p></div>
+<script src="/assets/collections.js" defer></script>""")
+    col_canon = '<link rel="canonical" href="' + SITE + '/collections/">\n'
+    assert col_canon in col_html
+    col_html = col_html.replace(col_canon, '<meta name="robots" content="noindex">\n', 1)
+    os.makedirs(os.path.join(out_dir, "collections"), exist_ok=True)
+    with open(os.path.join(out_dir, "collections", "index.html"), "w", encoding="utf-8") as f:
+        f.write(col_html)
 
     # ---- 404 page ---------------------------------------------------------
     # wrangler serves this for every unmatched URL. It used to be a full copy

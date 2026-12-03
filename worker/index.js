@@ -7,7 +7,7 @@
 // the matching feature answers "not set up" instead of failing open.
 
 import { HttpError, json, redirect, now, randomToken, sha256, b64url, parseCookies, cookie, readJson,
-  cleanUsername, cleanInstagram, cleanRefsUrl, cleanGrade, cleanPrice, cleanPhoto } from "./util.js";
+  cleanUsername, cleanInstagram, cleanRefsUrl, cleanGrade, cleanPrice, cleanPhoto, cleanBio } from "./util.js";
 import { ensureSchema } from "./schema.js";
 
 const SESSION_DAYS = 30;
@@ -116,6 +116,7 @@ async function api(request, env, url) {
     if (seg.length === 2 && method === "DELETE") return removeOwned(env, me, seg[1]);
   }
   if (path === "/api/card-status" && method === "GET") return cardStatus(env, me, url.searchParams.get("card") || "");
+  if (path === "/api/collections" && method === "GET") return listCollections(env, me);
   if (path === "/api/alerts" && method === "GET") return listAlerts(env, me);
   if (path === "/api/alerts/seen" && method === "POST") return seenAlerts(env, me);
   if (seg[0] === "listings") {
@@ -181,7 +182,7 @@ async function currentUser(request, env) {
   const token = parseCookies(request)[SESSION_COOKIE];
   if (!token) return null;
   const row = await q(env,
-    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, u.beta_tester, u.stacking, s.expires_at
+    `SELECT u.id, u.username, u.is_public, u.instagram, u.refs_url, u.beta_tester, u.stacking, u.bio, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, await sha256(token)).first();
   if (!row || row.expires_at < now()) return null;
   return row;
@@ -210,7 +211,7 @@ async function knownCard(env, request, id) {
 
 async function userByName(env, username) {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(String(username || ""))) return null;
-  return q(env, `SELECT id, username, is_public, instagram, refs_url, beta_tester, stacking FROM users WHERE username = ?`, username).first();
+  return q(env, `SELECT id, username, is_public, instagram, refs_url, beta_tester, stacking, bio FROM users WHERE username = ?`, username).first();
 }
 
 async function areFriends(env, a, b) {
@@ -498,7 +499,8 @@ async function logout(request, env) {
 function publicUser(u) {
   return { username: u.username, isPublic: !!u.is_public, instagram: u.instagram || "", refsUrl: u.refs_url || "",
     betaTester: !!u.beta_tester,
-    stacking: !!u.stacking };   // show duplicate copies in the collection as one stack
+    stacking: !!u.stacking,     // show duplicate copies in the collection as one stack
+    bio: u.bio || "" };
 }
 
 async function getMe(request, env, me) {
@@ -532,7 +534,8 @@ async function patchMe(request, env, me) {
   const refsUrl = "refsUrl" in body ? cleanRefsUrl(body.refsUrl) : me.refs_url;
   const isPublic = "isPublic" in body ? (body.isPublic === true ? 1 : 0) : me.is_public;
   const stacking = "stacking" in body ? (body.stacking === true ? 1 : 0) : (me.stacking ? 1 : 0);
-  await q(env, `UPDATE users SET instagram = ?, refs_url = ?, is_public = ?, stacking = ? WHERE id = ?`, instagram, refsUrl, isPublic, stacking, me.id).run();
+  const bio = "bio" in body ? cleanBio(body.bio) : (me.bio || "");
+  await q(env, `UPDATE users SET instagram = ?, refs_url = ?, is_public = ?, stacking = ?, bio = ? WHERE id = ?`, instagram, refsUrl, isPublic, stacking, bio, me.id).run();
   if (isPublic && !me.is_public) {
     // Newly public: open requests with the other public accounts whose lists meet this one's.
     await offerAsOwner(env, me.id, null, null, 300);
@@ -542,7 +545,7 @@ async function patchMe(request, env, me) {
     // Gone private: withdraw open requests with everyone who is not a friend.
     await withdrawMatches(env, me.id, null);
   }
-  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl, betaTester: !!me.beta_tester, stacking: !!stacking } });
+  return json({ ok: true, user: { username: me.username, isPublic: !!isPublic, instagram, refsUrl, betaTester: !!me.beta_tester, stacking: !!stacking, bio } });
 }
 
 async function deleteMe(request, env, me) {
@@ -761,6 +764,36 @@ async function answerRequest(request, env, me, idRaw) {
   if (status !== "accepted" || theirs !== "accepted") return json({ ok: true, connected: false });
 
   return json({ ok: true, connected: true, chatId: await openChat(env, me.id, otherId, m.card_id) });
+}
+
+// ------------------------------------------------------------ collections --
+
+// A shuffled showcase of public collectors: only accounts set to public, only
+// ones with at least one card, and never anyone in a block with the viewer.
+// A new call gives a new shuffle. Like every profile, it is for signed-in members.
+async function listCollections(env, me) {
+  const people = await q(env,
+    `SELECT u.id, u.username, u.beta_tester, u.bio,
+            (SELECT COUNT(*) FROM collection c WHERE c.user_id = u.id) cards,
+            (SELECT COUNT(*) FROM listings l WHERE l.user_id = u.id) selling
+       FROM users u
+      WHERE u.is_public = 1 AND EXISTS (SELECT 1 FROM collection c WHERE c.user_id = u.id)
+        AND ${NO_BLOCK("?1", "u.id")}
+      ORDER BY RANDOM() LIMIT 48`, me.id).all();
+  if (!people.results.length) return json({ items: [] });
+  // The first few different cards of each collection, in the owner's own order.
+  const first = await q(env,
+    `SELECT user_id, card_id FROM (
+       SELECT user_id, card_id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY p, card_id) rn FROM (
+         SELECT user_id, card_id, MIN(position) p FROM collection
+          WHERE user_id IN (SELECT value FROM json_each(?1)) GROUP BY user_id, card_id))
+      WHERE rn <= 6 ORDER BY user_id, rn`, JSON.stringify(people.results.map(u => u.id))).all();
+  const cards = {};
+  for (const r of first.results) (cards[r.user_id] = cards[r.user_id] || []).push(r.card_id);
+  return json({ items: people.results.map(u => ({
+    username: u.username, betaTester: !!u.beta_tester, bio: u.bio || "", cards: u.cards, selling: u.selling,
+    preview: cards[u.id] || [], you: u.id === me.id,
+  })) });
 }
 
 // ----------------------------------------------------------------- alerts --

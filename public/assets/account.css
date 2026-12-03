@@ -120,3 +120,6 @@ button.lpa-count{cursor:pointer}
 .lpa-list li.new{background:rgba(217,163,58,.14);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:8px}
 .lpa-list li[data-alert] .lpa-mini{flex:1 1 260px}
 .lpa-new{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--gold);color:#1c1408}
+/* Bio */
+.lpa-form textarea{width:100%;max-width:520px;font:16px/1.4 Georgia,serif;padding:9px 11px;border:1px solid rgba(36,26,16,.35);border-radius:8px;background:#fffaf0;color:var(--ink);resize:vertical}
+.lpa-bio{font-size:17px;line-height:1.5;max-width:60ch;margin:.4em 0 .8em;overflow-wrap:anywhere}

@@ -354,7 +354,7 @@ try {
 
   // ---- nothing personal is stored -------------------------------------------------------------------------------
   const cols = env.DB._raw.prepare(`SELECT name FROM pragma_table_info('users')`).all().map(x => x.name).sort();
-  eq(cols, ["beta_tester", "created_at", "id", "instagram", "is_public", "refs_url", "stacking", "username"], "users table holds no email, name or IP");
+  eq(cols, ["beta_tester", "bio", "created_at", "id", "instagram", "is_public", "refs_url", "stacking", "username"], "users table holds no email, name or IP");
   const sess = env.DB._raw.prepare(`SELECT token_hash FROM sessions`).all().map(x => x.token_hash);
   ok(!sess.includes(alice.jar.get("lp_s")), "session tokens are stored hashed, not as issued");
 
@@ -596,6 +596,28 @@ try {
   eq([(await fan.call("/api/alerts")).items.length, (await fan.call("/api/me")).counts.alerts], [0, 0], "taking the card off Looking to buy clears its alerts");
   eq((await anon.call("/api/alerts")).status, 401, "alerts need sign-in");
   await recluse.call("/api/collection/" + rCopy, "DELETE");
+
+  // Bio, and the Collections showcase of public profiles.
+  eq((await seller.call("/api/me")).user.bio, "", "a bio starts empty");
+  eq((await seller.call("/api/me", "PATCH", { bio: "  Chasing every\n Luffy   serial.  " })).user.bio, "Chasing every Luffy serial.", "a member can write a bio; it is tidied to one line");
+  eq((await seller.call("/api/me", "PATCH", { bio: "x".repeat(201) })).error, "bad_bio", "a bio is at most 200 characters");
+  eq((await seller.call("/api/me", "PATCH", { stacking: true })).user.bio, "Chasing every Luffy serial.", "other profile changes leave the bio alone");
+  eq((await shopper.call("/api/users/seller")).bio, "Chasing every Luffy serial.", "the bio shows on the profile");
+  eq((await anon.call("/api/collections")).status, 401, "Collections is for signed-in members");
+  const showcase = (await shopper.call("/api/collections")).items;
+  const names = showcase.map(u => u.username);
+  ok(names.includes("seller") && names.includes("holder"), "Collections shows public collectors who own cards");
+  ok(!names.includes("recluse") && !names.includes("hermit"), "private accounts never appear in Collections");
+  ok(!names.includes("shopper") && !names.includes("tess"), "accounts with no cards are left out");
+  const sRow = showcase.find(u => u.username === "seller");
+  eq([sRow.bio, sRow.cards > 0, sRow.preview.length > 0, sRow.preview.length <= 6, sRow.you], ["Chasing every Luffy serial.", true, true, true, false],
+    "each collector comes with their bio, card count and a few of their cards");
+  eq(new Set(sRow.preview).size, sRow.preview.length, "the preview shows different cards, not duplicate copies");
+  eq((await seller.call("/api/collections")).items.find(u => u.username === "seller").you, true, "you see yourself marked as you");
+  ok(!(await walker.call("/api/collections")).items.some(u => u.username === "seller"), "blocked accounts do not see each other in Collections");
+  await seller.call("/api/me", "PATCH", { isPublic: false });
+  ok(!(await shopper.call("/api/collections")).items.some(u => u.username === "seller"), "going private takes you out of Collections at once");
+  await seller.call("/api/me", "PATCH", { isPublic: true, stacking: false });
 
   // The site's keepers can take down any listing; deleting an account removes its listings.
   const keeper = new Client("alpine"); await keeper.signIn();
