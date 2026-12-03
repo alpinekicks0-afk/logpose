@@ -1214,7 +1214,7 @@ def render(plan_obj, out_dir, cards, card_slug):
             if cards[i].get("image"):
                 cover = cards[i]["image"]
                 break
-        ogimage = (SITE + "/" + cover) if cover else SITE + "/og.png"
+        ogimage = (SITE + "/" + cover) if cover else bp.OG_IMAGE
         extra = {}
         if cover:
             sheet = any(cards[i].get("image") == cover and cards[i].get("kind") == "sheet"

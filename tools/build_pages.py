@@ -19,6 +19,11 @@ import shutil
 import sys
 
 SITE = "https://logpose.cards"
+# The site-wide share image and its alt text. The file name carries a version
+# so apps that cached the previous preview fetch the new one; bump it (and the
+# /og.png redirect in public/_redirects) whenever the image is redrawn.
+OG_IMAGE = SITE + "/og-v2.png"
+OG_ALT = "Log Pose, the social and data ecosystem for the ONE PIECE Trading Card Game"
 NAME = "Log Pose"
 
 TAB_SLUG = {
@@ -537,10 +542,10 @@ Population figures are our own research from the official sources cited on each 
 
 def page(path, out_dir, **kw):
     kw.setdefault("ogtype", "article")
-    kw.setdefault("ogimage", SITE + "/og.png")
+    kw.setdefault("ogimage", OG_IMAGE)
     kw.setdefault("jsonld", "")
     kw.setdefault("ogextra", og_extra(
-        "Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630))
+        OG_ALT, 1200, 630))
     d = os.path.join(out_dir, path.strip("/"))
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -695,7 +700,7 @@ def main(site_json, out_dir):
             ogimage = SITE + "/" + c["image"]
             extra = og_extra(img_alt, 800, 1000) if c.get("kind") == "sheet" else og_extra(img_alt, 630, 880)
         else:
-            ogimage = SITE + "/og.png"
+            ogimage = OG_IMAGE
             extra = None
         page(f"/card/{s}/", out_dir, title=esc(title), desc=esc(desc), canon=canon,
              ogtitle=esc(title), ogimage=ogimage,
@@ -782,13 +787,22 @@ def main(site_json, out_dir):
             jl = ld({"@context": "https://schema.org", "@type": "CollectionPage",
                      "name": f"{ch['name']} — every card", "description": desc, "url": canon,
                      "isPartOf": {"@type": "WebSite", "name": NAME, "url": SITE + "/"}})
-            cover = next((cards[i]["image"] for i in ranked + extra if cards[i].get("image")), "")
+            cover_id = next((i for i in ranked + extra if cards[i].get("image")), None)
+            cover = cards[cover_id]["image"] if cover_id else ""
             ch_title = fit_title(f"{ch['name']} cards")
+            # The share image here is a card, so describe that card rather
+            # than using the site-wide alt text and dimensions.
+            cover_extra = {}
+            if cover_id:
+                cc = cards[cover_id]
+                cover_alt = f"{cc['name']} {cc['number']}" + (f" {cc['place']}" if cc.get("place") else "") + " card"
+                cover_extra["ogextra"] = (og_extra(cover_alt, 800, 1000) if cc.get("kind") == "sheet"
+                                          else og_extra(cover_alt, 630, 880))
             page(f"/character/{sl}/", out_dir,
                  title=esc(ch_title),
                  desc=esc(desc), canon=canon, ogtitle=esc(ch_title),
-                 ogimage=(SITE + "/" + cover) if cover else SITE + "/og.png",
-                 jsonld=jl, body="\n".join(body))
+                 ogimage=(SITE + "/" + cover) if cover else OG_IMAGE,
+                 jsonld=jl, body="\n".join(body), **cover_extra)
             urls.append((canon, "weekly", "0.8"))
 
         # index of characters
@@ -1148,8 +1162,8 @@ def main(site_json, out_dir):
     acct_title = "Your account | Log Pose"
     acct_html = SHELL.format(
         title=esc(acct_title), desc="Your Log Pose account: wishlist, looking to buy, collection, listings, chat requests, chats and friends.",
-        canon=SITE + "/account/", ogtitle=esc(acct_title), ogtype="website", ogimage=SITE + "/og.png", jsonld="",
-        ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
+        canon=SITE + "/account/", ogtitle=esc(acct_title), ogtype="website", ogimage=OG_IMAGE, jsonld="",
+        ogextra=og_extra(OG_ALT, 1200, 630),
         body="""<nav class="crumb"><a href="/">Log Pose</a> › Account</nav>
 <link rel="stylesheet" href="/assets/account.css">
 <div id="lp-account" data-islands="%s"><noscript>The account section needs JavaScript.</noscript><p class="sub">Loading your account…</p></div>
@@ -1187,8 +1201,8 @@ def main(site_json, out_dir):
     col_title = "Collections: public collector profiles | Log Pose"
     col_html = SHELL.format(
         title=esc(col_title), desc="Browse the public profiles of Log Pose collectors and the ONE PIECE prize cards they own.",
-        canon=SITE + "/collections/", ogtitle=esc(col_title), ogtype="website", ogimage=SITE + "/og.png", jsonld="",
-        ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
+        canon=SITE + "/collections/", ogtitle=esc(col_title), ogtype="website", ogimage=OG_IMAGE, jsonld="",
+        ogextra=og_extra(OG_ALT, 1200, 630),
         body="""<nav class="crumb"><a href="/">Log Pose</a> › Collections</nav>
 <h1>Collections</h1>
 <p class="sub">Public collector profiles: who they are, what they collect, and a look at their cards. Shuffle to meet someone new.</p>
@@ -1210,8 +1224,8 @@ def main(site_json, out_dir):
     nf_desc = "This page is not in the Log Pose ledger. Find the card from the full card list, its set or its character."
     nf_html = SHELL.format(
         title=esc(nf_title), desc=esc(nf_desc), canon=SITE + "/", ogtitle=esc(nf_title), ogtype="website",
-        ogimage=SITE + "/og.png", jsonld="",
-        ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
+        ogimage=OG_IMAGE, jsonld="",
+        ogextra=og_extra(OG_ALT, 1200, 630),
         body="""<h1>Page not found</h1>
 <p class="sub">That address is not in the ledger.</p>
 <p>The link may be old or mistyped. Some card addresses changed as the site grew, so the card you want is most likely still here:</p>

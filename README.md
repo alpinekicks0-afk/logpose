@@ -1,6 +1,6 @@
 # Log Pose
 
-A collector's guide for the ONE PIECE Trading Card Game — documented populations
+The social and data ecosystem for the ONE PIECE Trading Card Game — documented populations
 for every championship prize card, the top hits of every main set, and the
 iconic promos, each sourced to Bandai's own event pages.
 
@@ -17,7 +17,7 @@ A static site. No build step, no dependencies, no server.
 - `public/404.html` — a copy of the page, so mistyped URLs land on the site
 - `public/_headers` — Cloudflare caching rules
 - `public/robots.txt`, `public/sitemap.xml` — search engine basics
-- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/og.png` — icons and social preview
+- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/og-v2.png` — icons and social preview
 
 ## Deploying
 

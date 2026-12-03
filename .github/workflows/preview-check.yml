@@ -73,6 +73,12 @@ jobs:
           expect "collections page"     200 /collections/             'lp-collections'
           expect "collections script"   200 /assets/collections.js    'lp-collections'
           expect "collections need sign-in" 401 /api/collections      ''
+          expect "share image"          200 /og-v2.png                ''
+          expect "old share image redirects" 301 /og.png              ''
+          expect "home names the share image" 200 /                   'https://logpose.cards/og-v2.png'
+          expect "home share image alt" 200 /                         'Log Pose, the social and data ecosystem for the ONE PIECE Trading Card Game'
+          expect "card list share image" 200 /cards/                  'https://logpose.cards/og-v2.png'
+          expect "card list share image alt" 200 /cards/              'Log Pose, the social and data ecosystem for the ONE PIECE Trading Card Game'
           expect "missing photo"        404 /api/listings/999999999/photo ''
           echo "--- /api/config"; curl -sS --max-time 30 "$base/api/config"; echo
           echo "--- /api/me (status)"; curl -sS -o /dev/null -w '%{http_code}\n' --max-time 30 "$base/api/me"
