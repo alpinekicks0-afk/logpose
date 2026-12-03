@@ -1175,6 +1175,8 @@ function renderSection(key){
       <button class="view" data-ssort="new" aria-pressed="${seasonSort!=="old"}">Newest first</button>
       <button class="view" data-ssort="old" aria-pressed="${seasonSort==="old"}">Oldest first</button></div>`;
   }
+  // In Treasure Cup the uncut sheets folder always comes first, whatever the view or sort order.
+  if (key === "treasure"){ const sheets = c => /^uncut sheets?/i.test(c.name || ""); categories = [...categories.filter(sheets), ...categories.filter(c => !sheets(c))]; }
   if (categories.some(c => c.cards.length)) html += `<div class="foldctl"><button type="button" data-fold="open">Expand all</button><button type="button" data-fold="close">Collapse all</button></div>`;
   let lastGroup = null;
   for (const cat of categories){
