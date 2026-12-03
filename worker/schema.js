@@ -49,6 +49,7 @@ export const SCHEMA = [
      wisher_id INTEGER NOT NULL, owner_id INTEGER NOT NULL, card_id TEXT NOT NULL,
      wisher_status TEXT NOT NULL DEFAULT 'pending', owner_status TEXT NOT NULL DEFAULT 'pending',
      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+     listing_id INTEGER,
      UNIQUE (wisher_id, owner_id, card_id))`,
   `CREATE INDEX IF NOT EXISTS matches_owner ON matches(owner_id)`,
   // One chat per pair of people, however many cards connected them.
@@ -75,8 +76,22 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reports (
      id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id INTEGER, reported_id INTEGER,
      reported_name TEXT NOT NULL DEFAULT '', chat_id INTEGER, reason TEXT NOT NULL,
-     created_at INTEGER NOT NULL, resolved INTEGER NOT NULL DEFAULT 0)`,
+     created_at INTEGER NOT NULL, resolved INTEGER NOT NULL DEFAULT 0, listing_id INTEGER)`,
   `CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, w INTEGER NOT NULL, n INTEGER NOT NULL)`,
+  // A card from someone's collection offered for sale. One listing per collection
+  // entry; the grade is read from that entry. Prices are US cents.
+  `CREATE TABLE IF NOT EXISTS listings (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+     collection_id INTEGER NOT NULL UNIQUE, card_id TEXT NOT NULL,
+     price_cents INTEGER NOT NULL, trades INTEGER NOT NULL DEFAULT 0,
+     photo_v INTEGER NOT NULL DEFAULT 1,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS listings_card ON listings(card_id)`,
+  `CREATE INDEX IF NOT EXISTS listings_user ON listings(user_id)`,
+  // The seller's photo, kept apart from the listing so that reading listings
+  // never loads it. Both sizes are JPEG, stored as base64 text.
+  `CREATE TABLE IF NOT EXISTS listing_photos (
+     listing_id INTEGER PRIMARY KEY, full TEXT NOT NULL, thumb TEXT NOT NULL)`,
 ];
 
 // Columns added to tables that already exist. Each entry runs once per
@@ -100,6 +115,9 @@ const MIGRATIONS = [
     table: "wishlist", column: "position",
     sql: [`ALTER TABLE wishlist ADD COLUMN position INTEGER NOT NULL DEFAULT 0`, `UPDATE wishlist SET position = -rowid`],
   },
+  // A chat request that came from someone asking about a listing carries the listing's id.
+  { table: "matches", column: "listing_id", sql: [`ALTER TABLE matches ADD COLUMN listing_id INTEGER`] },
+  { table: "reports", column: "listing_id", sql: [`ALTER TABLE reports ADD COLUMN listing_id INTEGER`] },
 ];
 
 // Changes that run once per database and are then recorded in the meta table.

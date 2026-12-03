@@ -29,7 +29,8 @@
 body{margin:0;background:var(--parchment);color:var(--ink);
  font:17px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;-webkit-text-size-adjust:100%}
 header{background:var(--sea);color:var(--parchment);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-header a.lp-acct{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(217,163,58,.55);border-radius:999px;padding:6px 12px}
+header a.lp-acct,header a.lp-mkt{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(217,163,58,.55);border-radius:999px;padding:6px 12px;white-space:nowrap}
+header .lp-nav{display:flex;gap:8px;align-items:center}
 header a{color:var(--parchment);text-decoration:none;font-weight:700;letter-spacing:.04em}
 header .g{color:var(--gold)}
 main{max-width:760px;margin:0 auto;padding:28px 20px 72px}
@@ -70,7 +71,7 @@ footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-si
 </style>
 </head>
 <body>
-<header><a href="/">Log <span class="g">Pose</span></a><a class="lp-acct" href="/account/">Account</a></header>
+<header><a href="/">Log <span class="g">Pose</span></a><span class="lp-nav"><a class="lp-mkt" href="/marketplace/">Marketplace</a><a class="lp-acct" href="/account/">Account</a></span></header>
 <main>
 <nav class="crumb"><a href="/">Log Pose</a> › Terms</nav>
 <h1>Terms of use</h1>
@@ -84,11 +85,13 @@ footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-si
 <p>You are welcome to quote figures and link to any page; please credit Log Pose and link the page you used. Please do not copy the dataset wholesale, republish it as your own, or present these figures as official.</p>
 <h2>Accounts</h2>
 <p>Accounts are optional and free. To have one you must be 18 or older, and each person may have one account. Choose a username that is not offensive and does not pretend to be someone else.</p>
-<p>List only cards you really own, and be honest about their grade. Do not use chats, friend requests or profile links to harass, spam, scam, threaten or advertise, or for anything illegal. You are responsible for what you post and for the links you add to your profile.</p>
-<p>You can block or report any account. We may remove content, or suspend or delete an account, that breaks these terms. You can delete your own account at any time from its Profile tab.</p>
+<p>List only cards you really own, and be honest about their grade. Do not use chats, friend requests, listings or profile links to harass, spam, scam, threaten or advertise, or for anything illegal. You are responsible for what you post and for the links you add to your profile.</p>
+<p>You can block or report any account, and report any listing. We may remove content, including listings and photos, or suspend or delete an account, that breaks these terms. You can delete your own account at any time from its Profile tab.</p>
 <h2>Trades between members</h2>
 <p><strong>Trade at your own risk.</strong> Always do a thorough reference check before sending any money or cards. Log Pose is not financially responsible for any transaction that happens through the platform.</p>
-<p>Log Pose only introduces collectors to each other. We are not a marketplace, broker or escrow service, and we take no part in any sale or trade. We do not verify who members are, that they own the cards they list, or the references they link to. Any deal you make is between you and the other person, at your own risk; check references and use a payment method with buyer protection.</p>
+<p>Log Pose only introduces collectors to each other. The Marketplace is a noticeboard of cards that members say they have for sale; it is not a shop. We are not a seller, broker, auction house or escrow service. We do not take payments or fees, hold money or cards, or take any part in a sale or trade. We do not verify who members are, that they own the cards they list, that a photo or grade is genuine, or the references they link to. Any deal you make is between you and the other person, at your own risk; check references and use a payment method with buyer protection.</p>
+<h2>Listings</h2>
+<p>You may list a card for sale only if you own it and have it in hand. The photo must be your own photo of that actual card, showing nothing but the card or its slab, and the grade and price must be honest. Listings and their photos are public. Prices are asking prices in US dollars set by the seller; Log Pose does not set, check or guarantee them, and a listing is not an offer that Log Pose makes. Take a listing down once the card is sold or no longer available. A listing does not let anyone message you directly: an interested member sends a chat request, and a chat opens only if you accept it.</p>
 <h2>No warranty</h2>
 <p>The site is provided as is. We try to keep it accurate and online, but we may change, correct or remove anything at any time, and we are not liable for decisions made using it.</p>
 <h2>Changes and contact</h2>
@@ -97,7 +100,7 @@ footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-si
 <p><strong>Log Pose</strong> is an unofficial fan project. Not affiliated with, endorsed by or connected to
 Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners.
 Population figures are our own research from the official sources cited on each page.</p>
-<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 <script src="/assets/account.js" defer></script>

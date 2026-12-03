@@ -475,7 +475,8 @@ SHELL = """<!doctype html>
 body{{margin:0;background:var(--parchment);color:var(--ink);
  font:17px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;-webkit-text-size-adjust:100%}}
 header{{background:var(--sea);color:var(--parchment);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}}
-header a.lp-acct{{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(217,163,58,.55);border-radius:999px;padding:6px 12px}}
+header a.lp-acct,header a.lp-mkt{{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(217,163,58,.55);border-radius:999px;padding:6px 12px;white-space:nowrap}}
+header .lp-nav{{display:flex;gap:8px;align-items:center}}
 header a{{color:var(--parchment);text-decoration:none;font-weight:700;letter-spacing:.04em}}
 header .g{{color:var(--gold)}}
 main{{max-width:760px;margin:0 auto;padding:28px 20px 72px}}
@@ -516,14 +517,14 @@ footer{{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-s
 </style>
 </head>
 <body>
-<header><a href="/">Log <span class="g">Pose</span></a><a class="lp-acct" href="/account/">Account</a></header>
+<header><a href="/">Log <span class="g">Pose</span></a><span class="lp-nav"><a class="lp-mkt" href="/marketplace/">Marketplace</a><a class="lp-acct" href="/account/">Account</a></span></header>
 <main>
 {body}
 <footer>
 <p><strong>Log Pose</strong> is an unofficial fan project. Not affiliated with, endorsed by or connected to
 Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners.
 Population figures are our own research from the official sources cited on each page.</p>
-<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 <script src="/assets/account.js" defer></script>
@@ -603,6 +604,10 @@ def main(site_json, out_dir):
         body.append(f'<div class="pop">{esc(popline)}<small>{esc(label)}</small></div>')
         body.append(f'<div class="lp-actions" data-card="{esc(cid)}"></div>')
         body.append("</div></div>")
+        # Members' listings of this card for sale; filled in by /assets/listings.js.
+        body.append(f'<div class="lp-listings" data-card="{esc(cid)}"><p class="sub">Looking to buy or sell this card? '
+                    f'See the <a href="/marketplace/">Marketplace</a>.</p></div>'
+                    f'<script src="/assets/listings.js" defer></script>')
 
         if spotlight.get(cid, {}).get("lore"):
             body.append(f"<p>{esc(spotlight[cid]['lore'])}</p>")
@@ -1060,16 +1065,19 @@ def main(site_json, out_dir):
 <li><strong>Sign-in.</strong> You sign in with Google or Discord. We ask them only to confirm who you are, and we keep one thing from the answer: an ID number for your account with them, so we can recognise you next time. We never see your password. We do not ask for your email address, and we do not keep your name, picture or anything else Google or Discord may send along.</li>
 <li><strong>Your profile.</strong> The username you choose, whether your account is public or private, an Instagram name and a references link if you add them, and a Beta Tester mark if you joined before launch.</li>
 <li><strong>Your lists.</strong> The cards on your wishlist, on your Looking to buy list and in your collection, with the grade you give each owned card.</li>
+<li><strong>Your listings.</strong> For each card you list for sale: the photo you upload, the price, and whether you accept trades.</li>
 <li><strong>Connections.</strong> Chat requests and your answers to them, friend requests and friends, accounts you have blocked, and the messages you send and receive in chats.</li>
-<li><strong>Reports.</strong> If you report an account, what you wrote and which account and chat it concerns.</li>
+<li><strong>Reports.</strong> If you report an account or a listing, what you wrote and which account, chat or listing it concerns.</li>
 </ul>
 <h2>Who can see your account</h2>
 <p>A <strong>private</strong> account cannot be found in search. Only friends you have accepted can see its lists and links, and it gets chat requests only with those friends. A <strong>public</strong> account can be found by other signed-in members, who can see its lists and links.</p>
-<p>A chat request is sent when a card on one member's Looking to buy list is in another member's collection. Wishlist cards do not send chat requests. It goes to both people, names the card and shows each of them the other's username. Requests are only created between two public accounts, or between two friends. Nothing in an account is shown to visitors who are not signed in, and accounts are kept out of search engines.</p>
+<p>A chat request is sent when a card on one member's Looking to buy list is in another member's collection. Wishlist cards do not send chat requests. It goes to both people, names the card and shows each of them the other's username. Requests are only created between two public accounts, or between two friends.</p>
+<p><strong>Listings are public.</strong> When you list a card for sale, the listing appears on that card's page and on the Marketplace, where anyone can see it, including visitors who are not signed in. It shows your username, your photo of the card, its grade, your price and whether you accept trades. This is true for private accounts too: the listing shows your username, while your profile and lists stay hidden from everyone but your friends. A signed-in member who is interested can send you a chat request about the listing, which shows you their username; a chat opens only if you accept. Before a photo is uploaded your browser shrinks and re-saves it, which removes the location and device details that phones add to photos. Taking a listing down, or removing the card from your collection, deletes the listing and its photo.</p>
+<p>Apart from listings, nothing in an account is shown to visitors who are not signed in, and the account pages are kept out of search engines.</p>
 <h2>Chats</h2>
 <p>A chat opens only when both people accept a request. Messages are stored in our database so they can be delivered; they are private to the two of you but are not end-to-end encrypted. We read a chat only when one of the two people in it reports it, in order to look into that report.</p>
 <h2>Deleting your account</h2>
-<p>You can delete your account at any time from its Profile tab. That removes your profile, lists, friends, blocks and chats, including the other person's copy of each chat. Reports you sent or received are kept without your account attached.</p>
+<p>You can delete your account at any time from its Profile tab. That removes your profile, lists, listings and their photos, friends, blocks and chats, including the other person's copy of each chat. Reports you sent or received are kept without your account attached.</p>
 <h2>Cookies and the captcha</h2>
 <p>Signing in sets cookies that keep you signed in for up to 30 days. They are used for nothing else and are removed when you sign out. Creating an account requires a captcha, Cloudflare Turnstile, to confirm you are a person; Cloudflare checks signals from your browser and your IP address to do that. Account information is stored in a Cloudflare database.</p>
 <h2>What is saved on your device</h2>
@@ -1096,11 +1104,13 @@ def main(site_json, out_dir):
 <p>You are welcome to quote figures and link to any page; please credit Log Pose and link the page you used. Please do not copy the dataset wholesale, republish it as your own, or present these figures as official.</p>
 <h2>Accounts</h2>
 <p>Accounts are optional and free. To have one you must be 18 or older, and each person may have one account. Choose a username that is not offensive and does not pretend to be someone else.</p>
-<p>List only cards you really own, and be honest about their grade. Do not use chats, friend requests or profile links to harass, spam, scam, threaten or advertise, or for anything illegal. You are responsible for what you post and for the links you add to your profile.</p>
-<p>You can block or report any account. We may remove content, or suspend or delete an account, that breaks these terms. You can delete your own account at any time from its Profile tab.</p>
+<p>List only cards you really own, and be honest about their grade. Do not use chats, friend requests, listings or profile links to harass, spam, scam, threaten or advertise, or for anything illegal. You are responsible for what you post and for the links you add to your profile.</p>
+<p>You can block or report any account, and report any listing. We may remove content, including listings and photos, or suspend or delete an account, that breaks these terms. You can delete your own account at any time from its Profile tab.</p>
 <h2>Trades between members</h2>
 <p><strong>Trade at your own risk.</strong> Always do a thorough reference check before sending any money or cards. Log Pose is not financially responsible for any transaction that happens through the platform.</p>
-<p>Log Pose only introduces collectors to each other. We are not a marketplace, broker or escrow service, and we take no part in any sale or trade. We do not verify who members are, that they own the cards they list, or the references they link to. Any deal you make is between you and the other person, at your own risk; check references and use a payment method with buyer protection.</p>
+<p>Log Pose only introduces collectors to each other. The Marketplace is a noticeboard of cards that members say they have for sale; it is not a shop. We are not a seller, broker, auction house or escrow service. We do not take payments or fees, hold money or cards, or take any part in a sale or trade. We do not verify who members are, that they own the cards they list, that a photo or grade is genuine, or the references they link to. Any deal you make is between you and the other person, at your own risk; check references and use a payment method with buyer protection.</p>
+<h2>Listings</h2>
+<p>You may list a card for sale only if you own it and have it in hand. The photo must be your own photo of that actual card, showing nothing but the card or its slab, and the grade and price must be honest. Listings and their photos are public. Prices are asking prices in US dollars set by the seller; Log Pose does not set, check or guarantee them, and a listing is not an offer that Log Pose makes. Take a listing down once the card is sold or no longer available. A listing does not let anyone message you directly: an interested member sends a chat request, and a chat opens only if you accept it.</p>
 <h2>No warranty</h2>
 <p>The site is provided as is. We try to keep it accurate and online, but we may change, correct or remove anything at any time, and we are not liable for decisions made using it.</p>
 <h2>Changes and contact</h2>
@@ -1133,7 +1143,7 @@ def main(site_json, out_dir):
 
     acct_title = "Your account | Log Pose"
     acct_html = SHELL.format(
-        title=esc(acct_title), desc="Your Log Pose account: wishlist, looking to buy, collection, chat requests, chats and friends.",
+        title=esc(acct_title), desc="Your Log Pose account: wishlist, looking to buy, collection, listings, chat requests, chats and friends.",
         canon=SITE + "/account/", ogtitle=esc(acct_title), ogtype="website", ogimage=SITE + "/og.png", jsonld="",
         ogextra=og_extra("Log Pose — a collector's guide for the ONE PIECE Trading Card Game", 1200, 630),
         body="""<nav class="crumb"><a href="/">Log Pose</a> › Account</nav>
@@ -1146,6 +1156,25 @@ def main(site_json, out_dir):
     os.makedirs(os.path.join(out_dir, "account"), exist_ok=True)
     with open(os.path.join(out_dir, "account", "index.html"), "w", encoding="utf-8") as f:
         f.write(acct_html)
+
+    # ---- marketplace ------------------------------------------------------
+    # Every card members have listed for sale. The listings come from the
+    # accounts API, so the page itself is a shell that /assets/listings.js fills.
+    mk_title = "Marketplace: ONE PIECE prize cards for sale | Log Pose"
+    mk_desc = ("ONE PIECE Card Game prize cards listed for sale by collectors on Log Pose, each with the seller's "
+               "own photo, grade and asking price.")
+    page("/marketplace/", out_dir, title=esc(mk_title), desc=esc(mk_desc), canon=SITE + "/marketplace/",
+         ogtitle=esc(mk_title), ogtype="website",
+         jsonld=ld({"@context": "https://schema.org", "@type": "CollectionPage", "name": "Log Pose Marketplace",
+                    "description": mk_desc, "url": SITE + "/marketplace/",
+                    "isPartOf": {"@type": "WebSite", "name": NAME, "url": SITE + "/"}}),
+         body="""<nav class="crumb"><a href="/">Log Pose</a> › Marketplace</nav>
+<h1>Marketplace</h1>
+<p class="sub">Cards that Log Pose members have listed for sale, each with the seller's own photo, the grade and an asking price.</p>
+<p>Anyone can browse. To contact a seller, <a href="/account/">sign in</a> and send a chat request from the listing; a chat opens only if the seller accepts. To sell, add the card to your collection and press <strong>List for sale</strong> on it.</p>
+<div id="lp-market" data-islands="%s"><noscript>The Marketplace needs JavaScript to show listings.</noscript><p class="sub">Loading listings…</p></div>
+<script src="/assets/listings.js" defer></script>""" % esc(json.dumps(island_list, ensure_ascii=False, separators=(",", ":"))))
+    urls.append((SITE + "/marketplace/", "daily", "0.5"))
 
     # ---- 404 page ---------------------------------------------------------
     # wrangler serves this for every unmatched URL. It used to be a full copy

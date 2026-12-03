@@ -63,6 +63,12 @@ jobs:
           old=$(grep -m1 -E '^/card/[^ ]+ +/card/[^ ]+ +301' public/_redirects | awk '{print $1}')
           if [ -n "$old" ]; then expect "old card address redirects" 301 "$old" ''; fi
           expect "accounts API answers" 200 /api/config               '"ready"'
+          expect "card page has listings" 200 /card/nami-op15-108/    'lp-listings'
+          expect "marketplace page"     200 /marketplace/             'lp-market'
+          expect "listings script"      200 /assets/listings.js       'lp-listings'
+          expect "listings API answers" 200 /api/listings             '"items"'
+          expect "listings for a card"  200 '/api/listings?card=nami-op15-108-regional-2627s2' '"items"'
+          expect "missing photo"        404 /api/listings/999999999/photo ''
           echo "--- /api/config"; curl -sS --max-time 30 "$base/api/config"; echo
           echo "--- /api/me (status)"; curl -sS -o /dev/null -w '%{http_code}\n' --max-time 30 "$base/api/me"
           echo "--- cache headers"; curl -sSI --max-time 30 "$base/assets/account.js" | grep -i -E 'cache-control|content-type' || true

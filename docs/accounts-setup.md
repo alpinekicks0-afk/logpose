@@ -100,6 +100,20 @@ Members can report an account or a chat. Reports appear in a Reports tab in
 the Account section for the usernames listed in `ADMIN_USERNAMES`
 (comma-separated). Create your own account first, then list its username.
 
+## 7. Listings and the Marketplace
+
+Members can list a card from their collection for sale. Nothing extra needs setting up: listings and their
+photos are stored in the same D1 database (tables `listings` and `listing_photos`).
+
+- Photos are shrunk in the member's browser before upload, to roughly 150–250 KB each plus a small thumbnail.
+  D1's free plan holds 500 MB per database, which is room for about 2,000 listings. If the Marketplace
+  outgrows that, move photos to Cloudflare R2 (the Worker's `listingPhoto` and `addListing` are the two
+  places that touch them).
+- Each member can have up to 50 listings at a time (`MAX_LISTINGS` in `worker/index.js`).
+- A reported listing shows in the Reports tab with its photo and a "Take listing down" button. A keeper can
+  also take down any listing from the Marketplace or a card page.
+- `/api/` is disallowed in `robots.txt`, so search engines do not crawl listing data or photos.
+
 ## Testing locally
 
 ```

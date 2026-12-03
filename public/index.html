@@ -680,6 +680,9 @@ details.lore>summary{color:var(--rum)}
 
 .featured-tab .ft-sub{font-family:var(--display);font-style:normal;font-weight:600;letter-spacing:.3px;font-size:.76em}
 .chars-tab{margin-top:10px}
+a.market-tab{text-decoration:none;box-sizing:border-box}
+:where(a.market-tab){line-height:normal}
+@media (max-width:380px){ .mast .mkt-nav{display:none} }
 .cites-tab{margin-top:10px;margin-bottom:2px}
 @media (max-width:760px){ .chars-tab,.cites-tab{margin-top:6px} }
 
@@ -744,6 +747,7 @@ details.lore>summary{color:var(--rum)}
   <button type="button" class="skip-adv" id="skipAdv">Skip the adventure → straight to the data</button>
   <nav class="sitelinks" aria-label="Browse by section">
     <a href="/account/">Account</a>
+    <a href="/marketplace/">Marketplace</a>
     <a href="/cards/">All cards &amp; populations</a>
     <a href="/sets/">Sets</a>
     <a href="/events/">Events</a>
@@ -810,6 +814,7 @@ details.lore>summary{color:var(--rum)}
     <span class="pill">Sourced from Bandai</span>
     <button type="button" class="gl-nav nav-back" title="Go back to the previous page" hidden>← Back</button>
     <button type="button" class="gl-nav" id="toMap" title="Back to the Grand Line map">⚓ Grand Line</button>
+    <a class="gl-nav mkt-nav" href="/marketplace/" title="Marketplace: cards for sale from collectors">Marketplace</a>
     <a class="gl-nav lp-acct" href="/account/" title="Your account: wishlist, collection and chats">Account</a>
   </div>
 </header>
@@ -823,6 +828,7 @@ details.lore>summary{color:var(--rum)}
   </div>
   <button type="button" class="tab featured-tab" role="tab" data-tab="featured" aria-selected="false"><span class="ft-star">★</span> Featured <span class="ft-sub">The chase cards — lore, art and populations</span></button>
   <button type="button" class="tab featured-tab chars-tab" role="tab" data-tab="characters" aria-selected="false"><span class="ft-star">☠</span> Character Index <span class="ft-sub">Every championship card of every character, rarest first</span></button>
+  <a class="tab featured-tab chars-tab market-tab" href="/marketplace/"><span class="ft-star">⚖</span> Marketplace <span class="ft-sub">Cards for sale from collectors, with photos and prices</span></a>
   <div class="tabs" role="tablist" aria-label="Event type">
     <button class="tab" role="tab" data-tab="treasure" aria-selected="false">Treasure Cup</button>
     <button class="tab" role="tab" data-tab="regionals" aria-selected="true">Regionals</button>
@@ -850,6 +856,7 @@ details.lore>summary{color:var(--rum)}
 <script src="/assets/data.cdd101b985.js"></script>
 <script src="/assets/card-slugs.js"></script>
 <script src="/assets/account.js" defer></script>
+<script src="/assets/listings.js" defer></script>
 <script>
 if (typeof CARDS !== "object" || typeof SECTIONS !== "object") {
   var catalogStatus = document.getElementById("catalog-status");
@@ -1454,7 +1461,7 @@ function renderCitations(){
   ledger.querySelectorAll("[data-card]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); current = Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => cat.cards.includes(a.dataset.card))) || current; renderCard(a.dataset.card); }));
 }
 
-document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+document.querySelectorAll(".tab[data-tab]").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x===t ? "true" : "false"));
   current = t.dataset.tab;
   renderSection(current);

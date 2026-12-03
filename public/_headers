@@ -34,3 +34,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 /assets/cards-index.json
   Cache-Control: public, max-age=0, must-revalidate
+/assets/listings.js
+  Cache-Control: public, max-age=0, must-revalidate
+/marketplace/*
+  Cache-Control: public, max-age=0, must-revalidate

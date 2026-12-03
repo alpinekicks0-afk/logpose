@@ -441,6 +441,127 @@ try {
   eq((await later.call("/api/me")).user.betaTester, false, "with the switch missing altogether, no badge is given");
   env.BETA_OPEN = "true";
 
+  // ---- listings + marketplace ---------------------------------------------------------------------------------------
+  const jpeg = n => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n, 7)]).toString("base64");
+  const PHOTO = jpeg(3000), THUMB = jpeg(400);
+  const seller = new Client("seller"), shopper = new Client("shopper"), hermit = new Client("hermit"), walker = new Client("walker");
+  await seller.signUp(); await shopper.signUp(); await walker.signUp();
+  await hermit.signUp({ isPublic: false });
+  const sOwned = (await seller.call("/api/collection", "POST", { cardId: CARD_A, grader: "psa", grade: "10" })).item.id;
+  const good = { collectionId: sOwned, price: "1,250.50", trades: true, photo: PHOTO, thumb: THUMB };
+  eq((await anon.call("/api/listings", "POST", good)).status, 401, "listing a card needs sign-in");
+  eq((await shopper.call("/api/listings", "POST", good)).status, 404, "you can only list a card from your own collection");
+  eq((await seller.call("/api/listings", "POST", { ...good, photo: undefined })).error, "photo", "a listing needs a photo");
+  eq((await seller.call("/api/listings", "POST", { ...good, photo: "data:image/png;base64,iVBORw0KGgo" + "A".repeat(300) })).error, "photo", "the photo must be a JPEG");
+  eq((await seller.call("/api/listings", "POST", { ...good, photo: "/9j/<script>" + "A".repeat(300) })).error, "photo", "and nothing but image data");
+  eq((await seller.call("/api/listings", "POST", { ...good, photo: jpeg(400000) })).status, 413, "an oversized photo is refused");
+  eq((await seller.call("/api/listings", "POST", { ...good, price: "" })).error, "bad_price", "a listing needs a price");
+  eq((await seller.call("/api/listings", "POST", { ...good, price: "0.50" })).error, "bad_price", "of at least a dollar");
+  eq((await seller.call("/api/listings", "POST", { ...good, price: "12abc" })).error, "bad_price", "that is a number");
+  eq((await seller.call("/api/listings", "POST", { ...good, trades: undefined })).error, "trades", "and the cash-or-trades choice");
+  const made = await seller.call("/api/listings", "POST", good);
+  eq(made.ok, true, "a card in your collection can be listed with a photo, a price and the trades choice");
+  eq((await seller.call("/api/listings", "POST", good)).status, 409, "one listing per card in the collection");
+  const mineNow = (await seller.call("/api/collection")).items.find(x => x.id === sOwned);
+  eq(mineNow.listing, { id: made.id, price: 125050, trades: true, v: 1 }, "the collection shows which cards are listed");
+
+  // Anyone can see listings, signed in or not.
+  const pub = await anon.call("/api/listings?card=" + CARD_A);
+  eq(pub.items.length, 1, "a signed-out visitor sees the listing on the card");
+  eq([pub.items[0].seller, pub.items[0].price, pub.items[0].trades, pub.items[0].grader, pub.items[0].grade, pub.items[0].state, pub.items[0].mine, pub.items[0].sellerLink],
+    ["seller", 125050, true, "psa", "10", null, false, false], "with seller, price, trades and grade, and nothing personal to the visitor");
+  eq(pub.viewer, null, "and no viewer");
+  eq((await anon.call("/api/listings")).items.map(x => x.id), [made.id], "the marketplace lists every listing");
+  eq((await anon.call("/api/listings?card=" + CARD_B)).items, [], "a card with no listings has none");
+  const photoRes = await fetch(origin + `/api/listings/${made.id}/photo`);
+  eq([photoRes.status, photoRes.headers.get("content-type"), photoRes.headers.get("x-content-type-options")], [200, "image/jpeg", "nosniff"], "the photo is served as a JPEG");
+  eq(Buffer.from(await photoRes.arrayBuffer()).toString("base64"), PHOTO, "byte for byte what was uploaded");
+  eq(Buffer.from(await (await fetch(origin + `/api/listings/${made.id}/photo?s=t`)).arrayBuffer()).toString("base64"), THUMB, "and so is the small version");
+  eq((await fetch(origin + "/api/listings/999/photo")).status, 404, "a missing photo is a 404");
+  eq((await anon.call(`/api/listings/${made.id}/interest`, "POST", {})).status, 401, "only signed-in members can send the seller a chat request");
+
+  // Asking about a listing sends the seller a chat request; nothing opens until they accept.
+  const sellerView = await seller.call("/api/listings?card=" + CARD_A);
+  eq([sellerView.items[0].mine, sellerView.viewer.username, sellerView.viewer.owned.length], [true, "seller", 1], "the seller sees it as their own");
+  eq((await seller.call(`/api/listings/${made.id}/interest`, "POST", {})).error, "own_listing", "and cannot ask about their own listing");
+  const waitingBefore = (await seller.call("/api/me")).counts.requests;
+  eq((await shopper.call(`/api/listings/${made.id}/interest`, "POST", {})).state, "sent", "a member asks about the listing");
+  eq((await shopper.call("/api/listings?card=" + CARD_A)).items[0].state, "sent", "and sees that the request was sent");
+  eq((await shopper.call("/api/chats")).items.length, 0, "no chat opens on asking");
+  let sReq = (await seller.call("/api/requests")).items.find(r => r.other === "shopper");
+  eq([sReq.role, sReq.mine, sReq.theirs, sReq.listing.price], ["owner", "pending", "accepted", 125050], "the seller gets a chat request about the listing to answer");
+  eq((await seller.call("/api/me")).counts.requests, waitingBefore + 1, "counted as waiting for them");
+  eq((await shopper.call("/api/requests")).items.find(r => r.other === "seller").mine, "accepted", "the buyer has nothing more to answer");
+  eq((await shopper.call(`/api/listings/${made.id}/interest`, "DELETE")).ok, true, "the buyer can cancel before an answer");
+  eq((await seller.call("/api/requests")).items.filter(r => r.other === "shopper").length, 0, "which withdraws the request");
+  await shopper.call(`/api/listings/${made.id}/interest`, "POST", {});
+  sReq = (await seller.call("/api/requests")).items.find(r => r.other === "shopper");
+  const sAns = await seller.call("/api/requests/" + sReq.id, "POST", { action: "accept" });
+  eq(sAns.connected, true, "when the seller accepts, the chat opens");
+  eq((await shopper.call("/api/listings?card=" + CARD_A)).items[0].state, "chat", "and the listing now offers the buyer the chat");
+  eq((await shopper.call(`/api/chats/${sAns.chatId}/messages`)).messages[0].kind, "connected", "the chat notes the card");
+
+  // A private account can list. The listing shows its username; its profile stays hidden.
+  const hOwned = (await hermit.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" })).item.id;
+  const hMade = await hermit.call("/api/listings", "POST", { collectionId: hOwned, price: 80, trades: false, photo: PHOTO, thumb: THUMB });
+  eq(hMade.ok, true, "a private account can list a card");
+  const hSeen = (await walker.call("/api/listings?card=" + CARD_B)).items[0];
+  eq([hSeen.seller, hSeen.sellerLink, hSeen.trades, hSeen.price], ["hermit", false, false, 8000], "its listing shows the username, with no profile to open");
+  eq((await walker.call("/api/users/hermit")).status, 404, "and the profile itself stays hidden from non-friends");
+  eq((await walker.call(`/api/listings/${hMade.id}/interest`, "POST", {})).state, "sent", "anyone signed in can ask a private seller about a listing");
+  const hReq = (await hermit.call("/api/requests")).items;
+  eq([hReq.length, hReq[0].other, hReq[0].otherVisible], [1, "walker", true], "the private seller gets that request");
+  eq((await hermit.call("/api/me")).counts.requests, 1, "and it is counted");
+  eq((await walker.call("/api/requests")).items[0].otherVisible, false, "the buyer is not offered the private seller's profile");
+  await hermit.call("/api/me", "PATCH", { isPublic: false });
+  eq((await hermit.call("/api/requests")).items.length, 1, "a request about a listing does not depend on the profile being public");
+  eq((await hermit.call("/api/requests/" + hReq[0].id, "POST", { action: "decline" })).ok, true, "the seller can decline");
+  eq((await walker.call(`/api/listings/${hMade.id}/interest`, "POST", {})).state, "sent", "asking again after a no changes nothing for the buyer");
+  eq((await hermit.call("/api/requests")).items.length, 0, "and does not come back to the seller");
+  eq((await hermit.call("/api/me")).counts.requests, 0, "or count as waiting");
+
+  // Editing, blocks, reports and taking a listing down.
+  eq((await shopper.call("/api/listings/" + made.id, "PATCH", { price: 5 })).status, 404, "only the seller can edit a listing");
+  eq((await seller.call("/api/listings/" + made.id, "PATCH", { price: "999", trades: false })).ok, true, "the seller can change the price and the trades choice");
+  eq((await seller.call("/api/listings/" + made.id, "PATCH", { photo: jpeg(2000), thumb: THUMB })).ok, true, "and replace the photo");
+  const edited = (await anon.call("/api/listings?card=" + CARD_A)).items[0];
+  eq([edited.price, edited.trades, edited.v], [99900, false, 2], "the changes show, and the photo address changes with the photo");
+  eq((await walker.call("/api/reports", "POST", { username: "seller", reason: "Photo is not the card", listingId: made.id })).ok, true, "a listing can be reported");
+  eq((await walker.call("/api/reports", "POST", { username: "hermit", reason: "Wrong listing id", listingId: made.id })).error, "bad_listing", "the report must name the listing's own seller");
+  await walker.call("/api/blocks", "POST", { username: "seller" });
+  eq((await walker.call("/api/listings?card=" + CARD_A)).items.length, 0, "blocked accounts do not see each other's listings");
+  eq((await walker.call(`/api/listings/${made.id}/interest`, "POST", {})).status, 404, "or ask about them");
+  eq((await shopper.call("/api/listings/" + made.id, "DELETE")).status, 404, "only the seller can take a listing down");
+
+  const s2 = (await seller.call("/api/collection", "POST", { cardId: CARD_C, grader: "bgs", grade: "9.5" })).item.id;
+  const made2 = await seller.call("/api/listings", "POST", { ...good, collectionId: s2, price: 40 });
+  const tess = new Client("tess"); await tess.signUp();
+  await tess.call(`/api/listings/${made2.id}/interest`, "POST", {});
+  eq((await seller.call("/api/requests")).items.filter(r => r.other === "tess").length, 1, "a second buyer asks about another listing");
+  eq((await seller.call("/api/listings/" + made2.id, "DELETE")).ok, true, "the seller takes that listing down");
+  eq((await seller.call("/api/requests")).items.filter(r => r.other === "tess").length, 0, "and the unanswered request goes with it");
+  eq((await fetch(origin + `/api/listings/${made2.id}/photo`)).status, 404, "so does its photo");
+  eq((await seller.call("/api/collection")).items.find(x => x.id === s2).listing, null, "the card stays in the collection, no longer listed");
+  eq((await seller.call("/api/collection/" + sOwned, "DELETE")).ok, true, "removing a listed card from the collection");
+  eq((await anon.call("/api/listings")).items.map(x => x.seller), ["hermit"], "takes its listing down too");
+  eq((await shopper.call("/api/chats")).items.length, 1, "while the chat it led to stays");
+  eq(Number(env.DB._raw.prepare(`SELECT COUNT(*) n FROM listing_photos`).get().n), 1, "and no photo is left behind");
+
+  // The site's keepers can take down any listing; deleting an account removes its listings.
+  const keeper = new Client("alpine"); await keeper.signIn();
+  ok((await keeper.call("/api/me")).user.isAdmin, "the keeper is signed in");
+  const reported = (await keeper.call("/api/admin/reports")).items.find(r => r.reason === "Photo is not the card");
+  eq(reported.listing, { removed: true }, "a report about a listing that has since gone says so");
+  const s3 = (await seller.call("/api/collection", "POST", { cardId: CARD_D, grader: "raw" })).item.id;
+  const made3 = await seller.call("/api/listings", "POST", { ...good, collectionId: s3 });
+  await shopper.call("/api/reports", "POST", { username: "seller", reason: "Fake card photo", listingId: made3.id });
+  eq((await keeper.call("/api/admin/reports")).items.find(r => r.reason === "Fake card photo").listing.id, made3.id, "a live reported listing is shown to the keeper");
+  eq((await keeper.call("/api/listings/" + made3.id, "DELETE")).ok, true, "who can take it down");
+  eq((await anon.call("/api/listings?card=" + CARD_D)).items.length, 0, "and it is gone");
+  await hermit.call("/api/me", "DELETE", { confirm: "hermit" });
+  eq((await anon.call("/api/listings")).items.length, 0, "deleting an account removes its listings");
+  eq(Number(env.DB._raw.prepare(`SELECT COUNT(*) n FROM listing_photos`).get().n), 0, "and their photos");
+
   // ---- switched off --------------------------------------------------------------------------------------------------
   const off = await startServer(PORT + 1, { DB: undefined });
   const cfg = await (await fetch(off.origin + "/api/config")).json();
@@ -477,6 +598,8 @@ try {
     "open requests that came from wishlists are withdrawn; accepted chats and declined requests stay");
   eq(old.env.DB._raw.prepare(`SELECT card_id FROM wishlist WHERE user_id = 1`).all().length, 2, "the wishlists themselves are untouched");
   eq(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM meta WHERE k = 'requests_from_buying_list'`).get().n, 1, "and the change is recorded so it runs once");
+  eq(Number(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM pragma_table_info('matches') WHERE name = 'listing_id'`).get().n), 1,
+    "chat requests from before listings existed gain the listing column");
   await fetch(old.origin + "/api/me");
   eq(Number(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'beta_tester'`).get().n), 1,
     "the upgrade runs once and is safe to repeat");

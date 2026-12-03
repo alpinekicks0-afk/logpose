@@ -64,11 +64,12 @@ export function cookie(name, value, { maxAge, path = "/", httpOnly = true } = {}
   return c;
 }
 
-export async function readJson(request) {
+export async function readJson(request, max = 20000) {
   const type = request.headers.get("content-type") || "";
   if (!type.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Send JSON.");
+  if (Number(request.headers.get("content-length")) > max * 4) throw new HttpError(413, "too_large", "That request is too large.");
   const text = await request.text();
-  if (text.length > 20000) throw new HttpError(413, "too_large", "That request is too large.");
+  if (text.length > max) throw new HttpError(413, "too_large", "That request is too large.");
   try {
     const v = JSON.parse(text || "{}");
     if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
@@ -128,4 +129,25 @@ export function cleanGrade(grader, grade) {
   if (g === "psa" && PSA.has(v)) return { grader: "psa", grade: v };
   if (g === "bgs" && BGS.has(v)) return { grader: "bgs", grade: v };
   throw new HttpError(400, "bad_grade", "Choose Raw, a PSA grade from 1 to 10, or a BGS grade from 1 to 10 or Black Label.");
+}
+
+// A listing price: dollars, with or without cents, "$" and thousands commas allowed.
+// Returned in cents.
+export function cleanPrice(v) {
+  const s = String(v ?? "").trim().replace(/^\$\s*/, "").replace(/,/g, "");
+  const cents = /^\d{1,7}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : 0;
+  if (cents < 100) throw new HttpError(400, "bad_price", "Enter a price in US dollars, from $1 to $9,999,999.");
+  return cents;
+}
+
+// A listing photo arrives as base64 JPEG (the page shrinks and re-saves it first).
+export function cleanPhoto(v, maxChars, what) {
+  const s = String(v ?? "").replace(/^data:image\/jpeg;base64,/, "");
+  if (!s) throw new HttpError(400, "photo", "Add a photo of the card you are listing.");
+  if (s.length > maxChars) throw new HttpError(413, "photo", `That ${what} is too large.`);
+  // "/9j/" is how every JPEG starts once it is base64.
+  if (!s.startsWith("/9j/") || s.length < 200 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) {
+    throw new HttpError(400, "photo", "That photo could not be read. Try a JPG or PNG.");
+  }
+  return s;
 }

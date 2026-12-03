@@ -1,7 +1,8 @@
 /* Log Pose accounts: the small part that runs on every page.
    - Puts Wishlist / Looking to buy / Collection buttons on card pages and on the card view in the app.
    - Shows a count on the Account link when something is waiting for you.
-   Visitors who are not signed in never cause a request to the accounts API:
+   (The Listings box on card pages is a separate file, listings.js.)
+   From this file, visitors who are not signed in never cause a request to the accounts API:
    the "lp_in" cookie is only a hint that a session exists (the session itself
    is in an HttpOnly cookie this script cannot read).
    Everything is wrapped so that a failure here can never break the page. */

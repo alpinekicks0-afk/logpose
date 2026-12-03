@@ -7,7 +7,7 @@
 // the matching feature answers "not set up" instead of failing open.
 
 import { HttpError, json, redirect, now, randomToken, sha256, b64url, parseCookies, cookie, readJson,
-  cleanUsername, cleanInstagram, cleanRefsUrl, cleanGrade } from "./util.js";
+  cleanUsername, cleanInstagram, cleanRefsUrl, cleanGrade, cleanPrice, cleanPhoto } from "./util.js";
 import { ensureSchema } from "./schema.js";
 
 const SESSION_DAYS = 30;
@@ -18,6 +18,9 @@ const OAUTH_COOKIE = "lp_oauth";    // HttpOnly, state + PKCE verifier for one s
 const MAX_WISHLIST = 2000;
 const MAX_COLLECTION = 2000;
 const MAX_MESSAGE = 1000;
+const MAX_LISTINGS = 50;            // cards one member can have for sale at a time
+const MAX_PHOTO = 400000;           // base64 characters: about 300 KB of JPEG
+const MAX_THUMB = 90000;
 
 const PROVIDERS = {
   google: {
@@ -89,6 +92,12 @@ async function api(request, env, url) {
   if (path === "/api/signup" && method === "POST") return signup(request, env);
   if (path === "/api/logout" && method === "POST") return logout(request, env);
 
+  // Listings and their photos can be seen by anyone, signed in or not.
+  if (seg[0] === "listings" && method === "GET") {
+    if (seg.length === 1) return listListings(env, me, url);
+    if (seg.length === 3 && seg[2] === "photo") return listingPhoto(env, seg[1], url);
+  }
+
   if (!me) throw new HttpError(401, "signed_out", "Sign in to do that.");
 
   if (path === "/api/me" && method === "PATCH") return patchMe(request, env, me);
@@ -107,6 +116,13 @@ async function api(request, env, url) {
     if (seg.length === 2 && method === "DELETE") return removeOwned(env, me, seg[1]);
   }
   if (path === "/api/card-status" && method === "GET") return cardStatus(env, me, url.searchParams.get("card") || "");
+  if (seg[0] === "listings") {
+    if (seg.length === 1 && method === "POST") return addListing(request, env, me);
+    if (seg.length === 2 && method === "PATCH") return editListing(request, env, me, seg[1]);
+    if (seg.length === 2 && method === "DELETE") return removeListing(env, me, seg[1]);
+    if (seg.length === 3 && seg[2] === "interest" && method === "POST") return askAboutListing(env, me, seg[1]);
+    if (seg.length === 3 && seg[2] === "interest" && method === "DELETE") return cancelAsk(env, me, seg[1]);
+  }
 
   if (seg[0] === "requests") {
     if (seg.length === 1 && method === "GET") return listRequests(env, me);
@@ -217,6 +233,11 @@ const MAY_MATCH = (wisher, owner) =>
   `(((SELECT is_public FROM users WHERE id = ${wisher}) = 1 AND (SELECT is_public FROM users WHERE id = ${owner}) = 1)
     OR ${FRIENDS(wisher, owner)})`;
 
+// A request someone sent by asking about a listing is always allowed: the seller
+// chose to put the card up for sale, whoever they are. Every other request
+// follows the rule above. `m` is the alias of the matches table.
+const ALLOWED = m => `(${m}.listing_id IS NOT NULL OR ${MAY_MATCH(`${m}.wisher_id`, `${m}.owner_id`)})`;
+
 // Chat requests come from the "Looking to buy" list (table: buying), never from
 // the wishlist. In the matches table the buyer is stored in wisher_id, a name
 // kept from when the wishlist did this job.
@@ -258,7 +279,34 @@ function withdrawMatches(env, userId, otherId) {
       WHERE (wisher_id = ?1 OR owner_id = ?1) AND (?2 IS NULL OR wisher_id = ?2 OR owner_id = ?2)
         AND wisher_status <> 'declined' AND owner_status <> 'declined'
         AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')
+        AND listing_id IS NULL
         AND NOT ${MAY_MATCH("wisher_id", "owner_id")}`, userId, otherId).run();
+}
+
+// Both people said yes: open (or reuse) the one chat between them and note the card in it.
+async function openChat(env, a, b, cardId) {
+  const [lo, hi] = pair(a, b);
+  await q(env, `INSERT OR IGNORE INTO chats (user_lo, user_hi, created_at) VALUES (?, ?, ?)`, lo, hi, now()).run();
+  const chat = await q(env, `SELECT id FROM chats WHERE user_lo = ? AND user_hi = ?`, lo, hi).first();
+  await q(env, `INSERT INTO messages (chat_id, sender_id, kind, body, created_at) VALUES (?, NULL, 'connected', ?, ?)`, chat.id, cardId, now()).run();
+  return chat.id;
+}
+
+// Statements that take listings down, with their photos. `where` picks them (a
+// condition on "listings l", numbered ?1, ?2 …). An open chat request that only
+// existed because of the listing goes with it; chats and answered requests stay.
+function dropListings(env, where, ...args) {
+  const ids = `SELECT l.id FROM listings l WHERE ${where}`;
+  return [
+    q(env, `DELETE FROM matches WHERE listing_id IN (${ids})
+              AND wisher_status <> 'declined' AND owner_status <> 'declined'
+              AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')
+              AND NOT (${MAY_MATCH("wisher_id", "owner_id")}
+                       AND EXISTS (SELECT 1 FROM buying b WHERE b.user_id = matches.wisher_id AND b.card_id = matches.card_id))`, ...args),
+    q(env, `UPDATE matches SET listing_id = NULL WHERE listing_id IN (${ids})`, ...args),
+    q(env, `DELETE FROM listing_photos WHERE listing_id IN (${ids})`, ...args),
+    q(env, `DELETE FROM listings WHERE id IN (${ids})`, ...args),
+  ];
 }
 
 // ------------------------------------------------------------------- auth --
@@ -448,7 +496,7 @@ async function getMe(request, env, me) {
     q(env, `SELECT COUNT(*) n FROM matches m
              WHERE ((m.wisher_id = ?1 AND m.wisher_status = 'pending' AND m.owner_status <> 'declined')
                  OR (m.owner_id = ?1 AND m.owner_status = 'pending' AND m.wisher_status <> 'declined'))
-               AND ${MAY_MATCH("m.wisher_id", "m.owner_id")} AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}`, me.id),
+               AND ${ALLOWED("m")} AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}`, me.id),
     q(env, `SELECT COUNT(*) n FROM messages mm JOIN chats c ON c.id = mm.chat_id
              WHERE (c.user_lo = ?1 OR c.user_hi = ?1) AND (mm.sender_id IS NULL OR mm.sender_id <> ?1)
                AND mm.id > COALESCE((SELECT last_read_id FROM chat_reads r WHERE r.chat_id = c.id AND r.user_id = ?1), 0)`, me.id),
@@ -490,6 +538,8 @@ async function deleteMe(request, env, me) {
     q(env, `DELETE FROM chat_reads WHERE chat_id IN (SELECT id FROM chats WHERE user_lo = ?1 OR user_hi = ?1)`, id),
     q(env, `DELETE FROM chats WHERE user_lo = ?1 OR user_hi = ?1`, id),
     q(env, `DELETE FROM matches WHERE wisher_id = ?1 OR owner_id = ?1`, id),
+    q(env, `DELETE FROM listing_photos WHERE listing_id IN (SELECT id FROM listings WHERE user_id = ?)`, id),
+    q(env, `DELETE FROM listings WHERE user_id = ?`, id),
     q(env, `DELETE FROM friendships WHERE user_lo = ?1 OR user_hi = ?1`, id),
     q(env, `DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1`, id),
     q(env, `DELETE FROM wishlist WHERE user_id = ?`, id),
@@ -535,7 +585,9 @@ async function addCard(env, me, table, cardId) {
 async function removeCard(env, me, table, cardId) {
   const steps = [q(env, `DELETE FROM ${table} WHERE user_id = ? AND card_id = ?`, me.id, cardId)];
   if (table === "buying") {
-    steps.push(q(env, `DELETE FROM matches WHERE wisher_id = ? AND card_id = ? AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, cardId));
+    // A request sent by asking about a listing does not depend on this list, so it stays.
+    steps.push(q(env, `DELETE FROM matches WHERE wisher_id = ? AND card_id = ? AND listing_id IS NULL
+                         AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, cardId));
   }
   await env.DB.batch(steps);
   return json({ ok: true });
@@ -569,10 +621,13 @@ async function saveOrder(request, env, me, which) {
   throw new HttpError(404, "not_found", "There is nothing at that address.");
 }
 
-const ownedOut = x => ({ id: x.id, cardId: x.card_id, grader: x.grader, grade: x.grade, addedAt: x.created_at });
+const ownedOut = x => ({ id: x.id, cardId: x.card_id, grader: x.grader, grade: x.grade, addedAt: x.created_at,
+  listing: x.listing_id ? { id: x.listing_id, price: x.price_cents, trades: !!x.trades, v: x.photo_v } : null });
+const OWNED = `SELECT c.id, c.card_id, c.grader, c.grade, c.created_at, l.id listing_id, l.price_cents, l.trades, l.photo_v
+                 FROM collection c LEFT JOIN listings l ON l.collection_id = c.id`;
 
 async function listCollection(env, me) {
-  const r = await q(env, `SELECT id, card_id, grader, grade, created_at FROM collection WHERE user_id = ? ORDER BY position, created_at DESC, id DESC`, me.id).all();
+  const r = await q(env, `${OWNED} WHERE c.user_id = ? ORDER BY c.position, c.created_at DESC, c.id DESC`, me.id).all();
   return json({ items: r.results.map(ownedOut) });
 }
 
@@ -603,7 +658,11 @@ async function editOwned(request, env, me, idRaw) {
 async function removeOwned(env, me, idRaw) {
   const row = await q(env, `SELECT card_id FROM collection WHERE id = ? AND user_id = ?`, Number(idRaw) || 0, me.id).first();
   if (!row) throw new HttpError(404, "not_found", "That entry is not in your collection.");
-  await q(env, `DELETE FROM collection WHERE id = ? AND user_id = ?`, Number(idRaw) || 0, me.id).run();
+  // A card that leaves the collection can no longer be for sale.
+  await env.DB.batch([
+    ...dropListings(env, `l.collection_id = ?1 AND l.user_id = ?2`, Number(idRaw) || 0, me.id),
+    q(env, `DELETE FROM collection WHERE id = ? AND user_id = ?`, Number(idRaw) || 0, me.id),
+  ]);
   const left = await q(env, `SELECT COUNT(*) n FROM collection WHERE user_id = ? AND card_id = ?`, me.id, row.card_id).first();
   if (!left.n) {
     await q(env, `DELETE FROM matches WHERE owner_id = ? AND card_id = ? AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, row.card_id).run();
@@ -615,7 +674,7 @@ async function cardStatus(env, me, cardId) {
   const [w, b, c] = await env.DB.batch([
     q(env, `SELECT 1 x FROM wishlist WHERE user_id = ? AND card_id = ?`, me.id, cardId),
     q(env, `SELECT 1 x FROM buying WHERE user_id = ? AND card_id = ?`, me.id, cardId),
-    q(env, `SELECT id, card_id, grader, grade, created_at FROM collection WHERE user_id = ? AND card_id = ? ORDER BY id`, me.id, cardId),
+    q(env, `${OWNED} WHERE c.user_id = ? AND c.card_id = ? ORDER BY c.id`, me.id, cardId),
   ]);
   return json({ wished: w.results.length > 0, buying: b.results.length > 0, owned: c.results.map(ownedOut) });
 }
@@ -627,8 +686,10 @@ async function listRequests(env, me) {
     `SELECT m.id, m.card_id, m.wisher_id, m.owner_id, m.wisher_status, m.owner_status, m.created_at,
             uw.username wname, uo.username oname,
             (SELECT c.id FROM chats c WHERE c.user_lo = MIN(m.wisher_id, m.owner_id) AND c.user_hi = MAX(m.wisher_id, m.owner_id)) chat_id,
-            ${MAY_MATCH("m.wisher_id", "m.owner_id")} allowed
+            ${ALLOWED("m")} allowed, m.listing_id, l.price_cents, l.trades,
+            uw.is_public wpub, uo.is_public opub, ${FRIENDS("m.wisher_id", "m.owner_id")} fr
        FROM matches m JOIN users uw ON uw.id = m.wisher_id JOIN users uo ON uo.id = m.owner_id
+       LEFT JOIN listings l ON l.id = m.listing_id
       WHERE (m.wisher_id = ?1 OR m.owner_id = ?1) AND ${NO_BLOCK("m.wisher_id", "m.owner_id")}
       ORDER BY m.updated_at DESC, m.id DESC LIMIT 300`, me.id).all();
   const items = [];
@@ -642,6 +703,10 @@ async function listRequests(env, me) {
     items.push({
       id: m.id, cardId: m.card_id, role: iAmWisher ? "buyer" : "owner",
       other: iAmWisher ? m.oname : m.wname,
+      // Whether this person can open the other's profile (a private account's is for friends only).
+      otherVisible: !!((iAmWisher ? m.opub : m.wpub) || m.fr),
+      // Set when the request came from the buyer asking about a listing.
+      listing: m.listing_id ? { id: m.listing_id, price: m.price_cents, trades: !!m.trades } : null,
       mine, theirs, connected, chatId: connected ? m.chat_id : null, createdAt: m.created_at,
     });
   }
@@ -652,7 +717,7 @@ async function answerRequest(request, env, me, idRaw) {
   const body = await readJson(request);
   const action = body.action;
   if (action !== "accept" && action !== "decline") throw new HttpError(400, "bad_action", "Choose accept or decline.");
-  const m = await q(env, `SELECT m.*, ${MAY_MATCH("m.wisher_id", "m.owner_id")} allowed FROM matches m WHERE m.id = ?`, Number(idRaw) || 0).first();
+  const m = await q(env, `SELECT m.*, ${ALLOWED("m")} allowed FROM matches m WHERE m.id = ?`, Number(idRaw) || 0).first();
   if (!m || (m.wisher_id !== me.id && m.owner_id !== me.id)) throw new HttpError(404, "not_found", "That chat request no longer exists.");
   const iAmWisher = m.wisher_id === me.id;
   const otherId = iAmWisher ? m.owner_id : m.wisher_id;
@@ -665,12 +730,173 @@ async function answerRequest(request, env, me, idRaw) {
   await q(env, `UPDATE matches SET ${column} = ?, updated_at = ? WHERE id = ?`, status, now(), m.id).run();
   if (status !== "accepted" || theirs !== "accepted") return json({ ok: true, connected: false });
 
-  // Both said yes: open (or reuse) the one chat between these two people.
-  const [lo, hi] = pair(me.id, otherId);
-  await q(env, `INSERT OR IGNORE INTO chats (user_lo, user_hi, created_at) VALUES (?, ?, ?)`, lo, hi, now()).run();
-  const chat = await q(env, `SELECT id FROM chats WHERE user_lo = ? AND user_hi = ?`, lo, hi).first();
-  await q(env, `INSERT INTO messages (chat_id, sender_id, kind, body, created_at) VALUES (?, NULL, 'connected', ?, ?)`, chat.id, m.card_id, now()).run();
-  return json({ ok: true, connected: true, chatId: chat.id });
+  return json({ ok: true, connected: true, chatId: await openChat(env, me.id, otherId, m.card_id) });
+}
+
+// --------------------------------------------------------------- listings --
+
+const listingId = raw => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
+
+// Everything for sale, newest first; ?card= narrows it to one card. Anyone can
+// read this. A signed-in member also gets where they stand with each seller.
+async function listListings(env, me, url) {
+  const cardId = url.searchParams.get("card") || "";
+  if (cardId && !/^[a-z0-9][a-z0-9-]{1,80}$/.test(cardId)) return json({ viewer: null, items: [] });
+  const meId = me ? me.id : 0;   // no account has id 0
+  const r = await q(env,
+    `SELECT l.id, l.card_id, l.user_id, l.collection_id, l.price_cents, l.trades, l.photo_v, l.created_at,
+            c.grader, c.grade, u.username, u.beta_tester,
+            (u.is_public = 1 OR ${FRIENDS("?1", "l.user_id")}) visible,
+            (SELECT CASE WHEN m.wisher_status = 'accepted' AND m.owner_status = 'accepted' THEN 'chat'
+                         WHEN m.wisher_status = 'accepted' THEN 'sent' END
+               FROM matches m WHERE m.wisher_id = ?1 AND m.owner_id = l.user_id AND m.card_id = l.card_id) state,
+            (SELECT ch.id FROM chats ch WHERE ch.user_lo = MIN(?1, l.user_id) AND ch.user_hi = MAX(?1, l.user_id)) chat_id
+       FROM listings l JOIN collection c ON c.id = l.collection_id JOIN users u ON u.id = l.user_id
+      WHERE (?2 = '' OR l.card_id = ?2) AND ${NO_BLOCK("?1", "l.user_id")}
+      ORDER BY l.created_at DESC, l.id DESC LIMIT ?3`, meId, cardId, cardId ? 100 : 1000).all();
+  const items = r.results.map(x => {
+    const mine = x.user_id === meId;
+    return {
+      id: x.id, cardId: x.card_id, price: x.price_cents, trades: !!x.trades, grader: x.grader, grade: x.grade,
+      seller: x.username, sellerBeta: !!x.beta_tester,
+      sellerLink: !!me && !!x.visible,   // a private seller shows a username only
+      at: x.created_at, v: x.photo_v, mine,
+      entry: mine ? x.collection_id : null,   // the seller's own collection entry, for the Edit link
+      // "chat": you two already have a chat. "sent": you asked and the seller has not said yes.
+      state: !me || mine ? null : x.chat_id ? "chat" : x.state || null,
+      chatId: me && !mine && x.chat_id ? x.chat_id : null,
+    };
+  });
+  let viewer = null;
+  if (me) {
+    viewer = { username: me.username, isAdmin: isAdmin(env, me.username) };
+    if (cardId) {
+      // The viewer's own copies of this card, so the page can offer "List yours".
+      const own = await q(env, `${OWNED} WHERE c.user_id = ? AND c.card_id = ? ORDER BY c.id`, me.id, cardId).all();
+      viewer.owned = own.results.map(ownedOut);
+    }
+  }
+  return json({ viewer, items });
+}
+
+async function listingPhoto(env, idRaw, url) {
+  const column = url.searchParams.get("s") === "t" ? "thumb" : "full";
+  const row = await q(env, `SELECT ${column} data FROM listing_photos WHERE listing_id = ?`, listingId(idRaw)).first();
+  if (!row) throw new HttpError(404, "not_found", "That photo is no longer here.");
+  const bin = atob(row.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  // A day, not forever: a listing that is taken down should stop being shown.
+  return new Response(bytes, { headers: {
+    "content-type": "image/jpeg", "cache-control": "public, max-age=86400",
+    "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
+}
+
+function cleanTrades(v) {
+  if (typeof v !== "boolean") throw new HttpError(400, "trades", "Choose whether you accept trades or want cash only.");
+  return v ? 1 : 0;
+}
+
+// Put a card from your collection up for sale: a photo, a price, and cash only or trades too.
+async function addListing(request, env, me) {
+  const body = await readJson(request, MAX_PHOTO + MAX_THUMB + 2000);
+  const entry = await q(env, `SELECT id, card_id FROM collection WHERE id = ? AND user_id = ?`, Number(body.collectionId) || 0, me.id).first();
+  if (!entry) throw new HttpError(404, "not_found", "That card is not in your collection.");
+  const price = cleanPrice(body.price);
+  const trades = cleanTrades(body.trades);
+  const full = cleanPhoto(body.photo, MAX_PHOTO, "photo");
+  const thumb = cleanPhoto(body.thumb, MAX_THUMB, "photo");
+  await limit(env, `list:${me.id}`, 3600, 40);
+  const [count, existing] = await env.DB.batch([
+    q(env, `SELECT COUNT(*) n FROM listings WHERE user_id = ?`, me.id),
+    q(env, `SELECT id FROM listings WHERE collection_id = ?`, entry.id),
+  ]);
+  if (existing.results.length) throw new HttpError(409, "listed", "That card is already listed. Edit its listing instead.");
+  if (count.results[0].n >= MAX_LISTINGS) throw new HttpError(400, "full", `You can have up to ${MAX_LISTINGS} cards listed at a time.`);
+  await env.DB.batch([
+    q(env, `INSERT INTO listings (user_id, collection_id, card_id, price_cents, trades, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
+      me.id, entry.id, entry.card_id, price, trades, now()),
+    q(env, `INSERT INTO listing_photos (listing_id, full, thumb) VALUES ((SELECT id FROM listings WHERE collection_id = ?), ?, ?)`, entry.id, full, thumb),
+  ]);
+  const row = await q(env, `SELECT id FROM listings WHERE collection_id = ?`, entry.id).first();
+  return json({ ok: true, id: row.id });
+}
+
+async function editListing(request, env, me, idRaw) {
+  const body = await readJson(request, MAX_PHOTO + MAX_THUMB + 2000);
+  const l = await q(env, `SELECT id, price_cents, trades FROM listings WHERE id = ? AND user_id = ?`, listingId(idRaw), me.id).first();
+  if (!l) throw new HttpError(404, "not_found", "That listing no longer exists.");
+  const price = "price" in body ? cleanPrice(body.price) : l.price_cents;
+  const trades = "trades" in body ? cleanTrades(body.trades) : l.trades;
+  await limit(env, `list:${me.id}`, 3600, 40);
+  const steps = [q(env, `UPDATE listings SET price_cents = ?, trades = ?, updated_at = ? WHERE id = ?`, price, trades, now(), l.id)];
+  if ("photo" in body) {
+    steps.push(q(env, `UPDATE listing_photos SET full = ?, thumb = ? WHERE listing_id = ?`,
+      cleanPhoto(body.photo, MAX_PHOTO, "photo"), cleanPhoto(body.thumb, MAX_THUMB, "photo"), l.id));
+    steps.push(q(env, `UPDATE listings SET photo_v = photo_v + 1 WHERE id = ?`, l.id));
+  }
+  await env.DB.batch(steps);
+  return json({ ok: true });
+}
+
+// The seller takes their listing down. The site's keepers can take down any listing.
+async function removeListing(env, me, idRaw) {
+  const l = await q(env, `SELECT id, user_id FROM listings WHERE id = ?`, listingId(idRaw)).first();
+  if (!l || (l.user_id !== me.id && !isAdmin(env, me.username))) throw new HttpError(404, "not_found", "That listing no longer exists.");
+  await env.DB.batch(dropListings(env, `l.id = ?1`, l.id));
+  return json({ ok: true });
+}
+
+// "I'm interested": sends the seller a chat request about their listing. The
+// buyer has said yes by asking; a chat opens only if the seller accepts.
+async function askAboutListing(env, me, idRaw) {
+  const l = await q(env, `SELECT id, user_id, card_id FROM listings WHERE id = ?`, listingId(idRaw)).first();
+  const gone = new HttpError(404, "not_found", "That listing is no longer available.");
+  if (!l) throw gone;
+  if (l.user_id === me.id) throw new HttpError(400, "own_listing", "This is your own listing.");
+  if (await blockedEitherWay(env, me.id, l.user_id)) throw gone;
+  await limit(env, `ask:${me.id}`, 86400, 100);
+  const [lo, hi] = pair(me.id, l.user_id);
+  const [chat, match] = await env.DB.batch([
+    q(env, `SELECT id FROM chats WHERE user_lo = ? AND user_hi = ?`, lo, hi),
+    q(env, `SELECT id, wisher_status, owner_status, listing_id FROM matches WHERE wisher_id = ? AND owner_id = ? AND card_id = ?`, me.id, l.user_id, l.card_id),
+  ]);
+  const m = match.results[0];
+  const connected = m && m.wisher_status === "accepted" && m.owner_status === "accepted";
+  if (chat.results.length) {
+    // These two already agreed to talk: no new request is needed, just note the card in their chat.
+    if (!connected) {
+      await q(env,
+        `INSERT INTO matches (wisher_id, owner_id, card_id, wisher_status, owner_status, listing_id, created_at, updated_at)
+         VALUES (?1, ?2, ?3, 'accepted', 'accepted', ?4, ?5, ?5)
+         ON CONFLICT(wisher_id, owner_id, card_id) DO UPDATE SET wisher_status = 'accepted', owner_status = 'accepted', listing_id = ?4, updated_at = ?5`,
+        me.id, l.user_id, l.card_id, l.id, now()).run();
+      await openChat(env, me.id, l.user_id, l.card_id);
+    }
+    return json({ ok: true, state: "chat", chatId: chat.results[0].id });
+  }
+  if (m && m.owner_status === "declined" && m.listing_id === l.id) {
+    return json({ ok: true, state: "sent" });   // the seller already said no to this listing: a "no" stays a "no", quietly
+  }
+  const ownerAccepted = m && m.owner_status === "accepted";   // the seller had already accepted an earlier request about this card
+  await q(env,
+    `INSERT INTO matches (wisher_id, owner_id, card_id, wisher_status, owner_status, listing_id, created_at, updated_at)
+     VALUES (?1, ?2, ?3, 'accepted', 'pending', ?4, ?5, ?5)
+     ON CONFLICT(wisher_id, owner_id, card_id) DO UPDATE SET wisher_status = 'accepted',
+       owner_status = CASE WHEN owner_status = 'declined' THEN 'pending' ELSE owner_status END, listing_id = ?4, updated_at = ?5`,
+    me.id, l.user_id, l.card_id, l.id, now()).run();
+  if (ownerAccepted) return json({ ok: true, state: "chat", chatId: await openChat(env, me.id, l.user_id, l.card_id) });
+  return json({ ok: true, state: "sent" });
+}
+
+// The buyer changes their mind before the seller has answered.
+async function cancelAsk(env, me, idRaw) {
+  const l = await q(env, `SELECT id, user_id, card_id FROM listings WHERE id = ?`, listingId(idRaw)).first();
+  if (l) {
+    await q(env,
+      `DELETE FROM matches WHERE wisher_id = ? AND owner_id = ? AND card_id = ? AND owner_status = 'pending'`, me.id, l.user_id, l.card_id).run();
+  }
+  return json({ ok: true });
 }
 
 // ------------------------------------------------------------------- chat --
@@ -705,7 +931,7 @@ async function listMessages(env, me, idRaw, url) {
   const after = Number(url.searchParams.get("after")) || 0;
   const [msgs, other, blocked] = await env.DB.batch([
     q(env, `SELECT id, sender_id, kind, body, created_at FROM messages WHERE chat_id = ? AND id > ? ORDER BY id LIMIT 500`, c.id, after),
-    q(env, `SELECT username FROM users WHERE id = ?`, c.otherId),
+    q(env, `SELECT username, (is_public = 1 OR ${FRIENDS("?1", "?2")}) visible FROM users WHERE id = ?1`, c.otherId, me.id),
     q(env, `SELECT blocker_id FROM blocks WHERE (blocker_id = ?1 AND blocked_id = ?2) OR (blocker_id = ?2 AND blocked_id = ?1)`, me.id, c.otherId),
   ]);
   const list = msgs.results;
@@ -716,6 +942,7 @@ async function listMessages(env, me, idRaw, url) {
   }
   return json({
     other: other.results[0] ? other.results[0].username : null,
+    otherVisible: !!(other.results[0] && other.results[0].visible),
     blocked: blocked.results.length > 0,
     blockedByMe: blocked.results.some(b => b.blocker_id === me.id),
     messages: list.map(m => ({ id: m.id, kind: m.kind, mine: m.sender_id === me.id, body: m.body, at: m.created_at })),
@@ -769,11 +996,12 @@ async function getProfile(env, me, username) {
     const [w, b, c] = await env.DB.batch([
       q(env, `SELECT card_id FROM wishlist WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, u.id),
       q(env, `SELECT card_id FROM buying WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, u.id),
-      q(env, `SELECT card_id, grader, grade FROM collection WHERE user_id = ? ORDER BY position, created_at DESC, id DESC`, u.id),
+      q(env, `${OWNED} WHERE c.user_id = ? ORDER BY c.position, c.created_at DESC, c.id DESC`, u.id),
     ]);
     out.wishlist = w.results.map(x => x.card_id);
     out.buying = b.results.map(x => x.card_id);
-    out.collection = c.results.map(x => ({ cardId: x.card_id, grader: x.grader, grade: x.grade }));
+    out.collection = c.results.map(x => ({ cardId: x.card_id, grader: x.grader, grade: x.grade,
+      listing: x.listing_id ? { id: x.listing_id, price: x.price_cents, trades: !!x.trades } : null }));
   } else {
     out.instagram = ""; out.refsUrl = "";
   }
@@ -877,9 +1105,15 @@ async function addReport(request, env, me) {
     if (c.otherId !== u.id) throw new HttpError(400, "bad_chat", "That chat is not with this person.");
     chatId = c.id;
   }
+  let reportedListing = null;
+  if (body.listingId) {
+    const l = await q(env, `SELECT id FROM listings WHERE id = ? AND user_id = ?`, listingId(body.listingId), u.id).first();
+    if (!l) throw new HttpError(400, "bad_listing", "That listing is no longer there.");
+    reportedListing = l.id;
+  }
   await limit(env, `report:${me.id}`, 86400, 20);
-  await q(env, `INSERT INTO reports (reporter_id, reported_id, reported_name, chat_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-    me.id, u.id, u.username, chatId, reason, now()).run();
+  await q(env, `INSERT INTO reports (reporter_id, reported_id, reported_name, chat_id, reason, created_at, listing_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    me.id, u.id, u.username, chatId, reason, now(), reportedListing).run();
   return json({ ok: true });
 }
 
@@ -888,8 +1122,9 @@ async function addReport(request, env, me) {
 async function adminReports(env, me) {
   if (!isAdmin(env, me.username)) throw new HttpError(404, "not_found", "There is nothing at that address.");
   const r = await q(env,
-    `SELECT r.id, r.reason, r.created_at, r.chat_id, r.reported_name, ur.username reporter
-       FROM reports r LEFT JOIN users ur ON ur.id = r.reporter_id
+    `SELECT r.id, r.reason, r.created_at, r.chat_id, r.reported_name, ur.username reporter,
+            r.listing_id, l.id live_listing, l.card_id, l.price_cents, l.photo_v
+       FROM reports r LEFT JOIN users ur ON ur.id = r.reporter_id LEFT JOIN listings l ON l.id = r.listing_id
       WHERE r.resolved = 0 ORDER BY r.id DESC LIMIT 100`).all();
   const items = [];
   for (const rep of r.results) {
@@ -900,7 +1135,10 @@ async function adminReports(env, me) {
           WHERE m.chat_id = ? ORDER BY m.id DESC LIMIT 60`, rep.chat_id).all();
       messages = m.results.reverse().map(x => ({ kind: x.kind, sender: x.sender, body: x.body, at: x.created_at }));
     }
-    items.push({ id: rep.id, reporter: rep.reporter, reported: rep.reported_name, reason: rep.reason, at: rep.created_at, messages });
+    // A reported listing: shown with its photo while it is still up, so it can be taken down.
+    const listing = !rep.listing_id ? null : rep.live_listing
+      ? { id: rep.live_listing, cardId: rep.card_id, price: rep.price_cents, v: rep.photo_v } : { removed: true };
+    items.push({ id: rep.id, reporter: rep.reporter, reported: rep.reported_name, reason: rep.reason, at: rep.created_at, messages, listing });
   }
   return json({ items });
 }

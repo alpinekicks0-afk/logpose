@@ -60,6 +60,14 @@
     for (g = 10; g >= 1; g -= 0.5) opt("bgs:" + g, "BGS " + g);
     return sel;
   }
+  function money(cents) {
+    var whole = Math.floor(cents / 100), rest = cents % 100;
+    return "$" + String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (rest ? "." + (rest < 10 ? "0" : "") + rest : "");
+  }
+  // The "For sale" mark that sits on the picture of a listed card.
+  function forSale(listing) {
+    return listing ? h("span", { class: "lpa-forsale", text: "For sale · " + money(listing.price) }) : null;
+  }
   function splitGrade(v) { var i = v.indexOf(":"); return { grader: v.slice(0, i), grade: v.slice(i + 1) }; }
   function card(id) { return (S.index && S.index[id]) || { n: "Unknown card", no: id, p: "", i: "", s: "" }; }
   function cardImg(c) {
@@ -147,8 +155,10 @@
     if (viewing && !location.hash) return renderProfile(viewing);
     var hash = (location.hash || "#wishlist").slice(1);
     var chat = /^chat\/(\d+)$/.exec(hash);
-    var frame = shell(chat ? "chats" : hash);
+    var listing = /^list\/(\d+)$/.exec(hash);
+    var frame = shell(chat ? "chats" : listing ? "collection" : hash);
     if (chat) return viewChat(frame, Number(chat[1]));
+    if (listing) return viewListing(frame, Number(listing[1]));
     var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, requests: viewRequests, chats: viewChats,
       friends: viewFriends, profile: viewSettings, reports: viewReports };
     (views[hash] || viewWishlist)(frame);
@@ -163,6 +173,7 @@
       return h("a", { href: "/account/#" + t[0], class: t[0] === active ? "on" : "", "data-tab": t[0] }, t[1],
         t[2] ? h("span", { class: "lpa-badge", text: String(t[2]) }) : null);
     }));
+    nav.appendChild(h("a", { href: "/marketplace/", class: "lpa-out", text: "Marketplace →" }));
     var frame = h("div", { class: "lpa-view" });
     clear(root).appendChild(h("div", null,
       h("h1", { text: "Your account" }),
@@ -206,8 +217,8 @@
       h("label", { for: "lpa-username", text: "Choose a username" }), name,
       h("p", { class: "hint", text: "3–20 letters, numbers or underscores. This is the name other collectors see." }),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search.")),
-      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own.")),
+      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search. If you list a card for sale, that listing is public and shows your username.")),
+      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
       h("label", { class: "check", for: "lpa-adult" }, adult, h("span", { text: "I am 18 or older." })),
       h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ". I understand that any trade is at my own risk and that Log Pose is not financially responsible for transactions between members.")),
       h("label", { text: "Confirm you are a real person" }), captcha,
@@ -485,7 +496,7 @@
       fetch: function () { return api("/api/collection").then(function (d) { return d.items; }); },
       saveOrder: function (keys) { return api("/api/order/collection", { method: "PUT", body: { ids: keys } }); },
       onEditing: function (on) { if (search) search.hidden = on; },
-      label: function (it) { return gradeLabel(it.grader, it.grade); },
+      label: function (it) { return gradeLabel(it.grader, it.grade) + (it.listing ? " · for sale" : ""); },
       controls: function (it, reload) {
         var sel = gradeSelect(it.grader + ":" + it.grade);
         sel.addEventListener("change", function () {
@@ -497,7 +508,10 @@
         rm.addEventListener("click", function () {
           busy(rm, api("/api/collection/" + it.id, { method: "DELETE" })).then(reload).catch(function (e) { flash(frame, e.message); });
         });
-        return [sel, rm];
+        if (it.listing) rm.title = "Removing this card also takes its listing down";
+        var sell = h("a", { class: "lpa-btn small" + (it.listing ? " ghost" : ""), href: "/account/#list/" + it.id,
+          text: it.listing ? "Edit listing" : "List for sale" });
+        return [forSale(it.listing), sel, rm, sell];
       },
     });
     search = cardSearch("Add a card you own: search by name or number", function (cid) {
@@ -512,10 +526,132 @@
     });
     frame.appendChild(h("h2", { text: "Collection" }));
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
-      ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend is looking to buy one of these."
-      : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend is looking to buy one." }));
+      ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend is looking to buy one of these. Press List for sale on a card to put it on the Marketplace."
+      : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend is looking to buy one. Press List for sale on a card to put it on the Marketplace: a listing is public and shows your username." }));
     frame.appendChild(search); frame.appendChild(list.el);
     list.load().catch(function (e) { flash(frame, e.message); });
+  }
+
+  // ---- list a card for sale ---------------------------------------------------
+  // The photo is shrunk and re-saved in the browser before it is sent. That keeps
+  // uploads small and drops the location and device details phones put in photos.
+  function fitPhoto(img, side, maxChars) {
+    var w = img.naturalWidth, ht = img.naturalHeight;
+    if (!w || !ht) throw new Error("That photo could not be read. Try a JPG or PNG.");
+    for (var attempt = 0; attempt < 7; attempt++) {
+      var scale = Math.min(1, side / Math.max(w, ht));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(ht * scale));
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      var quality = [0.82, 0.7, 0.58];
+      for (var i = 0; i < quality.length; i++) {
+        var data = canvas.toDataURL("image/jpeg", quality[i]);
+        if (data.slice(0, 23) !== "data:image/jpeg;base64,") throw new Error("That photo could not be read. Try a JPG or PNG.");
+        if (data.length - 23 <= maxChars) return data.slice(23);
+      }
+      side = Math.round(side * 0.8);
+    }
+    throw new Error("That photo is too large to upload. Try a different one.");
+  }
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var bad = new Error("That photo could not be read. Try a JPG or PNG.");
+      if (!file || !/^image\//.test(file.type || "image/")) return reject(bad);
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try { resolve({ full: fitPhoto(img, 1100, 300000), thumb: fitPhoto(img, 480, 70000) }); }
+        catch (e) { reject(e); }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(bad); };
+      img.src = url;
+    });
+  }
+
+  function viewListing(frame, entryId) {
+    frame.appendChild(h("p", null, h("a", { href: "/account/#collection", text: "← Collection" })));
+    api("/api/collection").then(function (d) {
+      var it = null;
+      d.items.forEach(function (x) { if (x.id === entryId) it = x; });
+      if (!it) { frame.appendChild(h("p", { class: "note", text: "That card is not in your collection. Add it to your collection first, then list it." })); return; }
+      var existing = it.listing, c = card(it.cardId), shrunk = null;
+
+      var file = h("input", { type: "file", id: "lpa-photo", accept: "image/*" });
+      var preview = h("div", { class: "lpa-photo" });
+      var photoNote = h("p", { class: "hint", text: "A clear photo of your own card or slab, front side. Everyone can see it on the listing. It is shrunk before upload, which also removes any location data from the photo." });
+      function showPreview(src) {
+        clear(preview).appendChild(h("img", { src: src, alt: "The photo on your listing" }));
+      }
+      if (existing) showPreview("/api/listings/" + existing.id + "/photo?v=" + existing.v);
+      else preview.appendChild(h("span", { text: "No photo yet" }));
+      file.addEventListener("change", function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        shrunk = null; submit.disabled = true;
+        shrinkPhoto(f).then(function (p) {
+          shrunk = p; submit.disabled = false;
+          showPreview("data:image/jpeg;base64," + p.full);
+        }).catch(function (e) { submit.disabled = false; file.value = ""; flash(form, e.message); });
+      });
+
+      var price = h("input", { type: "text", id: "lpa-price", inputmode: "decimal", autocomplete: "off", maxlength: "14", placeholder: "0",
+        value: existing ? money(existing.price).slice(1) : "" });
+      var cash = h("input", { type: "radio", name: "deal", id: "lpa-deal-cash", checked: !!existing && !existing.trades });
+      var trade = h("input", { type: "radio", name: "deal", id: "lpa-deal-trade", checked: !!existing && existing.trades });
+      var submit = h("button", { class: "lpa-btn", type: "submit", text: existing ? "Save changes" : "Post listing" });
+      var cancel = h("a", { class: "lpa-btn ghost", href: "/account/#collection", text: "Cancel" });
+      var buttons = h("div", { class: "lpa-row", style: "margin-top:18px" }, submit, cancel);
+
+      var form = h("form", { class: "lpa-form lpa-listing", novalidate: true },
+        h("label", { for: "lpa-photo", text: existing ? "Photo of your card (choose a new one to replace it)" : "Photo of your card" }),
+        preview, file, photoNote,
+        h("label", { for: "lpa-price", text: "Price (US dollars)" }),
+        h("div", { class: "lpa-money" }, h("span", { text: "$" }), price),
+        h("label", { text: "What will you accept?" }),
+        h("label", { class: "check", for: "lpa-deal-cash" }, cash, h("span", null, h("b", { text: "Cash only. " }), "You are looking for payment, not trades.")),
+        h("label", { class: "check", for: "lpa-deal-trade" }, trade, h("span", null, h("b", { text: "Open to trades. " }), "You will consider trade offers as well as cash.")),
+        buttons);
+
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!existing && !shrunk) return flash(form, "Add a photo of the card you are listing.");
+        if (!price.value.trim()) return flash(form, "Enter the price you are asking.");
+        if (!cash.checked && !trade.checked) return flash(form, "Choose whether you accept trades or want cash only.");
+        var body = { price: price.value.trim(), trades: trade.checked };
+        if (shrunk) { body.photo = shrunk.full; body.thumb = shrunk.thumb; }
+        if (!existing) body.collectionId = it.id;
+        busy(submit, api(existing ? "/api/listings/" + existing.id : "/api/listings", { method: existing ? "PATCH" : "POST", body: body }))
+          .then(function () {
+            clear(frame);
+            frame.appendChild(h("h2", { text: existing ? "Listing updated" : "Your card is listed" }));
+            var cents = Math.round(parseFloat(body.price.replace(/[$,\s]/g, "")) * 100);
+            frame.appendChild(h("p", { class: "ok", text: c.n + " (" + c.no + ") is on the Marketplace" + (cents ? " for " + money(cents) : "") + ". Anyone interested sends you a chat request, which you can accept or decline." }));
+            frame.appendChild(h("div", { class: "lpa-row" },
+              c.s ? h("a", { class: "lpa-btn", href: "/card/" + c.s + "/", text: "See it on the card page" }) : null,
+              h("a", { class: "lpa-btn ghost", href: "/marketplace/", text: "Open the Marketplace" }),
+              h("a", { class: "lpa-btn ghost", href: "/account/#collection", text: "Back to collection" })));
+          })
+          .catch(function (e) { flash(form, e.message); });
+      });
+
+      if (existing) {
+        var down = h("button", { class: "lpa-btn danger", type: "button", text: "Remove listing" });
+        down.addEventListener("click", function () {
+          busy(down, api("/api/listings/" + existing.id, { method: "DELETE" }))
+            .then(function () { location.hash = "#collection"; }).catch(function (e) { flash(form, e.message); });
+        });
+        buttons.appendChild(down);
+      }
+
+      frame.appendChild(h("h2", { text: existing ? "Edit your listing" : "List this card for sale" }));
+      frame.appendChild(mini(it.cardId, h("div", { class: "g", text: gradeLabel(it.grader, it.grade) })));
+      frame.appendChild(h("p", { class: "muted", text: "Your listing appears on this card's page and on the Marketplace, where anyone can see it. A buyer who is interested sends you a chat request; nothing opens until you accept it." +
+        (S.me.isPublic ? "" : " Your profile is private: the listing shows your username, and the rest of your profile stays hidden.") }));
+      frame.appendChild(form);
+      frame.appendChild(tradeNotice());
+    }).catch(function (e) { flash(frame, e.message); });
   }
 
   function refreshCounts() {
@@ -532,7 +668,7 @@
   // ---- chat requests -------------------------------------------------------
   function viewRequests(frame) {
     frame.appendChild(h("h2", { text: "Chat requests" }));
-    frame.appendChild(h("p", { class: "muted", text: "When a card one member is looking to buy is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. A chat opens only if both of you accept." }));
+    frame.appendChild(h("p", { class: "muted", text: "When a card one member is looking to buy is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. When someone is interested in a card you listed for sale, their request comes here too. A chat opens only if both of you accept." }));
     frame.appendChild(tradeNotice());
     var body = h("div"); frame.appendChild(body);
     function load() {
@@ -554,7 +690,9 @@
           no.addEventListener("click", function () { answer(no, "decline"); });
           return h("div", { class: "lpa-row" }, yes, no);
         });
-        section("Waiting for them", groups.waiting, function () { return h("span", { class: "muted", text: "You accepted. Waiting for their answer." }); });
+        section("Waiting for them", groups.waiting, function (r) {
+          return h("span", { class: "muted", text: r.listing && r.role === "buyer" ? "Request sent. Waiting for the seller's answer." : "You accepted. Waiting for their answer." });
+        });
         section("Connected", groups.connected, function (r) { return h("a", { class: "lpa-btn small", href: "/account/#chat/" + r.chatId, text: "Open chat" }); });
       });
     }
@@ -562,10 +700,16 @@
       if (!items.length) return;
       body.appendChild(h("h3", { text: title }));
       body.appendChild(h("ul", { class: "lpa-list" }, items.map(function (r) {
-        var who = r.other ? h("a", { href: profileHref(r.other), text: r.other }) : "A private collector";
-        var line = r.role === "buyer"
-          ? h("span", { class: "muted" }, who, " has this card in their collection. You are looking to buy it.")
-          : h("span", { class: "muted" }, who, " is looking to buy this card. It is in your collection.");
+        // A private account's profile is for its friends only, so its name is shown without a link.
+        var who = !r.other ? "A private collector" : r.otherVisible ? h("a", { href: profileHref(r.other), text: r.other }) : h("b", { text: r.other });
+        var price = r.listing && r.listing.price ? " for " + money(r.listing.price) : "";
+        var line = r.listing
+          ? (r.role === "buyer"
+            ? h("span", { class: "muted" }, "You asked about ", who, "'s listing of this card" + price + ".")
+            : h("span", { class: "muted" }, who, " is interested in your listing of this card" + price + "."))
+          : r.role === "buyer"
+            ? h("span", { class: "muted" }, who, " has this card in their collection. You are looking to buy it.")
+            : h("span", { class: "muted" }, who, " is looking to buy this card. It is in your collection.");
         return h("li", { "data-request": String(r.id) }, mini(r.cardId, h("div", null, line)), action(r));
       })));
     }
@@ -605,7 +749,7 @@
     function draw(d) {
       if (other === null) {
         other = d.other;
-        head.appendChild(h("h2", { style: "margin:0;border:0" }, "Chat with ", h("a", { href: profileHref(other), text: other })));
+        head.appendChild(h("h2", { style: "margin:0;border:0" }, "Chat with ", d.otherVisible ? h("a", { href: profileHref(other), text: other }) : other));
         var block = h("button", { class: "lpa-btn ghost small", type: "button", text: d.blockedByMe ? "Unblock" : "Block" });
         block.addEventListener("click", function () {
           var p = block.textContent === "Block" ? api("/api/blocks", { method: "POST", body: { username: other } })
@@ -757,7 +901,7 @@
       }
       frame.appendChild(h("h2", { text: "Collection (" + p.collection.length + ")" }));
       frame.appendChild(p.collection.length ? h("div", { class: "lpa-grid", id: "lpa-their-collection" }, p.collection.map(function (it) {
-        return tile(it.cardId, h("div", { class: "g", text: gradeLabel(it.grader, it.grade) }));
+        return tile(it.cardId, [forSale(it.listing), h("div", { class: "g", text: gradeLabel(it.grader, it.grade) })]);
       })) : h("p", { class: "muted", text: "Nothing listed." }));
       var theirBuying = p.buying || [];
       frame.appendChild(h("h2", { text: "Looking to buy (" + theirBuying.length + ")" }));
@@ -785,8 +929,8 @@
       h("label", { text: "Username" }), h("p", { style: "margin:0" }, h("b", { text: S.me.username }), " ",
         h("a", { href: profileHref(S.me.username), text: "View your profile" })),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search.")),
-      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own.")),
+      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search. If you list a card for sale, that listing is public and shows your username.")),
+      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own. Cards you list for sale can be seen by everyone.")),
       h("label", { for: "lpa-ig", text: "Instagram" }), ig, h("p", { class: "hint", text: "Your username or profile link. Shown on your profile." }),
       h("label", { for: "lpa-refs", text: "Refs link" }), refs, h("p", { class: "hint", text: "A link to your references from past deals, starting with https://. Shown on your profile." }),
       h("div", { class: "lpa-row", style: "margin-top:16px" }, save, saved));
@@ -833,6 +977,17 @@
         var box = h("div", { class: "note" },
           h("p", null, h("b", { text: (r.reporter || "deleted account") + " reported " + r.reported }), " · " + when(r.at)),
           h("p", { text: r.reason }));
+        if (r.listing && r.listing.removed) box.appendChild(h("p", { class: "muted", text: "About a listing that has since been taken down." }));
+        if (r.listing && !r.listing.removed) {
+          var down = h("button", { class: "lpa-btn danger small", type: "button", text: "Take listing down" });
+          down.addEventListener("click", function () {
+            busy(down, api("/api/listings/" + r.listing.id, { method: "DELETE" })).then(route).catch(function (e) { flash(frame, e.message); });
+          });
+          box.appendChild(h("div", { class: "lpa-row" },
+            h("a", { href: "/api/listings/" + r.listing.id + "/photo?v=" + r.listing.v, target: "_blank", rel: "noopener" },
+              h("img", { class: "lpa-rphoto", src: "/api/listings/" + r.listing.id + "/photo?s=t&v=" + r.listing.v, alt: "The reported listing's photo" })),
+            mini(r.listing.cardId, h("div", { class: "muted", text: "Listed for " + money(r.listing.price) })), down));
+        }
         if (r.messages.length) {
           box.appendChild(h("div", { class: "lpa-chat" }, r.messages.map(function (m) {
             return m.kind === "connected" ? h("div", { class: "lpa-msg sys", text: "Connected about " + card(m.body).n })
