@@ -1,5 +1,5 @@
 /* Log Pose accounts: the small part that runs on every page.
-   - Puts Wishlist / Collection buttons on card pages and on the card view in the app.
+   - Puts Wishlist / Looking to buy / Collection buttons on card pages and on the card view in the app.
    - Shows a count on the Account link when something is waiting for you.
    Visitors who are not signed in never cause a request to the accounts API:
    the "lp_in" cookie is only a hint that a session exists (the session itself
@@ -61,8 +61,9 @@
       slot.textContent = "";
       var next = "/account/?next=" + encodeURIComponent(location.pathname);
       var w = el("a", "lp-b ghost", "♡ Wishlist"); w.href = next; w.title = "Sign in to add this card to your wishlist";
+      var b = el("a", "lp-b ghost", "◇ Looking to buy"); b.href = next; b.title = "Sign in to be put in touch with collectors who own this card";
       var c = el("a", "lp-b ghost", "＋ Collection"); c.href = next; c.title = "Sign in to add this card to your collection";
-      slot.appendChild(w); slot.appendChild(c);
+      slot.appendChild(w); slot.appendChild(b); slot.appendChild(c);
     }
 
     function fill(slot, cardId) {
@@ -87,6 +88,16 @@
         api("/api/wishlist/" + encodeURIComponent(cardId), s.wished ? "DELETE" : "PUT").then(reload).catch(function (e) { wish.disabled = false; fail(e); });
       });
       slot.appendChild(wish);
+
+      // Looking to buy: the list that sends chat requests to collectors who own the card.
+      var buy = el("button", "lp-b" + (s.buying ? " on" : ""), s.buying ? "◆ Looking to buy" : "◇ Looking to buy");
+      buy.type = "button";
+      buy.title = s.buying ? "Remove from your Looking to buy list" : "Add to your Looking to buy list: collectors who own this card are sent a chat request";
+      buy.addEventListener("click", function () {
+        buy.disabled = true;
+        api("/api/buying/" + encodeURIComponent(cardId), s.buying ? "DELETE" : "PUT").then(reload).catch(function (e) { buy.disabled = false; fail(e); });
+      });
+      slot.appendChild(buy);
 
       var add = el("button", "lp-b" + (s.owned.length ? " on" : ""), s.owned.length ? "✓ In your collection" : "＋ Add to collection");
       add.type = "button";

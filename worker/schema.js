@@ -29,6 +29,14 @@ export const SCHEMA = [
      position INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (user_id, card_id))`,
   `CREATE INDEX IF NOT EXISTS wishlist_card ON wishlist(card_id)`,
+  // "Looking to buy": the list that raises chat requests with collectors who own the card.
+  `CREATE TABLE IF NOT EXISTS buying (
+     user_id INTEGER NOT NULL, card_id TEXT NOT NULL, created_at INTEGER NOT NULL,
+     position INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (user_id, card_id))`,
+  `CREATE INDEX IF NOT EXISTS buying_card ON buying(card_id)`,
+  // One-time changes that are not tied to a new column are recorded here.
+  `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS collection (
      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, card_id TEXT NOT NULL,
      grader TEXT NOT NULL, grade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
@@ -94,7 +102,30 @@ const MIGRATIONS = [
   },
 ];
 
+// Changes that run once per database and are then recorded in the meta table.
+// Each must be safe to run twice, in case a first attempt stops half way.
+const ONCE = [
+  {
+    // Chat requests moved from the wishlist to "Looking to buy". Open requests
+    // that came from a wishlist are withdrawn; chats both people accepted and
+    // requests someone declined are left as they are.
+    key: "requests_from_buying_list",
+    sql: [
+      `DELETE FROM matches
+        WHERE wisher_status <> 'declined' AND owner_status <> 'declined'
+          AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')
+          AND NOT EXISTS (SELECT 1 FROM buying b WHERE b.user_id = matches.wisher_id AND b.card_id = matches.card_id)`,
+    ],
+  },
+];
+
 async function migrate(db) {
+  const done = new Set((await db.prepare(`SELECT k FROM meta`).all()).results.map(r => r.k));
+  for (const m of ONCE) {
+    if (done.has(m.key)) continue;
+    await db.batch([...m.sql.map(sql => db.prepare(sql)),
+      db.prepare(`INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)`).bind(m.key, String(Math.floor(Date.now() / 1000)))]);
+  }
   for (const m of MIGRATIONS) {
     const cols = await db.prepare(`PRAGMA table_info(${m.table})`).all();
     if (cols.results.some(c => c.name === m.column)) continue;

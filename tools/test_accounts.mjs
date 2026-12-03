@@ -3,7 +3,7 @@
 //   node tools/test_accounts.mjs
 //
 // Covers sign-up rules (captcha, age, terms, usernames), privacy (private
-// accounts, friends, blocks), the wishlist/collection match → chat request →
+// accounts, friends, blocks), the looking-to-buy/collection match → chat request →
 // chat flow, and the request checks that keep other sites from acting for you.
 
 import assert from "node:assert/strict";
@@ -136,11 +136,11 @@ try {
   eq((await bob.signUp()).ok, true, "bob signs up (public)");
   eq((await bob.call("/api/collection/" + col[0].id, "PATCH", { grader: "raw", grade: "" })).status, 404, "cannot edit someone else's collection entry");
   eq((await bob.call("/api/collection/" + col[0].id, "DELETE")).status, 404, "cannot delete someone else's collection entry");
-  eq((await bob.call("/api/wishlist/" + CARD_A, "PUT")).ok, true, "bob wishes for a card alice owns");
+  eq((await bob.call("/api/buying/" + CARD_A, "PUT")).ok, true, "bob is looking to buy a card alice owns");
   let aReq = (await alice.call("/api/requests")).items, bReq = (await bob.call("/api/requests")).items;
   eq([aReq.length, bReq.length], [1, 1], "both get exactly one chat request (7 copies, one request)");
   eq([aReq[0].cardId, aReq[0].role, aReq[0].other], [CARD_A, "owner", "bob"], "owner sees the card and who wants it");
-  eq([bReq[0].cardId, bReq[0].role, bReq[0].other], [CARD_A, "wisher", "alice"], "wisher sees the card and the public owner");
+  eq([bReq[0].cardId, bReq[0].role, bReq[0].other], [CARD_A, "buyer", "alice"], "the buyer sees the card and the public owner");
   eq([(await alice.call("/api/me")).counts.requests, (await bob.call("/api/me")).counts.requests], [1, 1], "both are notified");
   eq((await alice.call("/api/chats")).items.length, 0, "no chat before both accept");
 
@@ -180,7 +180,7 @@ try {
 
   // A second card between the same two people reuses the one chat.
   await alice.call("/api/collection", "POST", { cardId: CARD_C, grader: "bgs", grade: "BL" });
-  await bob.call("/api/wishlist/" + CARD_C, "PUT");
+  await bob.call("/api/buying/" + CARD_C, "PUT");
   const second = (await bob.call("/api/requests")).items.find(x => x.cardId === CARD_C);
   await bob.call("/api/requests/" + second.id, "POST", { action: "accept" });
   r = await alice.call("/api/requests/" + second.id, "POST", { action: "accept" });
@@ -192,7 +192,7 @@ try {
   // ---- declining -------------------------------------------------------------------------------
   const dave = new Client("dave");
   await dave.signUp();
-  await dave.call("/api/wishlist/" + CARD_A, "PUT");
+  await dave.call("/api/buying/" + CARD_A, "PUT");
   const dReq = (await dave.call("/api/requests")).items[0];
   eq(dReq.other, "alice", "dave has a request about alice's card");
   eq((await alice.call("/api/requests/" + dReq.id, "POST", { action: "decline" })).connected, false, "alice declines");
@@ -205,7 +205,7 @@ try {
   eq((await bob.call("/api/me", "PATCH", { isPublic: false })).user.isPublic, false, "bob goes private");
   eq((await bob.call("/api/chats")).items.length, 1, "going private keeps chats that were already open");
   eq((await bob.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" })).ok, true, "private bob owns card B");
-  eq((await alice.call("/api/wishlist/" + CARD_B, "PUT")).ok, true, "alice wishes for card B");
+  eq((await alice.call("/api/buying/" + CARD_B, "PUT")).ok, true, "alice is looking to buy card B");
   eq((await alice.call("/api/requests")).items.filter(x => x.cardId === CARD_B).length, 0, "no request about a private stranger's card");
   eq((await bob.call("/api/requests")).items.filter(x => x.cardId === CARD_B).length, 0, "and the private owner is not asked either");
   eq((await carol.call("/api/users/search?q=al")).items.map(u => u.username), ["alice"], "public profile is found");
@@ -223,7 +223,7 @@ try {
   eq((await carol.call("/api/me")).counts.friendRequests, 1, "carol is notified of the friend request");
   eq((await carol.call("/api/friends/bob", "POST", { action: "accept" })).relation, "friends", "carol accepts");
   prof = await carol.call("/api/users/bob");
-  eq([prof.relation, prof.wishlist.length, prof.collection.length], ["friends", 2, 1], "friends see a private account's lists");
+  eq([prof.relation, prof.buying.length, prof.collection.length], ["friends", 2, 1], "friends see a private account's lists");
   eq((await bob.call("/api/friends/bob", "POST", { action: "accept" })).status, 404, "cannot friend yourself");
   eq((await alice.call("/api/friends", "POST", { username: "carol" })).relation, "requested", "alice asks carol");
   eq((await alice.call("/api/friends/carol", "POST", { action: "accept" })).error, "bad_action", "cannot accept your own request");
@@ -254,7 +254,7 @@ try {
   eq((await alice.call("/api/users/search?q=bo")).items.length, 0, "blocked accounts are not found");
   eq((await alice.call("/api/friends", "POST", { username: "bob" })).status, 404, "blocked accounts cannot be friended");
   await alice.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" });
-  await bob.call("/api/wishlist/" + CARD_B, "PUT");
+  await bob.call("/api/buying/" + CARD_B, "PUT");
   const between = env.DB._raw.prepare(
     `SELECT COUNT(*) n FROM matches m JOIN users w ON w.id = m.wisher_id JOIN users o ON o.id = m.owner_id
       WHERE w.username = 'bob' AND o.username = 'alice' AND m.card_id = ?`).get(CARD_B);
@@ -306,19 +306,19 @@ try {
   const reqs = async who => (await who.call("/api/requests")).items;
   const shape = items => items.map(x => [x.cardId, x.role, x.other, x.connected]).sort();
   await quinn.call("/api/collection", "POST", { cardId: CARD_D, grader: "psa", grade: "9" });
-  await paula.call("/api/wishlist/" + CARD_D, "PUT");
-  eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "private wisher + public stranger who owns the card: no request for either");
+  await paula.call("/api/buying/" + CARD_D, "PUT");
+  eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "private buyer + public stranger who owns the card: no request for either");
   await paula.call("/api/collection", "POST", { cardId: CARD_E, grader: "raw" });
-  await quinn.call("/api/wishlist/" + CARD_E, "PUT");
+  await quinn.call("/api/buying/" + CARD_E, "PUT");
   eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "private owner + public stranger who wants the card: no request for either");
   eq((await paula.call("/api/friends", "POST", { username: "quinn" })).relation, "requested", "private paula asks quinn to be friends");
   eq([(await reqs(paula)).length, (await reqs(quinn)).length], [0, 0], "a friend request that is not accepted yet changes nothing");
   eq((await quinn.call("/api/friends/paula", "POST", { action: "accept" })).relation, "friends", "quinn accepts");
-  eq(shape(await reqs(paula)), [[CARD_D, "wisher", "quinn", false], [CARD_E, "owner", "quinn", false]], "once friends, paula gets both requests");
-  eq(shape(await reqs(quinn)), [[CARD_D, "owner", "paula", false], [CARD_E, "wisher", "paula", false]], "and so does quinn");
+  eq(shape(await reqs(paula)), [[CARD_D, "buyer", "quinn", false], [CARD_E, "owner", "quinn", false]], "once friends, paula gets both requests");
+  eq(shape(await reqs(quinn)), [[CARD_D, "owner", "paula", false], [CARD_E, "buyer", "paula", false]], "and so does quinn");
   eq([(await paula.call("/api/me")).counts.requests, (await quinn.call("/api/me")).counts.requests], [2, 2], "both are notified");
   await quinn.call("/api/collection", "POST", { cardId: CARD_F, grader: "bgs", grade: "9.5" });
-  await paula.call("/api/wishlist/" + CARD_F, "PUT");
+  await paula.call("/api/buying/" + CARD_F, "PUT");
   eq((await reqs(paula)).filter(x => x.cardId === CARD_F).length, 1, "new cards added while friends also raise a request");
   // one becomes a chat, one is declined, one stays open
   const pick = async (who, card) => (await reqs(who)).find(x => x.cardId === card).id;
@@ -330,7 +330,7 @@ try {
   const openF = await pick(quinn, CARD_F);
   // the friendship ends: the open request goes, the chat stays
   eq((await quinn.call("/api/friends/paula", "POST", { action: "remove" })).relation, "none", "quinn removes paula as a friend");
-  eq(shape(await reqs(paula)), [[CARD_D, "wisher", "quinn", true]], "open requests are withdrawn when the friendship ends; the chat they opened stays");
+  eq(shape(await reqs(paula)), [[CARD_D, "buyer", "quinn", true]], "open requests are withdrawn when the friendship ends; the chat they opened stays");
   eq((await quinn.call("/api/requests/" + openF, "POST", { action: "accept" })).status, 404, "a withdrawn request cannot be accepted");
   eq((await paula.call(`/api/chats/${pqChat}/messages`, "POST", { body: "still here" })).ok, true, "the existing chat still works");
   eq((await quinn.call("/api/users/paula")).status, 404, "and paula's private profile is hidden again");
@@ -344,7 +344,7 @@ try {
   // ---- rate limits ------------------------------------------------------------------------------------------
   const fast = new Client("speedy");
   await fast.signUp();
-  await fast.call("/api/wishlist/" + CARD_A, "PUT");
+  await fast.call("/api/buying/" + CARD_A, "PUT");
   const fr = (await fast.call("/api/requests")).items[0];
   await fast.call("/api/requests/" + fr.id, "POST", { action: "accept" });
   r = await alice.call("/api/requests/" + fr.id, "POST", { action: "accept" });
@@ -357,6 +357,38 @@ try {
   eq(cols, ["beta_tester", "created_at", "id", "instagram", "is_public", "refs_url", "username"], "users table holds no email, name or IP");
   const sess = env.DB._raw.prepare(`SELECT token_hash FROM sessions`).all().map(x => x.token_hash);
   ok(!sess.includes(alice.jar.get("lp_s")), "session tokens are stored hashed, not as issued");
+
+  // ---- wishlist vs looking to buy --------------------------------------------------------------------------------
+  // Only the Looking to buy list raises chat requests. The wishlist is just a list on the profile.
+  const wendy = new Client("wendy");
+  await wendy.signUp();
+  const aliceOpen = async () => (await alice.call("/api/requests")).items.filter(x => x.other === "wendy").length;
+  eq((await wendy.call("/api/wishlist/" + CARD_A, "PUT")).ok, true, "wendy puts a card alice owns on her wishlist");
+  eq([(await wendy.call("/api/requests")).items.length, await aliceOpen()], [0, 0], "a wishlist card raises no chat request for either side");
+  eq((await wendy.call("/api/card-status?card=" + CARD_A)).wished, true, "the card shows as wished for");
+  eq((await wendy.call("/api/card-status?card=" + CARD_A)).buying, false, "and not as looking to buy");
+  eq((await wendy.call("/api/buying/" + CARD_A, "PUT")).ok, true, "wendy adds the same card to Looking to buy");
+  eq([(await wendy.call("/api/requests")).items.map(x => [x.cardId, x.role, x.other]), await aliceOpen()],
+    [[[CARD_A, "buyer", "alice"]], 1], "Looking to buy raises the chat request for both");
+  eq((await wendy.call("/api/buying")).items.map(x => x.cardId), [CARD_A], "the Looking to buy list holds the card");
+  eq((await carol.call("/api/users/wendy")).buying, [CARD_A], "other members see the Looking to buy list on the profile");
+  eq((await wendy.call("/api/wishlist/" + CARD_A, "DELETE")).ok, true, "taking the card off the wishlist");
+  eq(await aliceOpen(), 1, "does not withdraw the request");
+  eq((await wendy.call("/api/buying/" + CARD_A, "DELETE")).ok, true, "taking it off Looking to buy");
+  eq([(await wendy.call("/api/requests")).items.length, await aliceOpen()], [0, 0], "withdraws the request for both");
+  eq((await wendy.call("/api/buying/not-a-card", "PUT")).error, "unknown_card", "unknown cards are refused there too");
+  eq((await anon.call("/api/buying")).status, 401, "Looking to buy needs sign-in");
+  for (const c of [CARD_D, CARD_E, CARD_F]) await wendy.call("/api/buying/" + c, "PUT");
+  eq((await wendy.call("/api/order/buying", "PUT", { cardIds: [CARD_D, CARD_F, CARD_E] })).ok, true, "a Looking to buy order is saved");
+  eq((await wendy.call("/api/buying")).items.map(x => x.cardId), [CARD_D, CARD_F, CARD_E], "and comes back in that order");
+  // an owner adding a card later is matched against Looking to buy lists, not wishlists
+  const xander = new Client("xander");
+  await xander.signUp();
+  await wendy.call("/api/wishlist/" + CARD_B, "PUT");
+  await xander.call("/api/collection", "POST", { cardId: CARD_B, grader: "raw" });
+  await xander.call("/api/collection", "POST", { cardId: CARD_D, grader: "raw" });
+  eq((await xander.call("/api/requests")).items.filter(x => x.other === "wendy").map(x => x.cardId), [CARD_D],
+    "a new owner is matched with people looking to buy the card, not people who only wish for it");
 
   // ---- arranging lists ------------------------------------------------------------------------------------------------
   const orla = new Client("orla");
@@ -427,7 +459,13 @@ try {
       grader TEXT NOT NULL, grade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
     INSERT INTO collection (user_id, card_id, grader, created_at) VALUES (1, 'first-card', 'raw', 10), (1, 'second-card', 'raw', 20), (1, 'third-card', 'raw', 30);
     CREATE TABLE wishlist (user_id INTEGER NOT NULL, card_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, card_id));
-    INSERT INTO wishlist (user_id, card_id, created_at) VALUES (1, 'wish-one', 10), (1, 'wish-two', 20);`);
+    INSERT INTO wishlist (user_id, card_id, created_at) VALUES (1, 'wish-one', 10), (1, 'wish-two', 20);
+    CREATE TABLE matches (id INTEGER PRIMARY KEY AUTOINCREMENT, wisher_id INTEGER NOT NULL, owner_id INTEGER NOT NULL, card_id TEXT NOT NULL,
+      wisher_status TEXT NOT NULL DEFAULT 'pending', owner_status TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE (wisher_id, owner_id, card_id));
+    INSERT INTO matches (wisher_id, owner_id, card_id, wisher_status, owner_status, created_at, updated_at) VALUES
+      (1, 2, 'open-card', 'pending', 'pending', 1, 1), (1, 2, 'half-card', 'accepted', 'pending', 1, 1),
+      (1, 2, 'chat-card', 'accepted', 'accepted', 1, 1), (1, 2, 'no-card', 'pending', 'declined', 1, 1);`);
   await fetch(old.origin + "/api/me");                       // first request upgrades the database
   eq(Number(old.env.DB._raw.prepare(`SELECT beta_tester b FROM users WHERE username = 'founder'`).get().b), 1,
     "accounts that existed before the badge was added are marked beta testers");
@@ -435,6 +473,10 @@ try {
     ["third-card", "second-card", "first-card"], "collections from before ordering existed keep their newest-first order");
   eq(old.env.DB._raw.prepare(`SELECT card_id FROM wishlist WHERE user_id = 1 ORDER BY position, created_at DESC, card_id`).all().map(r => r.card_id),
     ["wish-two", "wish-one"], "and so do wishlists");
+  eq(old.env.DB._raw.prepare(`SELECT card_id FROM matches ORDER BY card_id`).all().map(r => r.card_id), ["chat-card", "no-card"],
+    "open requests that came from wishlists are withdrawn; accepted chats and declined requests stay");
+  eq(old.env.DB._raw.prepare(`SELECT card_id FROM wishlist WHERE user_id = 1`).all().length, 2, "the wishlists themselves are untouched");
+  eq(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM meta WHERE k = 'requests_from_buying_list'`).get().n, 1, "and the change is recorded so it runs once");
   await fetch(old.origin + "/api/me");
   eq(Number(old.env.DB._raw.prepare(`SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'beta_tester'`).get().n), 1,
     "the upgrade runs once and is safe to repeat");

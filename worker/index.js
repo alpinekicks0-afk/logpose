@@ -95,10 +95,10 @@ async function api(request, env, url) {
   if (path === "/api/me" && method === "DELETE") return deleteMe(request, env, me);
 
   if (seg[0] === "order" && seg.length === 2 && method === "PUT") return saveOrder(request, env, me, seg[1]);
-  if (seg[0] === "wishlist") {
-    if (seg.length === 1 && method === "GET") return listWishlist(env, me);
-    if (seg.length === 2 && method === "PUT") return addWish(env, me, seg[1]);
-    if (seg.length === 2 && method === "DELETE") return removeWish(env, me, seg[1]);
+  if (seg[0] === "wishlist" || seg[0] === "buying") {
+    if (seg.length === 1 && method === "GET") return listCards(env, me, seg[0]);
+    if (seg.length === 2 && method === "PUT") return addCard(env, me, seg[0], seg[1]);
+    if (seg.length === 2 && method === "DELETE") return removeCard(env, me, seg[0], seg[1]);
   }
   if (seg[0] === "collection") {
     if (seg.length === 1 && method === "GET") return listCollection(env, me);
@@ -217,24 +217,28 @@ const MAY_MATCH = (wisher, owner) =>
   `(((SELECT is_public FROM users WHERE id = ${wisher}) = 1 AND (SELECT is_public FROM users WHERE id = ${owner}) = 1)
     OR ${FRIENDS(wisher, owner)})`;
 
-// Create the chat requests that are allowed for cards on this person's wishlist.
+// Chat requests come from the "Looking to buy" list (table: buying), never from
+// the wishlist. In the matches table the buyer is stored in wisher_id, a name
+// kept from when the wishlist did this job.
+//
+// Create the chat requests that are allowed for cards this person is looking to buy.
 // cardId / otherId narrow it to one card or one other person; null means all.
 function offerAsWisher(env, userId, cardId, otherId, max) {
   return q(env,
     `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
      SELECT DISTINCT ?1, c.user_id, c.card_id, ?2, ?2
-       FROM wishlist w JOIN collection c ON c.card_id = w.card_id AND c.user_id <> ?1
+       FROM buying w JOIN collection c ON c.card_id = w.card_id AND c.user_id <> ?1
       WHERE w.user_id = ?1 AND (?3 IS NULL OR w.card_id = ?3) AND (?4 IS NULL OR c.user_id = ?4)
         AND ${MAY_MATCH("?1", "c.user_id")} AND ${NO_BLOCK("?1", "c.user_id")}
       LIMIT ${Number(max)}`, userId, now(), cardId, otherId).run();
 }
 
-// ...and for cards in this person's collection that others are wishing for.
+// ...and for cards in this person's collection that others are looking to buy.
 function offerAsOwner(env, userId, cardId, otherId, max) {
   return q(env,
     `INSERT OR IGNORE INTO matches (wisher_id, owner_id, card_id, created_at, updated_at)
      SELECT DISTINCT w.user_id, ?1, w.card_id, ?2, ?2
-       FROM collection c JOIN wishlist w ON w.card_id = c.card_id AND w.user_id <> ?1
+       FROM collection c JOIN buying w ON w.card_id = c.card_id AND w.user_id <> ?1
       WHERE c.user_id = ?1 AND (?3 IS NULL OR c.card_id = ?3) AND (?4 IS NULL OR w.user_id = ?4)
         AND ${MAY_MATCH("w.user_id", "?1")} AND ${NO_BLOCK("w.user_id", "?1")}
       LIMIT ${Number(max)}`, userId, now(), cardId, otherId).run();
@@ -489,6 +493,7 @@ async function deleteMe(request, env, me) {
     q(env, `DELETE FROM friendships WHERE user_lo = ?1 OR user_hi = ?1`, id),
     q(env, `DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1`, id),
     q(env, `DELETE FROM wishlist WHERE user_id = ?`, id),
+    q(env, `DELETE FROM buying WHERE user_id = ?`, id),
     q(env, `DELETE FROM collection WHERE user_id = ?`, id),
     q(env, `UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?`, id),
     q(env, `UPDATE reports SET reported_id = NULL WHERE reported_id = ?`, id),
@@ -503,32 +508,40 @@ async function deleteMe(request, env, me) {
 
 // --------------------------------------------------- wishlist + collection --
 
-async function listWishlist(env, me) {
-  const r = await q(env, `SELECT card_id, created_at FROM wishlist WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, me.id).all();
+// The two plain card lists. "wishlist" is just a list shown on the profile.
+// "buying" (Looking to buy) is the one that raises chat requests with owners.
+const CARD_LISTS = {
+  wishlist: { full: "Your wishlist is full." },
+  buying: { full: "Your Looking to buy list is full." },
+};
+
+async function listCards(env, me, table) {
+  const r = await q(env, `SELECT card_id, created_at FROM ${table} WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, me.id).all();
   return json({ items: r.results.map(x => ({ cardId: x.card_id, addedAt: x.created_at })) });
 }
 
-async function addWish(env, me, cardId) {
+async function addCard(env, me, table, cardId) {
   if (!(await knownCard(env, null, cardId))) throw new HttpError(404, "unknown_card", "That card is not in the ledger.");
   await limit(env, `add:${me.id}`, 3600, 600);
-  const count = await q(env, `SELECT COUNT(*) n FROM wishlist WHERE user_id = ?`, me.id).first();
-  if (count.n >= MAX_WISHLIST) throw new HttpError(400, "full", "Your wishlist is full.");
-  await q(env, `INSERT OR IGNORE INTO wishlist (user_id, card_id, created_at, position)
-     VALUES (?1, ?2, ?3, (SELECT COALESCE(MIN(position), 0) - 1 FROM wishlist WHERE user_id = ?1))`, me.id, cardId, now()).run();
+  const count = await q(env, `SELECT COUNT(*) n FROM ${table} WHERE user_id = ?`, me.id).first();
+  if (count.n >= MAX_WISHLIST) throw new HttpError(400, "full", CARD_LISTS[table].full);
+  await q(env, `INSERT OR IGNORE INTO ${table} (user_id, card_id, created_at, position)
+     VALUES (?1, ?2, ?3, (SELECT COALESCE(MIN(position), 0) - 1 FROM ${table} WHERE user_id = ?1))`, me.id, cardId, now()).run();
   // Offer a chat with the collectors who own this card and may be matched with this account.
-  await offerAsWisher(env, me.id, cardId, null, 25);
+  if (table === "buying") await offerAsWisher(env, me.id, cardId, null, 25);
   return json({ ok: true });
 }
 
-async function removeWish(env, me, cardId) {
-  await env.DB.batch([
-    q(env, `DELETE FROM wishlist WHERE user_id = ? AND card_id = ?`, me.id, cardId),
-    q(env, `DELETE FROM matches WHERE wisher_id = ? AND card_id = ? AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, cardId),
-  ]);
+async function removeCard(env, me, table, cardId) {
+  const steps = [q(env, `DELETE FROM ${table} WHERE user_id = ? AND card_id = ?`, me.id, cardId)];
+  if (table === "buying") {
+    steps.push(q(env, `DELETE FROM matches WHERE wisher_id = ? AND card_id = ? AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, cardId));
+  }
+  await env.DB.batch(steps);
   return json({ ok: true });
 }
 
-// Save the order a member arranged their wishlist or collection in. The page
+// Save the order a member arranged one of their lists in. The page
 // sends the whole list, first to last; anything it leaves out keeps its place.
 async function saveOrder(request, env, me, which) {
   const body = await readJson(request);
@@ -543,13 +556,13 @@ async function saveOrder(request, env, me, which) {
         WHERE user_id = ?2 AND id IN (SELECT value FROM json_each(?1))`, JSON.stringify(ids), me.id).run();
     return json({ ok: true });
   }
-  if (which === "wishlist") {
+  if (which === "wishlist" || which === "buying") {
     const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(String))] : null;
     if (!ids || ids.length > MAX_WISHLIST || ids.some(c => !/^[a-z0-9][a-z0-9-]{1,80}$/.test(c))) {
       throw new HttpError(400, "bad_order", "That order could not be saved.");
     }
     await q(env,
-      `UPDATE wishlist SET position = (SELECT j.key FROM json_each(?1) j WHERE j.value = wishlist.card_id)
+      `UPDATE ${which} SET position = (SELECT j.key FROM json_each(?1) j WHERE j.value = ${which}.card_id)
         WHERE user_id = ?2 AND card_id IN (SELECT value FROM json_each(?1))`, JSON.stringify(ids), me.id).run();
     return json({ ok: true });
   }
@@ -599,11 +612,12 @@ async function removeOwned(env, me, idRaw) {
 }
 
 async function cardStatus(env, me, cardId) {
-  const [w, c] = await env.DB.batch([
+  const [w, b, c] = await env.DB.batch([
     q(env, `SELECT 1 x FROM wishlist WHERE user_id = ? AND card_id = ?`, me.id, cardId),
+    q(env, `SELECT 1 x FROM buying WHERE user_id = ? AND card_id = ?`, me.id, cardId),
     q(env, `SELECT id, card_id, grader, grade, created_at FROM collection WHERE user_id = ? AND card_id = ? ORDER BY id`, me.id, cardId),
   ]);
-  return json({ wished: w.results.length > 0, owned: c.results.map(ownedOut) });
+  return json({ wished: w.results.length > 0, buying: b.results.length > 0, owned: c.results.map(ownedOut) });
 }
 
 // ---------------------------------------------------------- chat requests --
@@ -626,7 +640,7 @@ async function listRequests(env, me) {
     if (mine === "declined" || theirs === "declined") continue;   // a "no" from either side closes it quietly
     if (!connected && !m.allowed) continue;                        // one of them has since gone private
     items.push({
-      id: m.id, cardId: m.card_id, role: iAmWisher ? "wisher" : "owner",
+      id: m.id, cardId: m.card_id, role: iAmWisher ? "buyer" : "owner",
       other: iAmWisher ? m.oname : m.wname,
       mine, theirs, connected, chatId: connected ? m.chat_id : null, createdAt: m.created_at,
     });
@@ -750,13 +764,15 @@ async function getProfile(env, me, username) {
   const invitedMe = !!f && f.status === "pending" && f.requested_by === u.id;
   if (!self && !u.is_public && !friends && !invitedMe) throw hidden;
   const relation = self ? "self" : friends ? "friends" : !f ? "none" : f.requested_by === me.id ? "requested" : "invited";
-  const out = { ...publicUser(u), relation, wishlist: null, collection: null };
+  const out = { ...publicUser(u), relation, wishlist: null, buying: null, collection: null };
   if (self || u.is_public || friends) {
-    const [w, c] = await env.DB.batch([
+    const [w, b, c] = await env.DB.batch([
       q(env, `SELECT card_id FROM wishlist WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, u.id),
+      q(env, `SELECT card_id FROM buying WHERE user_id = ? ORDER BY position, created_at DESC, card_id`, u.id),
       q(env, `SELECT card_id, grader, grade FROM collection WHERE user_id = ? ORDER BY position, created_at DESC, id DESC`, u.id),
     ]);
     out.wishlist = w.results.map(x => x.card_id);
+    out.buying = b.results.map(x => x.card_id);
     out.collection = c.results.map(x => ({ cardId: x.card_id, grader: x.grader, grade: x.grade }));
   } else {
     out.instagram = ""; out.refsUrl = "";

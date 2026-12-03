@@ -149,14 +149,14 @@
     var chat = /^chat\/(\d+)$/.exec(hash);
     var frame = shell(chat ? "chats" : hash);
     if (chat) return viewChat(frame, Number(chat[1]));
-    var views = { wishlist: viewWishlist, collection: viewCollection, requests: viewRequests, chats: viewChats,
+    var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, requests: viewRequests, chats: viewChats,
       friends: viewFriends, profile: viewSettings, reports: viewReports };
     (views[hash] || viewWishlist)(frame);
     refreshCounts();   // moving between tabs does not reload the page, so re-check what is waiting
   }
 
   function shell(active) {
-    var tabs = [["wishlist", "Wishlist"], ["collection", "Collection"], ["requests", "Chat requests", S.counts.requests],
+    var tabs = [["wishlist", "Wishlist"], ["buying", "Looking to buy"], ["collection", "Collection"], ["requests", "Chat requests", S.counts.requests],
       ["chats", "Chats", S.counts.unread], ["friends", "Friends", S.counts.friendRequests], ["profile", "Profile"]];
     if (S.me.isAdmin) tabs.push(["reports", "Reports"]);
     var nav = h("nav", { class: "lpa-tabs", "aria-label": "Account sections" }, tabs.map(function (t) {
@@ -178,7 +178,7 @@
     var next = /^\/(?!\/)[A-Za-z0-9\-._~\/]*$/.test(from) && from.length < 200 ? from : "/account/" + location.hash;
     var p = S.config.providers || {};
     var box = h("div", null, h("h1", { text: "Your account" }),
-      h("p", null, "Sign in to keep a wishlist and a collection, and to be connected with collectors who own the cards you are looking for."));
+      h("p", null, "Sign in to keep a wishlist and a collection, and to be connected with collectors who own the cards you are looking to buy."));
     if (qs.get("signin") === "failed") box.appendChild(h("div", { class: "error", text: "That sign-in did not go through. Please try again." }));
     if (!p.google && !p.discord) {
       box.appendChild(h("p", { class: "note", text: "Sign-in is not switched on yet." }));
@@ -206,8 +206,8 @@
       h("label", { for: "lpa-username", text: "Choose a username" }), name,
       h("p", { class: "hint", text: "3–20 letters, numbers or underscores. This is the name other collectors see." }),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection, and you only get chat requests with friends. You cannot be found in search.")),
-      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. You get chat requests with any public collector who owns a card you want, or wants a card you own.")),
+      h("label", { class: "check", for: "lpa-vis-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search.")),
+      h("label", { class: "check", for: "lpa-vis-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own.")),
       h("label", { class: "check", for: "lpa-adult" }, adult, h("span", { text: "I am 18 or older." })),
       h("label", { class: "check", for: "lpa-terms" }, terms, h("span", null, "I agree to the ", h("a", { href: "/terms/", target: "_blank", rel: "noopener", text: "terms" }), " and have read the ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener", text: "privacy page" }), ". I understand that any trade is at my own risk and that Log Pose is not financially responsible for transactions between members.")),
       h("label", { text: "Confirm you are a real person" }), captcha,
@@ -425,38 +425,54 @@
     return { el: h("div", null, chips, bar, hint, empty, grid), load: load };
   }
 
-  // ---- wishlist ------------------------------------------------------------
-  function viewWishlist(frame) {
+  // ---- wishlist + looking to buy -------------------------------------------
+  // Two plain lists of cards. Only "Looking to buy" raises chat requests with owners.
+  function plainListView(frame, cfg) {
     var search;
     var list = cardList({
       frame: frame,
-      emptyText: "Nothing on your wishlist yet. Search above, or use the Wishlist button on any card page.",
+      emptyText: cfg.emptyText,
       keyOf: function (it) { return it.cardId; },
-      fetch: function () { return api("/api/wishlist").then(function (d) { return d.items; }); },
-      saveOrder: function (keys) { return api("/api/order/wishlist", { method: "PUT", body: { cardIds: keys } }); },
+      fetch: function () { return api("/api/" + cfg.kind).then(function (d) { return d.items; }); },
+      saveOrder: function (keys) { return api("/api/order/" + cfg.kind, { method: "PUT", body: { cardIds: keys } }); },
       onEditing: function (on) { if (search) search.hidden = on; },
       controls: function (it, reload) {
         var rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
         rm.addEventListener("click", function () {
-          busy(rm, api("/api/wishlist/" + encodeURIComponent(it.cardId), { method: "DELETE" })).then(reload).catch(function (e) { flash(frame, e.message); });
+          busy(rm, api("/api/" + cfg.kind + "/" + encodeURIComponent(it.cardId), { method: "DELETE" })).then(reload).then(refreshCounts)
+            .catch(function (e) { flash(frame, e.message); });
         });
         return rm;
       },
     });
     search = cardSearch("Add a card: search by name or number", function (cid) {
-      var b = h("button", { class: "lpa-btn small", type: "button", text: "Add to wishlist" });
+      var b = h("button", { class: "lpa-btn small", type: "button", text: cfg.addLabel });
       b.addEventListener("click", function () {
-        busy(b, api("/api/wishlist/" + encodeURIComponent(cid), { method: "PUT" })).then(function () { b.textContent = "Added"; b.disabled = true; return list.load(); })
+        busy(b, api("/api/" + cfg.kind + "/" + encodeURIComponent(cid), { method: "PUT" })).then(function () { b.textContent = "Added"; b.disabled = true; return list.load(); })
           .then(refreshCounts).catch(function (e) { flash(frame, e.message); });
       });
       return b;
     });
-    frame.appendChild(h("h2", { text: "Wishlist" }));
-    frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
-      ? "Cards you are looking for. If a public collector or one of your friends owns one, you will both get a chat request."
-      : "Cards you are looking for. Your profile is private, so you only get a chat request when one of your friends owns one." }));
+    frame.appendChild(h("h2", { text: cfg.title }));
+    frame.appendChild(h("p", { class: "muted", text: cfg.intro }));
     frame.appendChild(search); frame.appendChild(list.el);
     list.load().catch(function (e) { flash(frame, e.message); });
+  }
+  function viewWishlist(frame) {
+    plainListView(frame, {
+      kind: "wishlist", title: "Wishlist", addLabel: "Add to wishlist",
+      emptyText: "Nothing on your wishlist yet. Search above, or use the Wishlist button on any card page.",
+      intro: "Cards you would like to own. They show on your profile but do not send chat requests. To be put in touch with collectors who own a card, add it to Looking to buy.",
+    });
+  }
+  function viewBuying(frame) {
+    plainListView(frame, {
+      kind: "buying", title: "Looking to buy", addLabel: "Add to Looking to buy",
+      emptyText: "Nothing here yet. Search above, or use the Looking to buy button on any card page.",
+      intro: S.me.isPublic
+        ? "Cards you want to buy now. If a public collector or one of your friends owns one, you will both get a chat request."
+        : "Cards you want to buy now. Your profile is private, so you only get a chat request when one of your friends owns one.",
+    });
   }
 
   // ---- collection ----------------------------------------------------------
@@ -496,8 +512,8 @@
     });
     frame.appendChild(h("h2", { text: "Collection" }));
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
-      ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend wants one of these."
-      : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend wants one." }));
+      ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend is looking to buy one of these."
+      : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend is looking to buy one." }));
     frame.appendChild(search); frame.appendChild(list.el);
     list.load().catch(function (e) { flash(frame, e.message); });
   }
@@ -516,7 +532,7 @@
   // ---- chat requests -------------------------------------------------------
   function viewRequests(frame) {
     frame.appendChild(h("h2", { text: "Chat requests" }));
-    frame.appendChild(h("p", { class: "muted", text: "When a card on one person's wishlist is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. A chat opens only if both of you accept." }));
+    frame.appendChild(h("p", { class: "muted", text: "When a card one member is looking to buy is in another's collection, both get a request here. Public accounts are matched with each other; a private account is only matched with its friends. A chat opens only if both of you accept." }));
     frame.appendChild(tradeNotice());
     var body = h("div"); frame.appendChild(body);
     function load() {
@@ -547,9 +563,9 @@
       body.appendChild(h("h3", { text: title }));
       body.appendChild(h("ul", { class: "lpa-list" }, items.map(function (r) {
         var who = r.other ? h("a", { href: profileHref(r.other), text: r.other }) : "A private collector";
-        var line = r.role === "wisher"
-          ? h("span", { class: "muted" }, who, " has this card in their collection. It is on your wishlist.")
-          : h("span", { class: "muted" }, who, " has this card on their wishlist. It is in your collection.");
+        var line = r.role === "buyer"
+          ? h("span", { class: "muted" }, who, " has this card in their collection. You are looking to buy it.")
+          : h("span", { class: "muted" }, who, " is looking to buy this card. It is in your collection.");
         return h("li", { "data-request": String(r.id) }, mini(r.cardId, h("div", null, line)), action(r));
       })));
     }
@@ -651,7 +667,7 @@
   // ---- friends -------------------------------------------------------------
   function viewFriends(frame) {
     frame.appendChild(h("h2", { text: "Friends" }));
-    frame.appendChild(h("p", { class: "muted", text: "Friends can see each other's wishlist and collection, even when a profile is private." }));
+    frame.appendChild(h("p", { class: "muted", text: "Friends can see each other's lists, even when a profile is private." }));
     var input = h("input", { class: "lpa-input", type: "text", placeholder: "Find a public profile by username", "aria-label": "Find a public profile by username", autocomplete: "off" });
     var results = h("div", { class: "lpa-results", hidden: true }), t = null;
     input.addEventListener("input", function () {
@@ -736,13 +752,17 @@
         frame.appendChild(row); frame.appendChild(note);
       }
       if (p.wishlist === null) {
-        frame.appendChild(h("p", { class: "note", text: "This profile is private. Its wishlist and collection are visible to friends only." }));
+        frame.appendChild(h("p", { class: "note", text: "This profile is private. Its lists are visible to friends only." }));
         return;
       }
       frame.appendChild(h("h2", { text: "Collection (" + p.collection.length + ")" }));
       frame.appendChild(p.collection.length ? h("div", { class: "lpa-grid", id: "lpa-their-collection" }, p.collection.map(function (it) {
         return tile(it.cardId, h("div", { class: "g", text: gradeLabel(it.grader, it.grade) }));
       })) : h("p", { class: "muted", text: "Nothing listed." }));
+      var theirBuying = p.buying || [];
+      frame.appendChild(h("h2", { text: "Looking to buy (" + theirBuying.length + ")" }));
+      frame.appendChild(theirBuying.length ? h("div", { class: "lpa-grid", id: "lpa-their-buying" }, theirBuying.map(function (cid) { return tile(cid); }))
+        : h("p", { class: "muted", text: "Nothing listed." }));
       frame.appendChild(h("h2", { text: "Wishlist (" + p.wishlist.length + ")" }));
       frame.appendChild(p.wishlist.length ? h("div", { class: "lpa-grid", id: "lpa-their-wishlist" }, p.wishlist.map(function (cid) { return tile(cid); }))
         : h("p", { class: "muted", text: "Nothing listed." }));
@@ -765,8 +785,8 @@
       h("label", { text: "Username" }), h("p", { style: "margin:0" }, h("b", { text: S.me.username }), " ",
         h("a", { href: profileHref(S.me.username), text: "View your profile" })),
       h("label", { text: "Who can see your account?" }),
-      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your wishlist and collection, and you only get chat requests with friends. You cannot be found in search.")),
-      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your wishlist, collection and links. You get chat requests with any public collector who owns a card you want, or wants a card you own.")),
+      h("label", { class: "check", for: "lpa-set-private" }, priv, h("span", null, h("b", { text: "Private. " }), "Only friends you accept can see your lists, and you only get chat requests with friends. You cannot be found in search.")),
+      h("label", { class: "check", for: "lpa-set-public" }, pub, h("span", null, h("b", { text: "Public. " }), "Anyone signed in can find you and see your lists and links. You get chat requests with any public collector who owns a card you are looking to buy, or is looking to buy a card you own.")),
       h("label", { for: "lpa-ig", text: "Instagram" }), ig, h("p", { class: "hint", text: "Your username or profile link. Shown on your profile." }),
       h("label", { for: "lpa-refs", text: "Refs link" }), refs, h("p", { class: "hint", text: "A link to your references from past deals, starting with https://. Shown on your profile." }),
       h("div", { class: "lpa-row", style: "margin-top:16px" }, save, saved));
@@ -800,7 +820,7 @@
     });
     frame.appendChild(h("h2", { text: "Sign out" })); frame.appendChild(out);
     frame.appendChild(h("h2", { text: "Delete account" }));
-    frame.appendChild(h("p", { class: "muted", text: "This permanently deletes your profile, wishlist, collection, friends and chats. It cannot be undone." }));
+    frame.appendChild(h("p", { class: "muted", text: "This permanently deletes your profile, lists, friends and chats. It cannot be undone." }));
     frame.appendChild(h("div", { class: "lpa-row" }, confirmBox, del));
   }
 
