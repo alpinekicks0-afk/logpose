@@ -19,6 +19,10 @@
       ".lpl-n{display:inline-block;min-width:22px;margin-left:8px;padding:2px 7px;border-radius:999px;background:var(--sea);color:#efe3c6;font:700 12px/1.4 system-ui,sans-serif;text-align:center;vertical-align:2px}" +
       ".lpl a{color:#7a5d2a}" +
       ".lpl-muted{color:var(--muted);font-size:14px;margin:6px 0}" +
+      ".lpl-none{font:700 16px/1.3 Georgia,serif;color:var(--ink);margin:8px 0 4px}" +
+      "details.lp-listings>.body.lpl{display:block}" +
+      "details.lp-listings .lpl-rows{margin-top:0}" +
+      "details.lp-listings .lpl-row:first-child{border-top:0;padding-top:4px}" +
       ".lpl-rows{list-style:none;margin:8px 0 0;padding:0}" +
       ".lpl-row{display:grid;grid-template-columns:64px 1fr auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--rule);margin:0}" +
       ".lpl-ph{display:block;padding:0;border:0;background:#e4d4ad;border-radius:6px;overflow:hidden;cursor:zoom-in;width:64px;aspect-ratio:3/4}" +
@@ -237,26 +241,45 @@
       return d;
     }
 
-    // ---- the Listings box on a card -------------------------------------------
-    function cardBox(slot, cardId) {
+    // ---- the Listings section on a card ---------------------------------------
+    // Every card has one. On the card pages it is a box; in the app it is one of
+    // the card's fold-out sections (`fold` is that <details> element). With
+    // nothing for sale it says "No listings".
+    function countLabel(n) { return !n ? "No listings" : n + (n === 1 ? " listing" : " listings"); }
+    function cardBox(slot, cardId, fold) {
       if (!cardId || slot.getAttribute("data-done") === cardId) return;
       slot.setAttribute("data-done", cardId);
-      slot.classList.add("lpl");
+      var hint = null, body = slot, first = true;
+      if (fold) {
+        hint = el("span", "hint", "");
+        body = el("div", "body lpl");
+        add(slot, add(el("summary"), "Listings ", hint), body);
+        body.appendChild(el("p", "lpl-muted", "Loading listings…"));
+      } else {
+        slot.classList.add("lpl");
+      }
       function load() {
         return api("/api/listings?card=" + encodeURIComponent(cardId)).then(draw);
       }
       function draw(d) {
-        slot.textContent = "";
-        var box = el("section", "lpl-box");
-        box.setAttribute("aria-label", "Listings for this card");
-        var head = el("div", "lpl-head"), title = el("b", null, "Listings");
-        if (d.items.length) title.appendChild(el("span", "lpl-n", String(d.items.length)));
-        add(head, title, link(null, "Marketplace →", "/marketplace/"));
-        box.appendChild(head);
+        body.textContent = "";
+        var box = body;
+        if (fold) {
+          hint.textContent = countLabel(d.items.length);
+          if (first && d.items.length) slot.open = true;   // open by itself when there is something to see
+          first = false;
+        } else {
+          box = el("section", "lpl-box");
+          box.setAttribute("aria-label", "Listings for this card");
+          var head = el("div", "lpl-head"), title = el("b", null, "Listings");
+          if (d.items.length) title.appendChild(el("span", "lpl-n", String(d.items.length)));
+          add(head, title, link(null, "Marketplace →", "/marketplace/"));
+          box.appendChild(head);
+        }
 
         var rows = {};
         if (!d.items.length) {
-          box.appendChild(el("p", "lpl-muted", "No one has listed this card for sale yet."));
+          box.appendChild(el("p", "lpl-none", "No listings"));
         } else {
           var ul = el("ul", "lpl-rows");
           d.items.forEach(function (it) {
@@ -283,21 +306,28 @@
         } else if (!d.viewer.owned || !d.viewer.owned.length) {
           add(foot, "Own this card? Add it to your collection, then list it for sale from there.");
         }
+        if (fold) add(foot, foot.firstChild ? " " : "", link(null, "See every listing in the Marketplace", "/marketplace/"), ".");
         if (foot.firstChild) box.appendChild(foot);
         if (d.items.length) box.appendChild(risk());
-        slot.appendChild(box);
+        if (!fold) slot.appendChild(box);
       }
-      load().catch(function () { /* leave whatever the page already shows */ });
+      load().catch(function () {
+        // On a card page, leave what the page already shows. In the app, say so in the section.
+        if (fold) { body.textContent = ""; body.appendChild(el("p", "lpl-muted", "Listings could not be loaded just now. Please try again in a moment.")); }
+      });
     }
 
     Array.prototype.forEach.call(document.querySelectorAll(".lp-listings[data-card]"), function (slot) {
       cardBox(slot, slot.getAttribute("data-card"));
     });
 
-    // The app draws a card into #ledger; add the box each time it does.
+    // The app draws a card into #ledger; add the Listings section each time it does.
     var ledger = document.getElementById("ledger");
     if (ledger && window.MutationObserver) {
-      var currentCard = function () {
+      var currentCard = function (detail) {
+        // The app marks the card it has drawn. The other two are fallbacks for older copies of the page.
+        var marked = detail.getAttribute("data-lp-card");
+        if (marked) return marked;
         try { if (typeof onCard !== "undefined" && onCard) return String(onCard); } catch (e) {}
         var h = history.state;
         return h && h.kind === "card" && h.id ? String(h.id) : "";
@@ -306,12 +336,14 @@
         try {
           var detail = ledger.querySelector(".detail");
           if (!detail || detail.querySelector(".lp-listings")) return;
-          var id = currentCard();
+          var id = currentCard(detail);
           if (!id) return;
-          var slot = el("div", "lp-listings");
-          var hero = detail.querySelector(".hero");
-          if (hero && hero.parentNode === detail) detail.insertBefore(slot, hero.nextSibling); else detail.appendChild(slot);
-          cardBox(slot, id);
+          var slot = el("details", "fold lp-listings");
+          // First of the card's fold-out sections, right under the card's facts.
+          var before = null, kids = detail.children;
+          for (var i = 0; i < kids.length; i++) { if (kids[i].tagName === "DETAILS") { before = kids[i]; break; } }
+          detail.insertBefore(slot, before);
+          cardBox(slot, id, true);
         } catch (e) {}
       };
       new MutationObserver(check).observe(ledger, { childList: true });

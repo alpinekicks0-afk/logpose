@@ -134,7 +134,10 @@
     // The app draws a card into #ledger; add the slot each time it does.
     var ledger = document.getElementById("ledger");
     if (ledger && window.MutationObserver) {
-      var currentCard = function () {
+      var currentCard = function (detail) {
+        // The app marks the card it has drawn. The other two are fallbacks for older copies of the page.
+        var marked = detail.getAttribute("data-lp-card");
+        if (marked) return marked;
         try { if (typeof onCard !== "undefined" && onCard) return String(onCard); } catch (e) {}
         var h = history.state;
         return h && h.kind === "card" && h.id ? String(h.id) : "";
@@ -143,7 +146,7 @@
         try {
           var detail = ledger.querySelector(".detail");
           if (!detail || detail.querySelector(".lp-actions")) return;
-          var id = currentCard();
+          var id = currentCard(detail);
           if (!id) return;
           var slot = el("div", "lp-actions");
           var hero = detail.querySelector(".hero");

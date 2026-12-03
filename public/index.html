@@ -1259,7 +1259,7 @@ function renderCard(id){
   const popLabel = c.popOverride ? "Documented population" : unpub ? "Population unpublished" : c.packs ? (t.ongoing ? "Expected copies so far" : "Expected copies") : t.ongoing ? "Documented so far" : "Documented population";
 
   ledger.innerHTML = `
-  <div class="detail">
+  <div class="detail" data-lp-card="${esc(id)}">
     <button class="back" id="back">← Back to ${esc(cardOrigin && cardOrigin.folder ? cardOrigin.folder : (TAB_NAMES[Object.keys(SECTIONS).find(k => !SECTIONS[k].dynamic && SECTIONS[k].categories.some(x => (x.cards||[]).includes(id))) || current] || "the log"))}</button>${cardPermalink(id) ? ` <a class="permalink" href="${esc(cardPermalink(id))}">Share this card</a>` : ``}
     <div class="hero">
       ${frame(c)}
