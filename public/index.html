@@ -163,6 +163,16 @@ details.cat.flash>summary{box-shadow:0 0 0 3px var(--gold);transition:box-shadow
 .feat .fcard .vr{font-size:13px;color:var(--parchment-2);margin-top:3px;min-height:2.6em}
 .feat .fcard .pp{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--parchment-2)}
 .feat .fcard .pp b{font-size:20px;color:var(--gold);letter-spacing:0}
+/* Every Featured tile is laid out the same way: picture centred at the top, name on one line,
+   description held to three lines, and the number and POP pinned to the bottom edge. */
+.feat .fcard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.feat .fcard .art{flex:none;align-self:center;object-fit:contain}
+.feat .fcard .cap{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+.feat .fcard .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feat .fcard .vr{line-height:1.35;height:4.05em;min-height:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3}
+.feat .fcard .pp{margin-top:auto;padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.feat .fcard .pp span{line-height:1.4;height:2.8em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.feat .fcard .pp b{white-space:nowrap;line-height:1}
 @media (max-width:760px){.feat .hero-f{grid-template-columns:1fr;padding:22px;min-height:0}.feat .hero-f .frame{max-width:260px;margin:0 auto}.featured-tab{flex-direction:column;gap:4px}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding-block:16px 0}
 .tab{font-family:var(--display);font-weight:600;font-size:clamp(14px,1.8vw,17px);letter-spacing:.4px;background:var(--sea-2);color:var(--parchment-2);
@@ -450,6 +460,8 @@ a.gl-nav{text-decoration:none;line-height:normal}
   .feat .fcard .nm{font-size:15px}
   .feat .fcard .vr{font-size:12px;min-height:0}
   .feat .fcard .pp b{font-size:16px}
+  .feat .fcard .pp{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:8px}
+  .feat .fcard .pp span{height:1.4em;-webkit-line-clamp:1;line-clamp:1;white-space:nowrap;display:block;text-overflow:ellipsis;letter-spacing:.04em}
   .screen{padding:18px 14px 30px}
   .home-title{font-size:28px}
   .home-desc{font-size:14.5px}
