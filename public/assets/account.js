@@ -170,7 +170,7 @@
         try { cached = JSON.parse(sessionStorage.getItem("lp-count") || "null"); } catch (e) {}
         if (cached && Date.now() - cached.t < 60000) show(cached.n);
         else api("/api/me").then(function (d) {
-          var c = d.counts || {}, n = (c.requests || 0) + (c.unread || 0) + (c.friendRequests || 0);
+          var c = d.counts || {}, n = (c.requests || 0) + (c.unread || 0) + (c.friendRequests || 0) + (c.alerts || 0);
           try { sessionStorage.setItem("lp-count", JSON.stringify({ t: Date.now(), n: n })); } catch (e) {}
           show(n);
         }).catch(function () {});

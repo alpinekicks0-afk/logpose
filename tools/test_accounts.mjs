@@ -463,7 +463,7 @@ try {
   eq(made.ok, true, "a card in your collection can be listed with a photo, a price and the trades choice");
   eq((await seller.call("/api/listings", "POST", good)).status, 409, "one listing per card in the collection");
   const mineNow = (await seller.call("/api/collection")).items.find(x => x.id === sOwned);
-  eq(mineNow.listing, { id: made.id, price: 125050, trades: true, v: 1 }, "the collection shows which cards are listed");
+  eq([mineNow.listing.id, mineNow.listing.price, mineNow.listing.trades, mineNow.listing.v, mineNow.listing.at > 0], [made.id, 125050, true, 1, true], "the collection shows which cards are listed");
 
   // Anyone can see listings, signed in or not.
   const pub = await anon.call("/api/listings?card=" + CARD_A);
@@ -553,6 +553,49 @@ try {
   eq((await seller.call("/api/me", "PATCH", { instagram: "" })).user.stacking, true, "other profile changes leave it alone");
   eq([(await seller.call("/api/me")).user.stacking, (await shopper.call("/api/users/seller")).stacking], [true, true], "it is remembered and shown with the profile");
   eq((await seller.call("/api/me", "PATCH", { stacking: false })).user.stacking, false, "and can be switched off again");
+
+  // Alerts: a member is told when a card on their Looking to buy list is added to a collection or listed.
+  const fan = new Client("fan"), holder = new Client("holder"), recluse = new Client("recluse");
+  await fan.signUp(); await holder.signUp(); await recluse.signUp({ isPublic: false });
+  await fan.call("/api/buying/" + CARD_D, "PUT");
+  eq([(await fan.call("/api/alerts")).items.length, (await fan.call("/api/me")).counts.alerts], [0, 0], "no alerts to start with");
+  const hCopy = (await holder.call("/api/collection", "POST", { cardId: CARD_D, grader: "raw" })).item.id;
+  let al = (await fan.call("/api/alerts")).items;
+  eq([al.length, al[0].kind, al[0].who, al[0].whoVisible, al[0].cardId, al[0].unseen], [1, "owned", "holder", true, CARD_D, true],
+    "when a collector adds a card you are looking to buy, you are alerted");
+  eq((await fan.call("/api/requests")).items.filter(r => r.other === "holder" && r.cardId === CARD_D).length, 1, "and the chat request is there for you both");
+  eq((await fan.call("/api/me")).counts.alerts, 1, "the alert is counted as new");
+  eq((await holder.call("/api/alerts")).items.length, 0, "the collector who added the card is not alerted");
+  await holder.call("/api/collection", "POST", { cardId: CARD_D, grader: "psa", grade: "9" });
+  eq((await fan.call("/api/alerts")).items.length, 1, "a second copy does not alert again");
+  const rCopy = (await recluse.call("/api/collection", "POST", { cardId: CARD_D, grader: "raw" })).item.id;
+  eq((await fan.call("/api/alerts")).items.length, 1, "a private collector adding the card alerts no one but their friends");
+  eq((await fan.call("/api/alerts/seen", "POST", {})).ok, true, "opening the alerts marks them seen");
+  eq([(await fan.call("/api/me")).counts.alerts, (await fan.call("/api/alerts")).items[0].unseen], [0, false], "so they stop counting as new");
+  const hList = await holder.call("/api/listings", "POST", { collectionId: hCopy, price: 300, trades: false, photo: PHOTO, thumb: THUMB });
+  al = (await fan.call("/api/alerts")).items;
+  eq([al.length, al[0].kind, al[0].who, al[0].listing.price, al[0].listing.trades, al[0].listing.grader, al[0].unseen], [2, "listed", "holder", 30000, false, "raw", true],
+    "when a card you are looking to buy is listed for sale, you are alerted with the price");
+  eq((await fan.call("/api/me")).counts.alerts, 1, "and it counts as new");
+  await recluse.call("/api/listings", "POST", { collectionId: rCopy, price: 250, trades: true, photo: PHOTO, thumb: THUMB });
+  al = (await fan.call("/api/alerts")).items;
+  eq([al.length, al[0].who, al[0].whoVisible], [3, "recluse", false], "a private seller's listing alerts too, by username only");
+  await holder.call("/api/buying/" + CARD_D, "PUT");
+  await holder.call("/api/listings/" + hList.id, "PATCH", { price: 280 });
+  eq((await fan.call("/api/alerts")).items.length, 3, "editing a listing does not alert again");
+  eq((await holder.call("/api/alerts")).items.map(a => a.who), [], "a listing made before you wanted the card does not alert you later");
+  await holder.call("/api/listings/" + hList.id, "DELETE");
+  eq((await fan.call("/api/alerts")).items.map(a => a.kind + ":" + a.who), ["listed:recluse", "owned:holder"], "an alert goes when its listing is taken down");
+  await fan.call("/api/blocks", "POST", { username: "recluse" });
+  eq((await fan.call("/api/alerts")).items.map(a => a.who), ["holder"], "and when you block that member");
+  await holder.call("/api/me", "PATCH", { isPublic: false });
+  eq((await fan.call("/api/alerts")).items.length, 0, "an alert about a collection goes when that collector turns private");
+  await holder.call("/api/me", "PATCH", { isPublic: true });
+  eq((await fan.call("/api/alerts")).items.length, 1, "and is back if they turn public again");
+  await fan.call("/api/buying/" + CARD_D, "DELETE");
+  eq([(await fan.call("/api/alerts")).items.length, (await fan.call("/api/me")).counts.alerts], [0, 0], "taking the card off Looking to buy clears its alerts");
+  eq((await anon.call("/api/alerts")).status, 401, "alerts need sign-in");
+  await recluse.call("/api/collection/" + rCopy, "DELETE");
 
   // The site's keepers can take down any listing; deleting an account removes its listings.
   const keeper = new Client("alpine"); await keeper.signIn();

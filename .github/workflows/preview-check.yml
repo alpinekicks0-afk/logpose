@@ -68,6 +68,8 @@ jobs:
           expect "listings script"      200 /assets/listings.js       'lp-listings'
           expect "listings API answers" 200 /api/listings             '"items"'
           expect "listings for a card"  200 '/api/listings?card=nami-op15-108-regional-2627s2' '"items"'
+          expect "app marks the open card" 200 /                     'data-lp-card'
+          expect "listings in the app"  200 /assets/listings.js       'fold lp-listings'
           expect "missing photo"        404 /api/listings/999999999/photo ''
           echo "--- /api/config"; curl -sS --max-time 30 "$base/api/config"; echo
           echo "--- /api/me (status)"; curl -sS -o /dev/null -w '%{http_code}\n' --max-time 30 "$base/api/me"

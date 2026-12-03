@@ -88,6 +88,14 @@ export const SCHEMA = [
      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS listings_card ON listings(card_id)`,
   `CREATE INDEX IF NOT EXISTS listings_user ON listings(user_id)`,
+  // Something a member is told about a card on their Looking to buy list:
+  // 'owned' = a collector they can be matched with added it to their collection,
+  // 'listed' = someone listed it for sale. actor_id is that other member.
+  `CREATE TABLE IF NOT EXISTS alerts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL,
+     card_id TEXT NOT NULL, actor_id INTEGER NOT NULL, listing_id INTEGER,
+     created_at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS alerts_user ON alerts(user_id, id)`,
   // The seller's photo, kept apart from the listing so that reading listings
   // never loads it. Both sizes are JPEG, stored as base64 text.
   `CREATE TABLE IF NOT EXISTS listing_photos (

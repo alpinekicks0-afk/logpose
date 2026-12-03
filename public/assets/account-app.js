@@ -198,17 +198,18 @@
     var hash = (location.hash || "#wishlist").slice(1);
     var chat = /^chat\/(\d+)$/.exec(hash);
     var listing = /^list\/(\d+)$/.exec(hash);
-    var frame = shell(chat ? "chats" : listing ? "collection" : hash);
+    var frame = shell(chat ? "chats" : listing || hash === "listings" ? "collection" : hash);
     if (chat) return viewChat(frame, Number(chat[1]));
     if (listing) return viewListing(frame, Number(listing[1]));
-    var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, requests: viewRequests, chats: viewChats,
-      friends: viewFriends, profile: viewSettings, reports: viewReports };
+    var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, listings: viewMyListings, alerts: viewAlerts,
+      requests: viewRequests, chats: viewChats, friends: viewFriends, profile: viewSettings, reports: viewReports };
     (views[hash] || viewWishlist)(frame);
     refreshCounts();   // moving between tabs does not reload the page, so re-check what is waiting
   }
 
   function shell(active) {
-    var tabs = [["wishlist", "Wishlist"], ["buying", "Looking to buy"], ["collection", "Collection"], ["requests", "Chat requests", S.counts.requests],
+    var tabs = [["wishlist", "Wishlist"], ["buying", "Looking to buy"], ["collection", "Collection"], ["alerts", "Alerts", S.counts.alerts],
+      ["requests", "Chat requests", S.counts.requests],
       ["chats", "Chats", S.counts.unread], ["friends", "Friends", S.counts.friendRequests], ["profile", "Profile"]];
     if (S.me.isAdmin) tabs.push(["reports", "Reports"]);
     var nav = h("nav", { class: "lpa-tabs", "aria-label": "Account sections" }, tabs.map(function (t) {
@@ -571,13 +572,107 @@
   }
 
   // ---- collection ----------------------------------------------------------
+  // The two views inside Collection: every card you own, and the ones you have for sale.
+  function collectionSegs(active) {
+    var nAll = h("span", { class: "n" }), nSale = h("span", { class: "n" });
+    var el = h("div", { class: "lpa-segs", role: "group", "aria-label": "Collection views" },
+      h("a", { href: "/account/#collection", class: "lpa-seg" + (active === "cards" ? " on" : ""), "data-seg": "cards" }, "All my cards", nAll),
+      h("a", { href: "/account/#listings", class: "lpa-seg" + (active === "listings" ? " on" : ""), "data-seg": "listings" }, "Active listings", nSale));
+    return { el: el, set: function (items) {
+      nAll.textContent = String(items.length);
+      nSale.textContent = String(items.filter(function (it) { return it.listing; }).length);
+    } };
+  }
+
+  // Everything this member has on the Marketplace right now.
+  function viewMyListings(frame) {
+    var segs = collectionSegs("listings");
+    var list = h("ul", { class: "lpa-list lpa-sales" });
+    var note = h("p", { class: "muted" });
+    function load() {
+      return api("/api/collection").then(function (d) {
+        segs.set(d.items);
+        var mine = d.items.filter(function (it) { return it.listing; });
+        mine.sort(function (a, b) { return b.listing.at - a.listing.at; });
+        clear(list); clear(note);
+        if (!mine.length) {
+          note.appendChild(document.createTextNode("You have nothing listed for sale. Open "));
+          note.appendChild(h("a", { href: "/account/#collection", text: "All my cards" }));
+          note.appendChild(document.createTextNode(" and press List for sale on a card."));
+          return;
+        }
+        note.textContent = mine.length + (mine.length === 1 ? " card" : " cards") + " on the Marketplace right now. Anyone interested sends you a chat request.";
+        mine.forEach(function (it) {
+          var c = card(it.cardId), l = it.listing;
+          var down = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove listing" });
+          down.addEventListener("click", function () {
+            busy(down, api("/api/listings/" + l.id, { method: "DELETE" })).then(load).catch(function (e) { flash(frame, e.message); });
+          });
+          list.appendChild(h("li", { "data-listing": String(l.id) },
+            h("div", { class: "lpa-mini" },
+              h("a", { href: "/api/listings/" + l.id + "/photo?v=" + l.v, target: "_blank", rel: "noopener", title: "See your photo full size" },
+                h("img", { src: "/api/listings/" + l.id + "/photo?s=t&v=" + l.v, alt: "Your photo of " + c.n + " " + c.no, loading: "lazy" })),
+              h("div", { class: "tx" }, h("b", null, cardLink(c, "t")),
+                h("span", { class: "muted", text: c.no + (c.p ? " · " + c.p : "") }),
+                h("div", { class: "g", text: gradeLabel(it.grader, it.grade) + " · " + (l.trades ? "Open to trades" : "Cash only") }),
+                h("div", { class: "muted", text: "Listed " + when(l.at) }))),
+            h("div", { class: "lpa-price", text: money(l.price) }),
+            h("div", { class: "lpa-row" },
+              h("a", { class: "lpa-btn small", href: "/account/#list/" + it.id, text: "Edit listing" }), down,
+              c.s ? h("a", { class: "lpa-btn ghost small", href: "/card/" + c.s + "/", text: "View on card page" }) : null)));
+        });
+      });
+    }
+    frame.appendChild(h("h2", { text: "Collection" }));
+    frame.appendChild(segs.el);
+    frame.appendChild(note); frame.appendChild(list);
+    frame.appendChild(h("p", null, h("a", { href: "/marketplace/", text: "Open the Marketplace →" })));
+    load().catch(function (e) { flash(frame, e.message); });
+  }
+
+  // ---- alerts ----------------------------------------------------------------
+  // News about cards on your Looking to buy list: someone you can be matched with
+  // added one to their collection, or someone listed one for sale.
+  function viewAlerts(frame) {
+    frame.appendChild(h("h2", { text: "Alerts" }));
+    frame.appendChild(h("p", { class: "muted" }, "You are alerted here when a card on your ",
+      h("a", { href: "/account/#buying", text: "Looking to buy" }),
+      " list is added to a collector's collection (they are sent a chat request with you at the same time), and when someone lists one for sale."));
+    var list = h("ul", { class: "lpa-list" });
+    frame.appendChild(list);
+    api("/api/alerts").then(function (d) {
+      if (!d.items.length) { frame.appendChild(h("p", { class: "muted", text: "No alerts yet. Add the cards you are after to Looking to buy and they will show up here." })); return; }
+      d.items.forEach(function (a) {
+        var c = card(a.cardId);
+        var who = a.whoVisible ? h("a", { href: profileHref(a.who), text: a.who }) : h("span", { class: "who", text: a.who });
+        var line, go;
+        if (a.kind === "listed") {
+          var l = a.listing || {};
+          line = h("div", { class: "muted" }, who, " listed this card for sale" + (l.price ? " for " + money(l.price) : "") +
+            (l.grader ? " · " + (l.grader === "raw" ? "Raw" : gradeLabel(l.grader, l.grade)) : "") + " · " + (l.trades ? "open to trades" : "cash only") + ".");
+          go = h("a", { class: "lpa-btn small", href: c.s ? "/card/" + c.s + "/" : "/marketplace/", text: "See listing" });
+        } else {
+          line = h("div", { class: "muted" }, who, " added this card to their collection. A chat request was sent to you both.");
+          go = h("a", { class: "lpa-btn small", href: "/account/#requests", text: "Chat requests" });
+        }
+        list.appendChild(h("li", { "data-alert": a.kind, class: a.unseen ? "new" : "" },
+          mini(a.cardId, [line, h("div", { class: "muted", text: when(a.at) })]),
+          h("div", { class: "lpa-row" }, a.unseen ? h("span", { class: "lpa-new", text: "New" }) : null, go)));
+      });
+      // Seeing the list is what marks them as seen.
+      if (d.items.some(function (a) { return a.unseen; })) {
+        api("/api/alerts/seen", { method: "POST", body: {} }).then(refreshCounts).catch(function () {});
+      }
+    }).catch(function (e) { flash(frame, e.message); });
+  }
+
   function viewCollection(frame) {
-    var search;
+    var search, segs = collectionSegs("cards");
     var list = cardList({
       frame: frame,
       emptyText: "Nothing in your collection yet. Search above, or use the Collection button on any card page.",
       keyOf: function (it) { return it.id; },
-      fetch: function () { return api("/api/collection").then(function (d) { return d.items; }); },
+      fetch: function () { return api("/api/collection").then(function (d) { segs.set(d.items); return d.items; }); },
       saveOrder: function (keys) { return api("/api/order/collection", { method: "PUT", body: { ids: keys } }); },
       onEditing: function (on) { if (search) search.hidden = on; },
       stack: {
@@ -613,6 +708,7 @@
       return h("div", { class: "lpa-row" }, sel, b);
     });
     frame.appendChild(h("h2", { text: "Collection" }));
+    frame.appendChild(segs.el);
     frame.appendChild(h("p", { class: "muted", text: S.me.isPublic
       ? "Cards you own, with their grade. Your profile is public, so you get a chat request when a public collector or a friend is looking to buy one of these. Press List for sale on a card to put it on the Marketplace."
       : "Cards you own, with their grade. Your profile is private, so only your friends can see this, and you only get a chat request when a friend is looking to buy one. Press List for sale on a card to put it on the Marketplace: a listing is public and shows your username." }));
@@ -728,7 +824,7 @@
         var down = h("button", { class: "lpa-btn danger", type: "button", text: "Remove listing" });
         down.addEventListener("click", function () {
           busy(down, api("/api/listings/" + existing.id, { method: "DELETE" }))
-            .then(function () { location.hash = "#collection"; }).catch(function (e) { flash(form, e.message); });
+            .then(function () { location.hash = "#listings"; }).catch(function (e) { flash(form, e.message); });
         });
         buttons.appendChild(down);
       }
@@ -744,7 +840,7 @@
 
   function refreshCounts() {
     return refreshMe().then(function () {
-      var map = { requests: S.counts.requests, chats: S.counts.unread, friends: S.counts.friendRequests };
+      var map = { requests: S.counts.requests, chats: S.counts.unread, friends: S.counts.friendRequests, alerts: S.counts.alerts };
       Array.prototype.forEach.call(root.querySelectorAll(".lpa-tabs a"), function (a) {
         var n = map[a.getAttribute("data-tab")], badge = a.querySelector(".lpa-badge");
         if (badge) a.removeChild(badge);
@@ -789,7 +885,7 @@
       body.appendChild(h("h3", { text: title }));
       body.appendChild(h("ul", { class: "lpa-list" }, items.map(function (r) {
         // A private account's profile is for its friends only, so its name is shown without a link.
-        var who = !r.other ? "A private collector" : r.otherVisible ? h("a", { href: profileHref(r.other), text: r.other }) : h("b", { text: r.other });
+        var who = !r.other ? "A private collector" : r.otherVisible ? h("a", { href: profileHref(r.other), text: r.other }) : h("span", { class: "who", text: r.other });
         var price = r.listing && r.listing.price ? " for " + money(r.listing.price) : "";
         var line = r.listing
           ? (r.role === "buyer"

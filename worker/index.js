@@ -116,6 +116,8 @@ async function api(request, env, url) {
     if (seg.length === 2 && method === "DELETE") return removeOwned(env, me, seg[1]);
   }
   if (path === "/api/card-status" && method === "GET") return cardStatus(env, me, url.searchParams.get("card") || "");
+  if (path === "/api/alerts" && method === "GET") return listAlerts(env, me);
+  if (path === "/api/alerts/seen" && method === "POST") return seenAlerts(env, me);
   if (seg[0] === "listings") {
     if (seg.length === 1 && method === "POST") return addListing(request, env, me);
     if (seg.length === 2 && method === "PATCH") return editListing(request, env, me, seg[1]);
@@ -237,6 +239,19 @@ const MAY_MATCH = (wisher, owner) =>
 // chose to put the card up for sale, whoever they are. Every other request
 // follows the rule above. `m` is the alias of the matches table.
 const ALLOWED = m => `(${m}.listing_id IS NOT NULL OR ${MAY_MATCH(`${m}.wisher_id`, `${m}.owner_id`)})`;
+
+// An alert is only shown while it is still true: the member still wants the card,
+// neither has blocked the other, and the listing is still up ('listed') or the
+// collector still owns the card and may still be matched with them ('owned').
+// Written for "alerts a LEFT JOIN listings l ON l.id = a.listing_id".
+const ALERT_LIVE = `(EXISTS (SELECT 1 FROM buying bw WHERE bw.user_id = a.user_id AND bw.card_id = a.card_id)
+  AND ${NO_BLOCK("a.user_id", "a.actor_id")}
+  AND ((a.kind = 'listed' AND l.id IS NOT NULL)
+    OR (a.kind = 'owned' AND ${MAY_MATCH("a.user_id", "a.actor_id")}
+        AND EXISTS (SELECT 1 FROM collection oc WHERE oc.user_id = a.actor_id AND oc.card_id = a.card_id))))`;
+// The same member is not told twice in a day about the same card and the same person.
+const ALERT_NEW = (kind) => `NOT EXISTS (SELECT 1 FROM alerts a WHERE a.user_id = w.user_id AND a.kind = '${kind}'
+  AND a.card_id = w.card_id AND a.actor_id = ?1 AND a.created_at > ?3 - 86400)`;
 
 // Chat requests come from the "Looking to buy" list (table: buying), never from
 // the wishlist. In the matches table the buyer is stored in wisher_id, a name
@@ -493,7 +508,7 @@ async function getMe(request, env, me) {
       ? { "set-cookie": [cookie(MARKER_COOKIE, "", { maxAge: 0, httpOnly: false })] } : {};
     return json({ user: null, signupPending: !!pending }, 200, headers);
   }
-  const [reqs, unread, friends] = await env.DB.batch([
+  const [reqs, unread, friends, alerts] = await env.DB.batch([
     q(env, `SELECT COUNT(*) n FROM matches m
              WHERE ((m.wisher_id = ?1 AND m.wisher_status = 'pending' AND m.owner_status <> 'declined')
                  OR (m.owner_id = ?1 AND m.owner_status = 'pending' AND m.wisher_status <> 'declined'))
@@ -502,10 +517,11 @@ async function getMe(request, env, me) {
              WHERE (c.user_lo = ?1 OR c.user_hi = ?1) AND (mm.sender_id IS NULL OR mm.sender_id <> ?1)
                AND mm.id > COALESCE((SELECT last_read_id FROM chat_reads r WHERE r.chat_id = c.id AND r.user_id = ?1), 0)`, me.id),
     q(env, `SELECT COUNT(*) n FROM friendships WHERE (user_lo = ?1 OR user_hi = ?1) AND status = 'pending' AND requested_by <> ?1`, me.id),
+    q(env, `SELECT COUNT(*) n FROM alerts a LEFT JOIN listings l ON l.id = a.listing_id WHERE a.user_id = ? AND a.seen = 0 AND ${ALERT_LIVE}`, me.id),
   ]);
   return json({
     user: { ...publicUser(me), isAdmin: isAdmin(env, me.username) },
-    counts: { requests: reqs.results[0].n, unread: unread.results[0].n, friendRequests: friends.results[0].n },
+    counts: { requests: reqs.results[0].n, unread: unread.results[0].n, friendRequests: friends.results[0].n, alerts: alerts.results[0].n },
   });
 }
 
@@ -542,6 +558,7 @@ async function deleteMe(request, env, me) {
     q(env, `DELETE FROM matches WHERE wisher_id = ?1 OR owner_id = ?1`, id),
     q(env, `DELETE FROM listing_photos WHERE listing_id IN (SELECT id FROM listings WHERE user_id = ?)`, id),
     q(env, `DELETE FROM listings WHERE user_id = ?`, id),
+    q(env, `DELETE FROM alerts WHERE user_id = ?1 OR actor_id = ?1`, id),
     q(env, `DELETE FROM friendships WHERE user_lo = ?1 OR user_hi = ?1`, id),
     q(env, `DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1`, id),
     q(env, `DELETE FROM wishlist WHERE user_id = ?`, id),
@@ -624,8 +641,8 @@ async function saveOrder(request, env, me, which) {
 }
 
 const ownedOut = x => ({ id: x.id, cardId: x.card_id, grader: x.grader, grade: x.grade, addedAt: x.created_at,
-  listing: x.listing_id ? { id: x.listing_id, price: x.price_cents, trades: !!x.trades, v: x.photo_v } : null });
-const OWNED = `SELECT c.id, c.card_id, c.grader, c.grade, c.created_at, l.id listing_id, l.price_cents, l.trades, l.photo_v
+  listing: x.listing_id ? { id: x.listing_id, price: x.price_cents, trades: !!x.trades, v: x.photo_v, at: x.listed_at } : null });
+const OWNED = `SELECT c.id, c.card_id, c.grader, c.grade, c.created_at, l.id listing_id, l.price_cents, l.trades, l.photo_v, l.created_at listed_at
                  FROM collection c LEFT JOIN listings l ON l.collection_id = c.id`;
 
 async function listCollection(env, me) {
@@ -646,6 +663,17 @@ async function addOwned(request, env, me) {
      VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MIN(position), 0) - 1 FROM collection WHERE user_id = ?1))`,
     me.id, cardId, g.grader, g.grade, now()).run();
   await offerAsOwner(env, me.id, cardId, null, 25);
+  // Tell the members who were just sent a chat request about this card that someone
+  // now owns it. Only for the first copy, and only where a request is open between them.
+  await q(env,
+    `INSERT INTO alerts (user_id, kind, card_id, actor_id, created_at)
+     SELECT w.user_id, 'owned', w.card_id, ?1, ?3 FROM buying w
+      WHERE w.card_id = ?2 AND w.user_id <> ?1
+        AND (SELECT COUNT(*) FROM collection c WHERE c.user_id = ?1 AND c.card_id = ?2) = 1
+        AND EXISTS (SELECT 1 FROM matches m WHERE m.wisher_id = w.user_id AND m.owner_id = ?1 AND m.card_id = ?2
+                      AND m.wisher_status <> 'declined' AND m.owner_status <> 'declined')
+        AND ${NO_BLOCK("?1", "w.user_id")} AND ${ALERT_NEW("owned")}
+      LIMIT 200`, me.id, cardId, now()).run();
   return json({ ok: true, item: { id: r.meta.last_row_id, cardId, grader: g.grader, grade: g.grade } });
 }
 
@@ -735,6 +763,33 @@ async function answerRequest(request, env, me, idRaw) {
   return json({ ok: true, connected: true, chatId: await openChat(env, me.id, otherId, m.card_id) });
 }
 
+// ----------------------------------------------------------------- alerts --
+
+// What a member has been told about cards on their Looking to buy list, newest first.
+async function listAlerts(env, me) {
+  const [, r] = await env.DB.batch([
+    q(env, `DELETE FROM alerts WHERE user_id = ? AND created_at < ?`, me.id, now() - 60 * 86400),
+    q(env,
+      `SELECT a.id, a.kind, a.card_id, a.created_at, a.seen, u.username,
+              (u.is_public = 1 OR ${FRIENDS("a.user_id", "a.actor_id")}) visible,
+              l.id listing_id, l.price_cents, l.trades, c.grader, c.grade
+         FROM alerts a JOIN users u ON u.id = a.actor_id
+         LEFT JOIN listings l ON l.id = a.listing_id LEFT JOIN collection c ON c.id = l.collection_id
+        WHERE a.user_id = ? AND ${ALERT_LIVE}
+        ORDER BY a.id DESC LIMIT 100`, me.id),
+  ]);
+  return json({ items: r.results.map(a => ({
+    id: a.id, kind: a.kind, cardId: a.card_id, at: a.created_at, unseen: !a.seen,
+    who: a.username, whoVisible: !!a.visible,
+    listing: a.listing_id ? { id: a.listing_id, price: a.price_cents, trades: !!a.trades, grader: a.grader, grade: a.grade } : null,
+  })) });
+}
+
+async function seenAlerts(env, me) {
+  await q(env, `UPDATE alerts SET seen = 1 WHERE user_id = ? AND seen = 0`, me.id).run();
+  return json({ ok: true });
+}
+
 // --------------------------------------------------------------- listings --
 
 const listingId = raw => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
@@ -821,6 +876,12 @@ async function addListing(request, env, me) {
     q(env, `INSERT INTO listing_photos (listing_id, full, thumb) VALUES ((SELECT id FROM listings WHERE collection_id = ?), ?, ?)`, entry.id, full, thumb),
   ]);
   const row = await q(env, `SELECT id FROM listings WHERE collection_id = ?`, entry.id).first();
+  // Tell everyone who has this card on their Looking to buy list that it is now for sale.
+  await q(env,
+    `INSERT INTO alerts (user_id, kind, card_id, actor_id, listing_id, created_at)
+     SELECT w.user_id, 'listed', w.card_id, ?1, ?4, ?3 FROM buying w
+      WHERE w.card_id = ?2 AND w.user_id <> ?1 AND ${NO_BLOCK("?1", "w.user_id")} AND ${ALERT_NEW("listed")}
+      LIMIT 2000`, me.id, entry.card_id, now(), row.id).run();
   return json({ ok: true, id: row.id });
 }
 

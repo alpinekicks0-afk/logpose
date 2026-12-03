@@ -108,3 +108,15 @@ button.lpa-count{cursor:pointer}
 .lpa-card.stack{box-shadow:5px 5px 0 -1px #e9dcbd,5px 5px 0 0 var(--rule),10px 10px 0 -1px #e9dcbd,10px 10px 0 0 var(--rule)}
 .lpa-card.unstacked{border-color:var(--sea);border-style:dashed}
 .lpa-count ~ .lpa-forsale{top:47px}
+/* The two views inside Collection, the list of active listings, and alerts. */
+.lpa-segs{display:inline-flex;flex-wrap:wrap;gap:0;margin:.2em 0 .6em;border:1px solid var(--sea);border-radius:999px;overflow:hidden}
+.lpa-seg{font:600 14px/1 system-ui,sans-serif;padding:10px 16px;color:var(--sea);text-decoration:none;background:transparent}
+.lpa-seg.on{background:var(--sea);color:#efe3c6}
+.lpa-seg .n{margin-left:7px;font-weight:500;opacity:.7}
+.lpa-sales li{align-items:center}
+.lpa-sales .lpa-mini{flex:1 1 240px}
+.lpa-sales .lpa-mini img{width:60px;height:80px}
+.lpa-price{font:700 20px/1.2 ui-monospace,Menlo,monospace;color:var(--sea)}
+.lpa-list li.new{background:rgba(217,163,58,.14);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:8px}
+.lpa-list li[data-alert] .lpa-mini{flex:1 1 260px}
+.lpa-new{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--gold);color:#1c1408}
