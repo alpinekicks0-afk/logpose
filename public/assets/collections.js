@@ -10,12 +10,12 @@
     var signedIn = /(?:^|;\s*)lp_in=1(?:;|$)/.test(document.cookie);
 
     var css =
-      ".lpc{--sea:#0b1f33;--gold:#d9a33a;--ink:#241a10;--rule:rgba(36,26,16,.18);--muted:#6b5a42;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}" +
+      ".lpc{--sea:#000;--gold:#b9b9b9;--ink:#000;--rule:rgba(0,0,0,.18);--muted:#545454;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}" +
       ".lpc [hidden]{display:none!important}" +
-      ".lpc a{color:#7a5d2a}" +
+      ".lpc a{color:#595959}" +
       ".lpc-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:18px 0 6px}" +
-      ".lpc-b{font:600 14px/1.2 system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--sea);background:var(--sea);color:#efe3c6;cursor:pointer;text-decoration:none;display:inline-block}" +
-      ".lpc a.lpc-b{color:#efe3c6}" +
+      ".lpc-b{font:600 14px/1.2 system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--sea);background:var(--sea);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}" +
+      ".lpc a.lpc-b{color:#fff}" +
       ".lpc-b.ghost,.lpc a.lpc-b.ghost{background:transparent;color:var(--sea)}" +
       ".lpc-b[disabled]{opacity:.55;cursor:default}" +
       ".lpc-muted{color:var(--muted);font-size:14px;margin:6px 0}" +
@@ -29,10 +29,10 @@
       ".lpc-count{color:var(--muted);font-size:13.5px}" +
       ".lpc-bio{font:16px/1.45 Georgia,serif;margin:0;overflow-wrap:anywhere}" +
       ".lpc-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:auto}" +
-      ".lpc-strip a{display:block;border-radius:5px;overflow:hidden;background:#e4d4ad;aspect-ratio:5/7}" +
+      ".lpc-strip a{display:block;border-radius:5px;overflow:hidden;background:#fff;aspect-ratio:5/7}" +
       ".lpc-strip img{display:block;width:100%;height:100%;object-fit:cover}" +
       ".lpc-more{align-self:flex-start;font:600 13.5px/1.2 system-ui,sans-serif}" +
-      ".lpc-err{color:#6d1f17;background:#f6dcd6;border:1px solid #c9897f;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0}" +
+      ".lpc-err{color:#181818;background:#fff;border:1px solid #a2a2a2;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0}" +
       "@media (max-width:520px){.lpc-grid{grid-template-columns:1fr}}";
     var st = document.createElement("style");
     st.textContent = css;
