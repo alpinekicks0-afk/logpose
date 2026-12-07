@@ -17,7 +17,7 @@ A static site. No build step, no dependencies, no server.
 - `public/404.html` — a copy of the page, so mistyped URLs land on the site
 - `public/_headers` — Cloudflare caching rules
 - `public/robots.txt`, `public/sitemap.xml` — search engine basics
-- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/og-v3.png` — icons and social preview
+- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/og-v4.png` — icons and social preview
 
 ## Deploying
 

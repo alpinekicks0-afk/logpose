@@ -22,7 +22,7 @@ SITE = "https://logpose.cards"
 # The site-wide share image and its alt text. The file name carries a version
 # so apps that cached the previous preview fetch the new one; bump it (and the
 # /og.png redirect in public/_redirects) whenever the image is redrawn.
-OG_IMAGE = SITE + "/og-v3.png"
+OG_IMAGE = SITE + "/og-v4.png"
 OG_ALT = "Log Pose, the social and data ecosystem for the ONE PIECE Trading Card Game"
 NAME = "Log Pose"
 

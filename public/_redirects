@@ -5,8 +5,9 @@
 /founders   /    301
 /founders/  /    301
 # The share image carries a version in its name. Old links to it still work.
-/og.png     /og-v3.png 301
-/og-v2.png  /og-v3.png 301
+/og.png     /og-v4.png 301
+/og-v2.png  /og-v4.png 301
+/og-v3.png  /og-v4.png 301
 
 # Former card URLs. Numeric -2/-3 suffixes now use the set name.
 /card/adio-p-078-2 /card/adio-p-078-finalist-online-25-26-s1/ 301
