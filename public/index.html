@@ -714,6 +714,11 @@ details.lore>summary{color:var(--rum)}
 a.market-tab{text-decoration:none;box-sizing:border-box}
 :where(a.market-tab){line-height:normal}
 @media (max-width:380px){ .mast .mkt-nav{display:none} }
+/* Four buttons in the bar: on phones Back is an arrow and Marketplace reads "Market"; on tablets and
+   small laptops the tagline and the "Sourced from Bandai" pill step aside so the bar stays on one line. */
+@media (max-width:520px){ .mast .gl-nav .lbl{display:none} .mast .nav-back{padding-inline:10px} }
+@media (min-width:761px) and (max-width:1180px){ .mast .pill{display:none} }
+@media (min-width:761px) and (max-width:960px){ .mast .tagline{display:none} .mast .brand{margin-right:auto} }
 .cites-tab{margin-top:10px;margin-bottom:2px}
 @media (max-width:760px){ .chars-tab,.cites-tab{margin-top:6px} }
 
@@ -849,8 +854,9 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
     </a>
     <p class="tagline">Social and data ecosystem for OPTCG</p>
     <span class="pill">Sourced from Bandai</span>
-    <button type="button" class="gl-nav nav-back" title="Go back to the previous page" hidden>← Back</button>
-    <a class="gl-nav mkt-nav" href="/marketplace/" title="Marketplace: cards for sale from collectors">Marketplace</a>
+    <button type="button" class="gl-nav nav-back" title="Go back to the previous page" aria-label="Back" hidden>←<span class="lbl"> Back</span></button>
+    <a class="gl-nav mkt-nav" href="/marketplace/" title="Marketplace: cards for sale from collectors" aria-label="Marketplace">Market<span class="lbl">place</span></a>
+    <a class="gl-nav soc-nav" href="/socials/" title="Log Pose on Instagram, YouTube, TikTok, X and Reddit">Socials</a>
     <a class="gl-nav lp-acct" href="/account/" title="Your account: wishlist, collection and chats">Account</a>
   </div>
   <div class="wrap mast-search">

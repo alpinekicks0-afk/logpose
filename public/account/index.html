@@ -31,10 +31,11 @@ body{margin:0;background:var(--parchment);color:var(--ink);
 header{background:var(--sea);color:var(--parchment);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 html{scroll-padding-top:72px}
-header a.lp-acct,header a.lp-mkt,header a.lp-back{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(70,70,70,0.55);border-radius:999px;padding:6px 12px;white-space:nowrap}
+header a.lp-acct,header a.lp-mkt,header a.lp-soc,header a.lp-back{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;border:1px solid rgba(70,70,70,0.55);border-radius:999px;padding:6px 12px;white-space:nowrap}
 header .lp-nav{display:flex;gap:8px;align-items:center}
 @media (max-width:520px){header{padding:10px 14px;gap:8px} header .lp-nav{gap:6px} header a.lp-brand{gap:7px;min-width:0}
- header a.lp-acct,header a.lp-mkt,header a.lp-back{font-size:12px;padding:5px 9px}}
+ header a.lp-acct,header a.lp-mkt,header a.lp-soc,header a.lp-back{font-size:12px;padding:5px 9px}
+ header .lp-nav .lbl{display:none} header a.lp-brand{flex:none;font-size:17px} header .lp-mark{width:24px;height:24px}}
 @media (max-width:380px){header a.lp-mkt{display:none}}
 header a{color:var(--parchment);text-decoration:none;font-weight:700;letter-spacing:.04em}
 header .g{color:var(--gold)}
@@ -78,12 +79,19 @@ h2{border-bottom-color:rgba(227,178,74,.6)}
 .pop{border:2px solid var(--gold-line)}
 td.n,.grid span{color:var(--gold-hi)}
 nav.crumb a:hover,main a:hover,footer a:hover{color:var(--gold-hi)}
+.socials{display:grid;gap:12px;max-width:560px;margin:24px 0 8px;padding:0;list-style:none}
+.socials a,.socials div{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--rule);border-radius:12px;background:rgba(255,255,255,.05);color:var(--ink);text-decoration:none}
+.socials a:hover{border-color:var(--gold-hi);background:rgba(255,255,255,.09);color:var(--ink)}
+.socials b{font:700 20px/1.2 Georgia,serif;flex:none}
+.socials span{font:15px/1.3 system-ui,sans-serif;color:var(--gold-hi);margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.socials i{font-style:normal;color:var(--gold-hi);flex:none}
+.socials div{opacity:.5} .socials div span{color:#aaa}
 footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-size:14px;color:#ababab}
 @media (max-width:520px){dl{grid-template-columns:1fr;gap:2px 0} dd{margin-bottom:.7em} h1{font-size:25px}}
 </style>
 </head>
 <body>
-<header><a class="lp-brand" href="/"><svg class="lp-mark" viewBox="4 4 56 56" aria-hidden="true"><path d="M10.5 21.33A24 24 0 0 1 44 11.22M52.85 20.11A24 24 0 0 1 43.27 53.19M32.84 55.99A24 24 0 0 1 8 31.58" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><circle cx="8.75" cy="26.03" r="2.3" fill="#c9952c"/><circle cx="38.21" cy="55.18" r="2.3" fill="#c9952c"/><path d="M52.15 11.85 28.75 28.75 32 32z" fill="#dba63c"/><path d="M52.15 11.85 35.25 35.25 32 32z" fill="#b07d1e"/><path d="M19 45 28.75 28.75 32 32z" fill="#000"/><path d="M19 45 35.25 35.25 32 32z" fill="#131313"/><circle cx="32" cy="32" r="1.7" fill="#fff" stroke="#000" stroke-width=".9"/></svg><span>Log <span class="g">Pose</span></span></a><span class="lp-nav"><a class="lp-back" href="/" title="Go back to the previous page">← Back</a><a class="lp-mkt" href="/marketplace/">Marketplace</a><a class="lp-acct" href="/account/">Account</a></span></header>
+<header><a class="lp-brand" href="/"><svg class="lp-mark" viewBox="4 4 56 56" aria-hidden="true"><path d="M10.5 21.33A24 24 0 0 1 44 11.22M52.85 20.11A24 24 0 0 1 43.27 53.19M32.84 55.99A24 24 0 0 1 8 31.58" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><circle cx="8.75" cy="26.03" r="2.3" fill="#c9952c"/><circle cx="38.21" cy="55.18" r="2.3" fill="#c9952c"/><path d="M52.15 11.85 28.75 28.75 32 32z" fill="#dba63c"/><path d="M52.15 11.85 35.25 35.25 32 32z" fill="#b07d1e"/><path d="M19 45 28.75 28.75 32 32z" fill="#000"/><path d="M19 45 35.25 35.25 32 32z" fill="#131313"/><circle cx="32" cy="32" r="1.7" fill="#fff" stroke="#000" stroke-width=".9"/></svg><span>Log <span class="g">Pose</span></span></a><span class="lp-nav"><a class="lp-back" href="/" title="Go back to the previous page" aria-label="Back">←<span class="lbl"> Back</span></a><a class="lp-mkt" href="/marketplace/" aria-label="Marketplace">Market<span class="lbl">place</span></a><a class="lp-soc" href="/socials/" title="Log Pose on Instagram, YouTube, TikTok, X and Reddit">Socials</a><a class="lp-acct" href="/account/">Account</a></span></header>
 <script>(function(){var b=document.querySelector("header a.lp-back");if(!b)return;b.addEventListener("click",function(e){var same=false;try{same=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch(x){}if(same&&history.length>1){e.preventDefault();history.back()}})})();</script>
 <main>
 <nav class="crumb"><a href="/">Log Pose</a> › Account</nav>
@@ -94,7 +102,7 @@ footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-si
 <p><strong>Log Pose</strong> is an unofficial fan project. Not affiliated with, endorsed by or connected to
 Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners.
 Population figures are our own research from the official sources cited on each page.</p>
-<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/collections/">Collections</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/collections/">Collections</a> · <a href="/socials/">Socials</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 <script src="/assets/account.js" defer></script>
