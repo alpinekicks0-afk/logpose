@@ -158,6 +158,9 @@ details.cat.flash>summary{box-shadow:0 0 0 3px var(--gold);transition:box-shadow
 .feat .shuf:hover{background:#262626;box-shadow:0 12px 28px rgba(0,0,0,.34)}
 .shufnote{font-family:var(--label);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--parchment-2);opacity:.85}
 @media (max-width:760px){.feat .shuf{font-size:19px;padding:17px 0;width:100%;letter-spacing:.1em}.feat .shufrow{gap:10px}.feat .shufnote{font-size:11.5px}}
+/* Phones: Shuffle sits right under the card, so the whole card and the button are on screen
+   together. The spotlight still keeps one height, so nothing below it moves either. */
+@media (max-width:760px){.feat .hero-f{grid-template-rows:auto 1fr;align-items:start;align-content:start}.feat .hero-f .shufrow{order:-1;margin:0 0 16px!important;padding-top:0}.feat .hero-f .shufnote{display:none}.feat .hero-f .shuf{padding:14px 0}}
 .feat .popbig span{font-family:var(--label);font-weight:600;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--parchment-2)}
 .feat .fsec{margin:34px 16px 0}
 .feat .fsec h3{font-family:var(--display);font-weight:700;font-size:25px;margin:0 0 4px;color:var(--gold)}
