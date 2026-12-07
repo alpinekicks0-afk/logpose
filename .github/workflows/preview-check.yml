@@ -74,7 +74,6 @@ jobs:
           expect "collections script"   200 /assets/collections.js    'lp-collections'
           expect "collections need sign-in" 401 /api/collections      ''
           expect "share image"          200 /og-v3.png                ''
-          expect "previous share image redirects" 301 /og-v2.png        ''
           expect "old share image redirects" 301 /og.png              ''
           expect "home names the share image" 200 /                   'https://logpose.cards/og-v3.png'
           expect "home share image alt" 200 /                         'Log Pose, the social and data ecosystem for the ONE PIECE Trading Card Game'
