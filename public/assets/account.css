@@ -1,5 +1,5 @@
 /* Account section. Colours and type follow the static pages (see SHELL in tools/build_pages.py). */
-#lp-account{--sea:#fff;--gold:#464646;--parchment2:#0c0c0c;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;--rum:#c1c1c1;--ok:#adadad}
+#lp-account{--sea:#fff;--gold:#a8791a;--gold-hi:#e3b24a;--parchment2:#0c0c0c;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;--rum:#c1c1c1;--ok:#adadad}
 #lp-account h1{margin-bottom:.3em}
 #lp-account .muted{color:var(--muted);font-size:15px}
 #lp-account .note{background:rgba(0,0,0,0.35);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;font-size:15px;margin:.8em 0}
@@ -116,7 +116,7 @@ button.lpa-count{cursor:pointer}
 .lpa-sales li{align-items:center}
 .lpa-sales .lpa-mini{flex:1 1 240px}
 .lpa-sales .lpa-mini img{width:60px;height:80px}
-.lpa-price{font:700 20px/1.2 ui-monospace,Menlo,monospace;color:var(--sea)}
+.lpa-price{font:700 20px/1.2 ui-monospace,Menlo,monospace;color:var(--gold-hi)}
 .lpa-list li.new{background:rgba(70,70,70,0.14);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:8px}
 .lpa-list li[data-alert] .lpa-mini{flex:1 1 260px}
 .lpa-new{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--gold);color:#fff}

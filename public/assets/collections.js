@@ -10,7 +10,7 @@
     var signedIn = /(?:^|;\s*)lp_in=1(?:;|$)/.test(document.cookie);
 
     var css =
-      ".lpc{--sea:#fff;--gold:#464646;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}" +
+      ".lpc{--sea:#fff;--gold:#a8791a;--gold-hi:#e3b24a;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}" +
       ".lpc [hidden]{display:none!important}" +
       ".lpc a{color:#a6a6a6}" +
       ".lpc-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:18px 0 6px}" +

@@ -11,7 +11,7 @@
   window.LPListings = true;
   try {
     var css =
-      ".lpl{--sea:#fff;--gold:#464646;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;--rum:#c1c1c1;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink);text-align:left}" +
+      ".lpl{--sea:#fff;--gold:#a8791a;--gold-hi:#e3b24a;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;--rum:#c1c1c1;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink);text-align:left}" +
       ".lpl [hidden]{display:none!important}" +
       ".lpl-box{border:1px solid var(--rule);border-radius:12px;background:rgba(0,0,0,0.4);padding:14px 16px;margin:20px 0}" +
       ".lpl-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between;margin-bottom:4px}" +
@@ -27,7 +27,7 @@
       ".lpl-row{display:grid;grid-template-columns:64px 1fr auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--rule);margin:0}" +
       ".lpl-ph{display:block;padding:0;border:0;background:#000;border-radius:6px;overflow:hidden;cursor:zoom-in;width:64px;aspect-ratio:3/4}" +
       ".lpl-ph img{display:block;width:100%;height:100%;object-fit:cover}" +
-      ".lpl-price{font:700 19px/1.2 ui-monospace,Menlo,monospace;color:var(--sea)}" +
+      ".lpl-price{font:700 19px/1.2 ui-monospace,Menlo,monospace;color:var(--gold-hi)}" +
       ".lpl-grade{font:700 12px/1.3 system-ui,sans-serif;color:var(--sea);margin-left:8px;white-space:nowrap}" +
       ".lpl-tag{display:inline-block;padding:2px 8px;border-radius:999px;font:600 11.5px/1.5 system-ui,sans-serif;border:1px solid var(--rule);background:rgba(0,0,0,0.5);color:var(--ink);white-space:nowrap}" +
       ".lpl-tag.trade{background:#000;border-color:#383838;color:#cccccc}" +

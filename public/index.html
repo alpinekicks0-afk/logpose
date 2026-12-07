@@ -761,6 +761,24 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
 .sortbar{margin-top:10px;flex-wrap:wrap}
 .sortbar .view{font-size:13px;padding:5px 12px}
 @media (max-width:760px){ .sortbar .view{font-size:11.5px;padding:5px 9px} }
+
+/* ===== Gold sample: selective gold trim and text, still mainly black and white ===== */
+:root{--gold:#a8791a;--gold-hi:#e3b24a;--gold-line:#c9952c}
+.ledger,.qres{--gold:var(--gold-hi)}            /* black surfaces take the bright gold */
+.feat{--gold:#a8791a}                            /* Featured sits on white */
+.mast{border-bottom-color:var(--gold-line)}
+#setSail,.feat .shuf{border-color:var(--gold-line)}
+.featured-tab .ft-star{color:#a8791a}
+.featured-tab[aria-selected="true"] .ft-star{color:var(--gold-hi)}
+.feat .hero-f .frame{box-shadow:0 30px 60px rgba(0,0,0,.25),0 0 0 2px var(--gold-line)}
+.section-head{border-bottom-color:var(--gold-hi)}
+.pop{color:var(--gold-hi)}
+.facts dd.big{color:var(--gold-hi)}
+.wanted{border-color:var(--gold-hi)}
+.wanted .eyebrow{color:var(--gold-hi)}
+.total td{border-top-color:var(--gold-hi)}
+.detail a.permalink,.wanted .note a,.src a{text-decoration-color:var(--gold-hi)}
+
 </style>
 
 
@@ -823,7 +841,7 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
 <header class="mast">
   <div class="wrap">
     <a class="brand" href="#" id="brandHome" title="Back to the home page">
-      <svg class="flag" viewBox="4 4 56 56" aria-hidden="true"><path d="M10.5 21.33A24 24 0 0 1 44 11.22M52.85 20.11A24 24 0 0 1 43.27 53.19M32.84 55.99A24 24 0 0 1 8 31.58" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><circle cx="8.75" cy="26.03" r="2.3" fill="#343434"/><circle cx="38.21" cy="55.18" r="2.3" fill="#343434"/><path d="M52.15 11.85 28.75 28.75 32 32z" fill="#343434"/><path d="M52.15 11.85 35.25 35.25 32 32z" fill="#6d6d6d"/><path d="M19 45 28.75 28.75 32 32z" fill="#000"/><path d="M19 45 35.25 35.25 32 32z" fill="#131313"/><circle cx="32" cy="32" r="1.7" fill="#fff" stroke="#000" stroke-width=".9"/></svg>
+      <svg class="flag" viewBox="4 4 56 56" aria-hidden="true"><path d="M10.5 21.33A24 24 0 0 1 44 11.22M52.85 20.11A24 24 0 0 1 43.27 53.19M32.84 55.99A24 24 0 0 1 8 31.58" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><circle cx="8.75" cy="26.03" r="2.3" fill="#c9952c"/><circle cx="38.21" cy="55.18" r="2.3" fill="#c9952c"/><path d="M52.15 11.85 28.75 28.75 32 32z" fill="#dba63c"/><path d="M52.15 11.85 35.25 35.25 32 32z" fill="#b07d1e"/><path d="M19 45 28.75 28.75 32 32z" fill="#000"/><path d="M19 45 35.25 35.25 32 32z" fill="#131313"/><circle cx="32" cy="32" r="1.7" fill="#fff" stroke="#000" stroke-width=".9"/></svg>
       <div class="brand-name">Log <span>Pose</span></div>
     </a>
     <p class="tagline">Social and data ecosystem for OPTCG</p>
