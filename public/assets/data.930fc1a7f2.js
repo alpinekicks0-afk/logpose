@@ -1504,7 +1504,7 @@ Object.assign(CARDS, {
     sources:["wf2526"] },
   /* ================= World Final DON!! cards ================= */
   "don-wf23": { kind:"don", popOverride:"60+",  name:"Championship 2023 World Final DON!! Card", number:"DON!!", place:"Participation", variant:"Commemorative DON!! card · Championship 2023 World Final · every participant", set:"World Final participation DON!! card set (10 pcs, one set per player in their own language)", language:"English", distributed:"March 2024",
-    placement:"Participation (set of 10 per player)", image:"img/wf/2023/don.jpg", imageUrl:"https://www.onepiece-cardgame.com/images/prize/don_04.png?v1",
+    placement:"Participation (set of 10 per player)", image:"img/wf/2023/don-en.jpg", imageUrl:"https://www.onepiece-cardgame.com/images/prize/don_04.png?v1",
     dist:[ {schedule:"wf23", perEvent:60, placement:"Participation × 10 per player"} ],
     gaps:[ {"status": "ruled-out", "title": "English copies counted from the competitor list", "text": "Six competitors came from regions where English is the primary language, and each received a full set of 10 DON!! cards in their own language, giving 60 English copies. Players from other regions received their sets in their own language and are not counted here. [wffin23]"}, GAP.langs ],
     sources:["wf23", "wffin23"] },
