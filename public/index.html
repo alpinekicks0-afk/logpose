@@ -1582,7 +1582,17 @@ function shuffleOnce(){
 function startDeck(){ if (deckTimer) return; deckTimer = setInterval(shuffleOnce, 2200); }
 function stopDeck(){ if (deckTimer){ clearInterval(deckTimer); deckTimer = null; } }
 
-$("#setSail").addEventListener("click", () => openTab("featured"));
+/* Set Sail lands on Featured and glides down to the spotlight card and its Shuffle button.
+   Only this button does it: opening Featured any other way leaves the page at the top. */
+function sailToSpotlight(tries){
+  const hf = document.querySelector(".feat .hero-f"), bar = document.querySelector(".mast");
+  if (!hf || !bar || logEl.hidden || current !== "featured") return;
+  if (hf.getBoundingClientRect().height < 40){ if ((tries||0) < 20) requestAnimationFrame(() => sailToSpotlight((tries||0)+1)); return; }
+  const y = window.scrollY + hf.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 10;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: calm ? "auto" : "smooth" });
+}
+$("#setSail").addEventListener("click", () => { openTab("featured"); setTimeout(sailToSpotlight, 220); });
 $("#aboutBtn").addEventListener("click", () => showScreen("about"));
 $("#aboutHome").addEventListener("click", () => showScreen("home"));
 $("#aboutSkip").addEventListener("click", () => openTab("featured"));
