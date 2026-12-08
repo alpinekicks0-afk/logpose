@@ -30,8 +30,8 @@ OG_ALT = "Log Pose, the social and data ecosystem for the ONE PIECE Trading Card
 SOCIALS = [
     ("Instagram", "@logpose.cards", "https://www.instagram.com/logpose.cards/"),
     ("YouTube", "@logposecards", "https://www.youtube.com/@logposecards"),
-    ("TikTok", "", ""),
-    ("X", "", ""),
+    ("TikTok", "@logpose.cards", "https://www.tiktok.com/@logpose.cards"),
+    ("X", "@logpose_cards", "https://x.com/logpose_cards"),
     ("Reddit", "", ""),
 ]
 NAME = "Log Pose"
