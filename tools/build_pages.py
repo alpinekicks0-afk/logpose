@@ -32,7 +32,7 @@ SOCIALS = [
     ("YouTube", "@logposecards", "https://www.youtube.com/@logposecards"),
     ("TikTok", "@logpose.cards", "https://www.tiktok.com/@logpose.cards"),
     ("X", "@logpose_cards", "https://x.com/logpose_cards"),
-    ("Reddit", "", ""),
+    ("Reddit", "u/LogposeCards", "https://www.reddit.com/user/LogposeCards/"),
 ]
 NAME = "Log Pose"
 
