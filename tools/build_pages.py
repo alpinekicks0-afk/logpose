@@ -29,7 +29,7 @@ OG_ALT = "Log Pose, the social and data ecosystem for the ONE PIECE Trading Card
 # (name, handle as shown, link). A row with no link yet is shown greyed out as "Coming soon".
 SOCIALS = [
     ("Instagram", "@logpose.cards", "https://www.instagram.com/logpose.cards/"),
-    ("YouTube", "", ""),
+    ("YouTube", "@logposecards", "https://www.youtube.com/@logposecards"),
     ("TikTok", "", ""),
     ("X", "", ""),
     ("Reddit", "", ""),
