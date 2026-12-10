@@ -90,6 +90,8 @@ jobs:
           expect "illustrators page"    200 /s/illustrators/          'id="eiichiro-oda"'
           expect "illustrators in the card index" 200 /assets/cards-index.json '"a":"MOROI"'
           expect "illustrator filter in collection" 200 /assets/account-app.js 'lpa-artist'
+          expect "manga cover card credits Oda" 200 /card/monkey-d-luffy-p-033/ '<dt>Illustrator</dt><dd>Eiichiro Oda</dd>'
+          expect "Oda credit in the card index" 200 /assets/cards-index.json '"s":"monkey-d-luffy-p-033","t":["nationals"],"a":"Eiichiro Oda"'
           expect "missing photo"        404 /api/listings/999999999/photo ''
           echo "--- /api/config"; curl -sS --max-time 30 "$base/api/config"; echo
           echo "--- /api/me (status)"; curl -sS -o /dev/null -w '%{http_code}\n' --max-time 30 "$base/api/me"
