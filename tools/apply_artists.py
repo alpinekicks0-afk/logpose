@@ -45,10 +45,15 @@ Object.keys(ARTISTS).forEach(function (id) { if (CARDS[id]) CARDS[id].artist = A
       (by[n] = by[n] || []).push(id);
     });
   });
-  var names = Object.keys(by).sort(function (a, b) { a = a.toLowerCase(); b = b.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; });
+  // Eiichiro Oda first, then everyone else A to Z.
+  var FIRST = "Eiichiro Oda";
+  var names = Object.keys(by).sort(function (a, b) {
+    if (a === FIRST || b === FIRST) return a === b ? 0 : a === FIRST ? -1 : 1;
+    a = a.toLowerCase(); b = b.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0;
+  });
   SECTIONS.illustrators = {
     title: "Illustrators", dynamic: true, byArtist: true,
-    blurb: "Every card grouped by the illustrator behind its artwork, A to Z. Eiichiro Oda is credited where Bandai's card list marks the artwork as taken from the manga. Cards without a confirmed credit are left out.",
+    blurb: "Every card grouped by the illustrator behind its artwork: Eiichiro Oda first, then everyone else A to Z. Oda is credited where Bandai's card list marks the artwork as taken from the manga. Cards without a confirmed credit are left out.",
     categories: names.map(function (n) { return { name: n, cards: by[n] }; })
   };
 })();
