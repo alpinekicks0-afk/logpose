@@ -958,7 +958,7 @@ body:has(#home:not([hidden]))::before{background:#000}
   <p style="margin:12px 0 0"><a href="/about/">About</a> · <a href="/methodology/">How counts are built</a> · <a href="/cards/">All cards</a> · <a href="/rarest/">Rarest</a></p>
 </footer>
 </div>
-<script src="/assets/data.6d4f8ea1fc.js"></script>
+<script src="/assets/data.954a94a064.js"></script>
 <script src="/assets/card-slugs.js"></script>
 <script src="/assets/account.js" defer></script>
 <script src="/assets/listings.js" defer></script>
@@ -1334,7 +1334,7 @@ function artistBlock(id){
     .sort((a,b) => popKey(CARDS[a]) - popKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name));
   const manga = c.artist === MANGA_ARTIST;
   const line = manga
-    ? `The artwork on this card is <strong>Eiichiro Oda</strong>'s own: it is built on one of his manga covers or manga panels.`
+    ? `The artwork on this card is <strong>Eiichiro Oda</strong>'s own drawing, taken from the original manga.`
     : `This printing was illustrated by <strong>${esc(names.join(" and "))}</strong>.`;
   const more = others.length
     ? ` ${others.length} other card${others.length===1?"":"s"} on Log Pose ${others.length===1?"carries":"carry"} the same credit.`
@@ -1342,7 +1342,7 @@ function artistBlock(id){
   return `<details class="fold artist" open>
       <summary>Illustrator <span class="hint">${esc(names.join(" · "))}</span></summary>
       <div class="body">
-        <p class="note artist-line">${line}${more}${manga ? `` : ` Credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" target="_blank" rel="noopener">Limitless TCG</a>.`}</p>
+        <p class="note artist-line">${line}${more}${manga ? ` Source: Bandai's <a href="https://en.onepiece-cardgame.com/cardlist/" target="_blank" rel="noopener">official card list</a> files this artwork under Illustration Type: Comic.` : ` Credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" target="_blank" rel="noopener">Limitless TCG</a>.`}</p>
         ${others.length ? `<div class="grid artist-grid">${others.map((k,i) => i < ARTIST_SHOW ? tile(k) : tile(k).replace('<button class="card"','<button class="card" hidden')).join("")}</div>` : ``}
         <p class="artist-actions">${others.length > ARTIST_SHOW ? `<button type="button" class="artist-more">Show all ${others.length} cards</button>` : ``}${names.map(n => `<button type="button" class="artist-more artist-open" data-artist="${esc(n)}">Open ${esc(n)} in Illustrators</button>`).join("")}</p>
       </div>

@@ -684,8 +684,8 @@ def main(site_json, out_dir):
         if names:
             body.append('<h2 id="artist">Illustrator</h2>')
             if c["artist"] == MANGA_ARTIST:
-                line = ("The artwork on this card is <strong>Eiichiro Oda</strong>&rsquo;s own: "
-                        "it is built on one of his manga covers or manga panels.")
+                line = ("The artwork on this card is <strong>Eiichiro Oda</strong>&rsquo;s own drawing, "
+                        "taken from the original manga.")
             else:
                 line = f"This printing was illustrated by <strong>{esc(' and '.join(names))}</strong>."
             others = [o for o in by_artist_ids(names) if o != cid and o in card_slug]
@@ -703,7 +703,11 @@ def main(site_json, out_dir):
                 if len(others) > 24:
                     body.append(f'<p class="sub">And {len(others) - 24} more in the <a href="/#{esc(tab)}/{esc(cid)}">full dex</a>.</p>')
             body.append(f'<p><a href="/s/illustrators/#{slug(names[0])}">Every card by {esc(names[0])} →</a></p>')
-            if c["artist"] != MANGA_ARTIST:
+            if c["artist"] == MANGA_ARTIST:
+                body.append('<p class="sub">Source: Bandai&rsquo;s <a href="https://en.onepiece-cardgame.com/cardlist/" '
+                            'rel="nofollow noopener" target="_blank">official card list</a> files this artwork under '
+                            'Illustration Type: Comic.</p>')
+            else:
                 body.append('<p class="sub">Illustrator credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" '
                             'rel="nofollow noopener" target="_blank">Limitless TCG</a>.</p>')
 
@@ -849,7 +853,7 @@ def main(site_json, out_dir):
             body.append("</ul>")
         ill_title = fit_title("One Piece TCG illustrators and their cards")
         ill_desc = meta_blurb(f"Every card on Log Pose grouped by illustrator: {len(cats)} illustrators and {total} cards, "
-                              "with manga cover and manga panel designs credited to Eiichiro Oda.")
+                              "with artwork taken from the manga credited to Eiichiro Oda.")
         jl = ld({"@context": "https://schema.org", "@type": "CollectionPage",
                  "name": "Illustrators", "description": ill_desc, "url": canon,
                  "isPartOf": {"@type": "WebSite", "name": NAME, "url": SITE + "/"}})

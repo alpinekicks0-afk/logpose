@@ -1,13 +1,18 @@
 {
- "about": "Illustrator credit for each Log Pose card. Run tools/apply_artists.py after editing. A card that is not listed, and has no manga cover or manga panel design, shows no illustrator on the site.",
+ "about": "Illustrator credit for each Log Pose card. Run tools/apply_artists.py after editing. A card that is not listed shows no illustrator on the site.",
  "sources": [
   {
    "name": "Limitless TCG",
    "url": "https://onepiece.limitlesstcg.com/cards",
    "what": "The illustrator listed for each printing of a card."
+  },
+  {
+   "name": "ONE PIECE CARD GAME official card list",
+   "url": "https://en.onepiece-cardgame.com/cardlist/",
+   "what": "Bandai's Illustration Type for each printing. Comic means the artwork is taken from the original manga, which is Eiichiro Oda's own drawing."
   }
  ],
- "method": "basis=image: the Log Pose card image was compared with every printing of the same card number on Limitless TCG, and the credit was taken only where one artwork matched clearly (\"print\" is the matching Limitless image). basis=manga: the card uses Eiichiro Oda's manga artwork (Manga Rare, Manga Leader, Special Manga and Event Manga parallels, and printings Limitless lists as Manga Art). On top of this file, tools/apply_artists.py credits Eiichiro Oda for every card that has a manga cover design (ICONIC_ART in public/index.html) or a manga panel design (a card with `lore`, or one of the manga tiers), so new cards of that kind need no entry here. Cards with no clear match, or whose printing has no illustrator listed, are left out rather than guessed.",
+ "method": "basis=image: the Log Pose card image was compared with every printing of the same card number on Limitless TCG, and the credit was taken only where one artwork matched clearly (\"print\" is the matching Limitless image). basis=comic: the Log Pose card image matches an official printing (\"print\" is the official card list id) that Bandai files under Illustration Type: Comic, so the artwork is Eiichiro Oda's. Where a prize printing is not typed but shares its artwork with a Comic printing of the same card, it takes the same credit. Cards with no clear match, or whose printing has no illustrator listed, are left out rather than guessed.",
  "checked": "2026-12-09",
  "cards": {
   "2627s1-ch-op07-113": {
@@ -89,6 +94,11 @@
    "artist": "Hashimoto Q",
    "print": "OP14-107_p2_EN",
    "basis": "image"
+  },
+  "ace-op07-119-serial-s1": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP07-119_p2"
   },
   "ace-op13-002-egb26": {
    "artist": "Akanegumo",
@@ -199,6 +209,11 @@
    "artist": "tasaka",
    "print": "P-032_EN",
    "basis": "image"
+  },
+  "fin23-epf-p-033": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "P-033"
   },
   "fin23-epf-p-034": {
    "artist": "Hatori Kyoka",
@@ -484,6 +499,16 @@
    "artist": "Miche(BoureiKoubou)",
    "print": "OP08-020_p2_EN",
    "basis": "image"
+  },
+  "fin2526-epf-op05-067": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP05-067_p2"
+  },
+  "fin2526-epf-op06-101": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP06-101_p3"
   },
   "fin2526-epf-p-065": {
    "artist": "Shuhei Miyazaki",
@@ -835,6 +860,16 @@
    "print": "OP02-008_p2_EN",
    "basis": "image"
   },
+  "jumbo-op13-001-fin2627": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP13-001_p1"
+  },
+  "jumbo2-fin2526s2": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP13-003_p1"
+  },
   "kaido-op01-094-tc2024": {
    "artist": "KISUKE",
    "print": "OP01-094_p2_EN",
@@ -925,6 +960,16 @@
    "print": "OP15-002_p2_EN",
    "basis": "image"
   },
+  "luffy-op07-109-serial-cs2526": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP07-109_p1"
+  },
+  "luffy-op09-061-jumbo-fin2526s1": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-061_p1"
+  },
   "luffy-op11-040-egb26": {
    "artist": "Bashikou",
    "print": "OP11-040_p2_EN",
@@ -1007,7 +1052,8 @@
   },
   "ms-eb01-006-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB01-006_p2"
   },
   "ms-eb01-023-p1": {
    "artist": "Bashikou",
@@ -1036,7 +1082,8 @@
   },
   "ms-eb02-061-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB02-061_p2"
   },
   "ms-eb02-061-p3": {
    "artist": "Makitoshi",
@@ -1090,7 +1137,8 @@
   },
   "ms-eb03-061-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB03-061_p2"
   },
   "ms-eb04-003-p1": {
    "artist": "Bashikou",
@@ -1109,7 +1157,8 @@
   },
   "ms-eb04-044-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB04-044_p2"
   },
   "ms-eb04-054-p1": {
    "artist": "Katsuo Tadano",
@@ -1118,15 +1167,18 @@
   },
   "ms-eb04-061-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB04-061_p2"
   },
   "ms-eb05-010-mangaleader": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB05-010_p2"
   },
   "ms-eb05-014-manga": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "EB05-014_p2"
   },
   "ms-eb05sp-eb05-006": {
    "artist": "Sunohara",
@@ -1170,7 +1222,8 @@
   },
   "ms-op01-016-p8": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP01-016_p8"
   },
   "ms-op01-035-p2": {
    "artist": "Denim2",
@@ -1194,7 +1247,8 @@
   },
   "ms-op01-120-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP01-120_p2"
   },
   "ms-op01-121-p2": {
    "artist": "S-KINOKO",
@@ -1208,7 +1262,8 @@
   },
   "ms-op02-013-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP02-013_p2"
   },
   "ms-op02-013-p3": {
    "artist": "Tacchan",
@@ -1262,7 +1317,8 @@
   },
   "ms-op03-122-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP03-122_p2"
   },
   "ms-op04-024-p2": {
    "artist": "SOWSOW",
@@ -1281,7 +1337,8 @@
   },
   "ms-op04-083-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP04-083_p2"
   },
   "ms-op04-119-p2": {
    "artist": "Sunohara",
@@ -1300,11 +1357,13 @@
   },
   "ms-op05-069-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP05-069_p2"
   },
   "ms-op05-074-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP05-074_p2"
   },
   "ms-op05-074-p3": {
    "artist": "Studio Vigor Co. Ltd",
@@ -1333,7 +1392,23 @@
   },
   "ms-op05-119-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP05-119_p2"
+  },
+  "ms-op05-119-p6": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP05-119_p6"
+  },
+  "ms-op05-119-p7": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP05-119_p7"
+  },
+  "ms-op05-119-p8": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP05-119_p8"
   },
   "ms-op06-007-p2": {
    "artist": "otton",
@@ -1362,7 +1437,8 @@
   },
   "ms-op06-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP06-118_p2"
   },
   "ms-op06-119-p2": {
    "artist": "otton",
@@ -1371,7 +1447,8 @@
   },
   "ms-op06-119-p3": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP06-119_p3"
   },
   "ms-op07-015-p2": {
    "artist": "Anderson",
@@ -1390,7 +1467,8 @@
   },
   "ms-op07-051-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP07-051_p2"
   },
   "ms-op07-051-p3": {
    "artist": "Sunohara",
@@ -1434,11 +1512,18 @@
   },
   "ms-op08-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP08-118_p2"
   },
   "ms-op09-004-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-004_p2"
+  },
+  "ms-op09-004-p3": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-004_p3"
   },
   "ms-op09-005-p1": {
    "artist": "Anderson",
@@ -1462,7 +1547,8 @@
   },
   "ms-op09-020-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-020_p2"
   },
   "ms-op09-037-p2": {
    "artist": "Hashimoto Q",
@@ -1471,31 +1557,73 @@
   },
   "ms-op09-051-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-051_p2"
+  },
+  "ms-op09-051-p3": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-051_p3"
+  },
+  "ms-op09-051-p4": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-051_p4"
+  },
+  "ms-op09-051-p5": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-051_p5"
   },
   "ms-op09-057-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-057_p2"
   },
   "ms-op09-078-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-078_p2"
   },
   "ms-op09-093-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-093_p2"
+  },
+  "ms-op09-093-p3": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-093_p3"
+  },
+  "ms-op09-093-p4": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-093_p4"
+  },
+  "ms-op09-093-p5": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-093_p5"
   },
   "ms-op09-096-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-096_p1"
   },
   "ms-op09-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-118_p2"
+  },
+  "ms-op09-118-p3": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP09-118_p3"
   },
   "ms-op09-119-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP09-119_p2"
   },
   "ms-op09-119-p3": {
    "artist": "Bashikou",
@@ -1504,7 +1632,8 @@
   },
   "ms-op10-019-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP10-019_p1"
   },
   "ms-op10-030-p2": {
    "artist": "Hashimoto Q",
@@ -1533,7 +1662,8 @@
   },
   "ms-op10-119-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP10-119_p2"
   },
   "ms-op10-119-p3": {
    "artist": "Makitoshi",
@@ -1542,7 +1672,8 @@
   },
   "ms-op11-018-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP11-018_p1"
   },
   "ms-op11-058-p1": {
    "artist": "nukadokomogera",
@@ -1556,7 +1687,8 @@
   },
   "ms-op11-080-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP11-080_p1"
   },
   "ms-op11-106-p2": {
    "artist": "Hashimoto Q",
@@ -1565,11 +1697,13 @@
   },
   "ms-op11-114-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP11-114_p1"
   },
   "ms-op11-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP11-118_p2"
   },
   "ms-op12-014-p2": {
    "artist": "Sunohara",
@@ -1583,7 +1717,8 @@
   },
   "ms-op12-037-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP12-037_p1"
   },
   "ms-op12-056-p2": {
    "artist": "Fo Ihara/INO Ltd.",
@@ -1592,7 +1727,8 @@
   },
   "ms-op12-060-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP12-060_p1"
   },
   "ms-op12-108-p2": {
    "artist": "Hashimoto Q",
@@ -1601,7 +1737,8 @@
   },
   "ms-op12-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP12-118_p2"
   },
   "ms-op13-012-p1": {
    "artist": "Sunohara",
@@ -1630,7 +1767,8 @@
   },
   "ms-op13-076-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-076_p1"
   },
   "ms-op13-080-p2": {
    "artist": "Gege Akutami",
@@ -1664,27 +1802,48 @@
   },
   "ms-op13-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-118_p2"
   },
   "ms-op13-118-p3": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-118_p3"
+  },
+  "ms-op13-118-p4": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP13-118_p4"
   },
   "ms-op13-119-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-119_p2"
   },
   "ms-op13-119-p3": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-119_p3"
+  },
+  "ms-op13-119-p4": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP13-119_p4"
   },
   "ms-op13-120-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-120_p2"
   },
   "ms-op13-120-p3": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP13-120_p3"
+  },
+  "ms-op13-120-p4": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "OP13-120_p4"
   },
   "ms-op14-029-p1": {
    "artist": "Hashimoto Q",
@@ -1698,7 +1857,8 @@
   },
   "ms-op14-096-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP14-096_p1"
   },
   "ms-op14-108-p3": {
    "artist": "sakai/INO Ltd.",
@@ -1712,40 +1872,33 @@
   },
   "ms-op14-118-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP14-118_p1"
   },
   "ms-op14-119-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP14-119_p2"
   },
   "ms-op15-077-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP15-077_p1"
   },
   "ms-op15-116-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP15-116_p1"
   },
   "ms-op15-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP15-118_p2"
   },
   "ms-op16-011-p1": {
    "artist": "tessy",
    "print": "OP16-011_p1_EN",
    "basis": "image"
-  },
-  "ms-op16-063-p2": {
-   "artist": "Eiichiro Oda",
-   "basis": "manga"
-  },
-  "ms-op16-065-p2": {
-   "artist": "Eiichiro Oda",
-   "basis": "manga"
-  },
-  "ms-op16-073-p2": {
-   "artist": "Eiichiro Oda",
-   "basis": "manga"
   },
   "ms-op16-098-p2": {
    "artist": "sakai/INO Ltd.",
@@ -1754,19 +1907,23 @@
   },
   "ms-op16-116-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP16-116_p1"
   },
   "ms-op17-005-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-005_p2"
   },
   "ms-op17-022-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-022_p2"
   },
   "ms-op17-037-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-037_p1"
   },
   "ms-op17-040-p1": {
    "artist": "Bashikou",
@@ -1780,7 +1937,8 @@
   },
   "ms-op17-062-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-062_p2"
   },
   "ms-op17-062-p3": {
    "artist": "KEISUKE ITAGAKI",
@@ -1789,15 +1947,18 @@
   },
   "ms-op17-079-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-079_p2"
   },
   "ms-op17-112-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-112_p2"
   },
   "ms-op17-118-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP17-118_p2"
   },
   "ms-op17-119-p2": {
    "artist": "Yoshitaka Amano",
@@ -1811,7 +1972,8 @@
   },
   "ms-op18-031-manga": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP18-031_p2"
   },
   "ms-op18-049-p1": {
    "artist": "Sunohara",
@@ -1820,11 +1982,13 @@
   },
   "ms-op18-060-p2": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP18-060_p2"
   },
   "ms-op18-065-crew": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP18-065_p2"
   },
   "ms-op18-084-p2": {
    "artist": "Sunohara",
@@ -1833,7 +1997,8 @@
   },
   "ms-op18-096-p1": {
    "artist": "Eiichiro Oda",
-   "basis": "manga"
+   "basis": "comic",
+   "print": "OP18-096_p1"
   },
   "ms-op18-119-p1": {
    "artist": "Yoshitaka Amano",
@@ -1874,6 +2039,11 @@
    "artist": "HIRADO SANPEI",
    "print": "ST01-007_p5_EN",
    "basis": "image"
+  },
+  "ms-st01-012-p3": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "ST01-012_p3"
   },
   "ms-st02-007-p2": {
    "artist": "otton",
@@ -2860,10 +3030,20 @@
    "print": "OP12-119_p2_EN",
    "basis": "image"
   },
+  "pr-p-037": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "P-037"
+  },
   "pr-p-041": {
    "artist": "K Akagishi",
    "print": "P-041_EN",
    "basis": "image"
+  },
+  "pr-p-043": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "P-043"
   },
   "pr-p-080": {
    "artist": "Koushi Rokushiro",
@@ -3114,6 +3294,11 @@
    "artist": "nuisuke",
    "print": "OP05-086_p1_EN",
    "basis": "image"
+  },
+  "yamato-eb02-006-serial": {
+   "artist": "Eiichiro Oda",
+   "basis": "comic",
+   "print": "EB02-006_p2"
   },
   "yamato-op01-121-tc2024": {
    "artist": "Berry Verrine",
