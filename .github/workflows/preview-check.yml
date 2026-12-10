@@ -88,6 +88,7 @@ jobs:
           expect "illustrator section in the app" 200 /               'Illustrator credit on a card'
           expect "illustrators tab in the app" 200 /                  'data-tab="illustrators"'
           expect "illustrators page"    200 /s/illustrators/          'id="eiichiro-oda"'
+          expect "Oda listed first"     200 /s/illustrators/          'class="ill-index"><a href="#eiichiro-oda">'
           expect "illustrators in the card index" 200 /assets/cards-index.json '"a":"MOROI"'
           expect "illustrator filter in collection" 200 /assets/account-app.js 'lpa-artist'
           expect "manga cover card credits Oda" 200 /card/monkey-d-luffy-p-033/ '<dt>Illustrator</dt><dd>Eiichiro Oda</dd>'
