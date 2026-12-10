@@ -820,6 +820,21 @@ body{background:#000}
 .feat .hero-f .frame{box-shadow:0 0 0 2px var(--gold-line)}
 .feat .shuf:hover{box-shadow:0 12px 28px rgba(255,255,255,.2)}
 .ledger{border:1px solid #262626}
+
+/* ===== Black home screen (the Set Sail page) =====
+   Same flip as the page under the top bar. The caption strip on the card stack was already dark and stays so. */
+#home{--sea:#000;--sea-2:#0f0f0f;--rail:#000;--parchment:#fff;--parchment-2:#f2f2f2;--ink:#000;--ink-soft:#3f3f3f;--rum:#434343;--line:rgba(0,0,0,0.22);--gold:var(--gold-hi);color:var(--parchment)}
+body:has(#home:not([hidden]))::before{background:#000}
+.sitelinks a{color:rgba(255,255,255,0.52)}
+#home{background:radial-gradient(900px 420px at 50% 0%, rgba(255,255,255,0.09), transparent 70%), rgb(0,0,0)}
+#home::after{box-shadow:rgba(0,0,0,0.224) 0px 0px 180px inset}
+.home-title{text-shadow:rgba(0,0,0,0.15) 0px 4px 24px}
+.home-desc{color:rgb(255,255,255)}
+.deck .dcard{background:rgb(0,0,0);box-shadow:rgba(0,0,0,0.165) 0px 18px 40px, rgba(185,185,185,0.15) 0px 0px 0px 2px}
+.sail{box-shadow:rgba(67,67,67,0.133) 0px 10px 30px, rgba(255,255,255,0.024) 0px 0px 0px 2px inset}
+.sail:hover{box-shadow:rgba(255,255,255,0.055) 0px 16px 36px}
+.about-btn{border-color:rgba(185,185,185,0.65);box-shadow:rgba(0,0,0,0.106) 0px 8px 22px}
+#setSail{background:#fff;color:#000;border-color:var(--gold-line)}
 </style>
 
 
