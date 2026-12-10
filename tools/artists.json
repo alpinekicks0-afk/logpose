@@ -1,0 +1,3182 @@
+{
+ "about": "Artist credit for each Log Pose card. Run tools/apply_artists.py after editing. A card that is not listed shows no artist on the site.",
+ "sources": [
+  {
+   "name": "Limitless TCG",
+   "url": "https://onepiece.limitlesstcg.com/cards",
+   "what": "The illustrator listed for each printing of a card."
+  }
+ ],
+ "method": "basis=image: the Log Pose card image was compared with every printing of the same card number on Limitless TCG, and the credit was taken only where one artwork matched clearly (\"print\" is the matching Limitless image). basis=manga: Manga Rare, Manga Leader, Special Manga and Event Manga parallels reuse panels from the manga, so they are credited to Eiichiro Oda's manga artwork. Cards with no clear match, or whose printing has no illustrator listed, are left out rather than guessed.",
+ "checked": "2026-12-09",
+ "cards": {
+  "2627s1-ch-op07-113": {
+   "artist": "Takumi Ishikawa",
+   "print": "OP07-113_p3_EN",
+   "basis": "image"
+  },
+  "2627s1-ch-op12-071": {
+   "artist": "Naruse Uroko",
+   "print": "OP12-071_p1_EN",
+   "basis": "image"
+  },
+  "2627s1-ch-op12-089": {
+   "artist": "Moopic",
+   "print": "OP12-089_p1_EN",
+   "basis": "image"
+  },
+  "2627s1-ch-st12-003": {
+   "artist": "Bashikou",
+   "print": "ST12-003_p2_EN",
+   "basis": "image"
+  },
+  "2627s1-fin-op07-113": {
+   "artist": "Takumi Ishikawa",
+   "print": "OP07-113_p3_EN",
+   "basis": "image"
+  },
+  "2627s1-fin-op12-071": {
+   "artist": "Naruse Uroko",
+   "print": "OP12-071_p1_EN",
+   "basis": "image"
+  },
+  "2627s1-fin-op12-089": {
+   "artist": "Moopic",
+   "print": "OP12-089_p1_EN",
+   "basis": "image"
+  },
+  "2627s1-fin-st12-003": {
+   "artist": "Bashikou",
+   "print": "ST12-003_p2_EN",
+   "basis": "image"
+  },
+  "2627s2-ch-op07-015": {
+   "artist": "Katsuo Tadano",
+   "print": "OP07-015_p3_EN",
+   "basis": "image"
+  },
+  "2627s2-ch-op08-047": {
+   "artist": "Katsuo Tadano",
+   "print": "OP08-047_p1_EN",
+   "basis": "image"
+  },
+  "2627s2-ch-op14-026": {
+   "artist": "nukadokomogera",
+   "print": "OP14-026_p1_EN",
+   "basis": "image"
+  },
+  "2627s2-ch-op14-107": {
+   "artist": "Hashimoto Q",
+   "print": "OP14-107_p2_EN",
+   "basis": "image"
+  },
+  "2627s2-fin-op07-015": {
+   "artist": "Katsuo Tadano",
+   "print": "OP07-015_p3_EN",
+   "basis": "image"
+  },
+  "2627s2-fin-op08-047": {
+   "artist": "Katsuo Tadano",
+   "print": "OP08-047_p1_EN",
+   "basis": "image"
+  },
+  "2627s2-fin-op14-026": {
+   "artist": "nukadokomogera",
+   "print": "OP14-026_p1_EN",
+   "basis": "image"
+  },
+  "2627s2-fin-op14-107": {
+   "artist": "Hashimoto Q",
+   "print": "OP14-107_p2_EN",
+   "basis": "image"
+  },
+  "ace-op13-002-egb26": {
+   "artist": "Akanegumo",
+   "print": "OP13-002_p2_EN",
+   "basis": "image"
+  },
+  "ace-op13-119-tc2026": {
+   "artist": "otton",
+   "print": "OP13-119_p5_EN",
+   "basis": "image"
+  },
+  "beckman-op09-009-regional-s2": {
+   "artist": "Anderson",
+   "print": "OP09-009_p2_EN",
+   "basis": "image"
+  },
+  "bonney-op13-108-tc2026": {
+   "artist": "Hashimoto Q",
+   "print": "OP13-108_p2_EN",
+   "basis": "image"
+  },
+  "borsalino-op02-114-2023": {
+   "artist": "tatsuya",
+   "print": "OP02-114_p2_EN",
+   "basis": "image"
+  },
+  "cavendish-eb01-012-tc2024": {
+   "artist": "Bashikou",
+   "print": "EB01-012_p2_EN",
+   "basis": "image"
+  },
+  "chopper-eb01-006-tc2024": {
+   "artist": "SOWSOW",
+   "print": "EB01-006_p3_EN",
+   "basis": "image"
+  },
+  "chopper-st01-006-3on3-top": {
+   "artist": "TAPIOCA",
+   "print": "ST01-006_p1_EN",
+   "basis": "image"
+  },
+  "chopper-st01-006-3on3-win": {
+   "artist": "TAPIOCA",
+   "print": "ST01-006_p1_EN",
+   "basis": "image"
+  },
+  "chopper-st01-006-tc2023": {
+   "artist": "TAPIOCA",
+   "print": "ST01-006_p1_EN",
+   "basis": "image"
+  },
+  "crocodile-op14-120-regional-2627s1": {
+   "artist": "Akanegumo",
+   "print": "OP14-120_p2_EN",
+   "basis": "image"
+  },
+  "doflamingo-op14-060-ff26": {
+   "artist": "Katsuo Tadano",
+   "print": "OP14-060_p2_EN",
+   "basis": "image"
+  },
+  "enel-op15-060-tc2026": {
+   "artist": "Bashikou",
+   "print": "OP15-060_p2_EN",
+   "basis": "image"
+  },
+  "fin23-epf-op01-052": {
+   "artist": "Nekobayashi",
+   "print": "OP01-052_p2_EN",
+   "basis": "image"
+  },
+  "fin23-epf-op01-101": {
+   "artist": "Hayaken-sarena",
+   "print": "OP01-101_p2_EN",
+   "basis": "image"
+  },
+  "fin23-epf-op02-106": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP02-106_p2_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-027": {
+   "artist": "Naochika Morishita",
+   "print": "P-027_p1_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-028": {
+   "artist": "Sunohara",
+   "print": "P-028_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-029": {
+   "artist": "TAPIOCA",
+   "print": "P-029_p3_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-030": {
+   "artist": "SOWSOW",
+   "print": "P-030_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-031": {
+   "artist": "Sunohara",
+   "print": "P-031_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-032": {
+   "artist": "tasaka",
+   "print": "P-032_EN",
+   "basis": "image"
+  },
+  "fin23-epf-p-034": {
+   "artist": "Hatori Kyoka",
+   "print": "P-034_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-op01-039": {
+   "artist": "Nekobayashi",
+   "print": "OP01-039_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-op01-114": {
+   "artist": "Morechand",
+   "print": "OP01-114_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-op04-100": {
+   "artist": "DAI-XT.",
+   "print": "OP04-100_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-st02-010": {
+   "artist": "Hayaken-sarena",
+   "print": "ST02-010_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-st03-008": {
+   "artist": "BISAI",
+   "print": "ST03-008_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tpp-st10-013": {
+   "artist": "shosuke",
+   "print": "ST10-013_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-op01-039": {
+   "artist": "Nekobayashi",
+   "print": "OP01-039_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-op01-114": {
+   "artist": "Morechand",
+   "print": "OP01-114_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-op04-100": {
+   "artist": "DAI-XT.",
+   "print": "OP04-100_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-st02-010": {
+   "artist": "Hayaken-sarena",
+   "print": "ST02-010_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-st03-008": {
+   "artist": "BISAI",
+   "print": "ST03-008_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppf-st10-013": {
+   "artist": "shosuke",
+   "print": "ST10-013_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-op01-039": {
+   "artist": "Nekobayashi",
+   "print": "OP01-039_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-op01-114": {
+   "artist": "Morechand",
+   "print": "OP01-114_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-op04-100": {
+   "artist": "DAI-XT.",
+   "print": "OP04-100_p2_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-st02-010": {
+   "artist": "Hayaken-sarena",
+   "print": "ST02-010_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-st03-008": {
+   "artist": "BISAI",
+   "print": "ST03-008_p1_EN",
+   "basis": "image"
+  },
+  "fin23-tppw-st10-013": {
+   "artist": "shosuke",
+   "print": "ST10-013_p1_EN",
+   "basis": "image"
+  },
+  "fin24-epf-op05-036": {
+   "artist": "Misa Matoki",
+   "print": "OP05-036_p2_EN",
+   "basis": "image"
+  },
+  "fin24-epf-st03-008": {
+   "artist": "Nijihayashi",
+   "print": "ST03-008_p5_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p2_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p2_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p2_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p1_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p2_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24a-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p1_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p3_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p3_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p3_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p2_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p4_EN",
+   "basis": "image"
+  },
+  "fin24-fin-fin24b-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p1_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24a-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p1_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p3_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p3_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p3_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p2_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p4_EN",
+   "basis": "image"
+  },
+  "fin24-tpp-fin24b-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p1_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24a-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p1_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op01-077": {
+   "artist": "Misa Matoki",
+   "print": "OP01-077_p3_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op05-102": {
+   "artist": "kankurou",
+   "print": "OP05-102_p3_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op06-025": {
+   "artist": "sacanahen",
+   "print": "OP06-025_p3_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op06-092": {
+   "artist": "Misa Matoki",
+   "print": "OP06-092_p2_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op07-064": {
+   "artist": "KAORU HAGIYA",
+   "print": "OP07-064_p4_EN",
+   "basis": "image"
+  },
+  "fin24-win-fin24b-op08-020": {
+   "artist": "Miche(BoureiKoubou)",
+   "print": "OP08-020_p2_EN",
+   "basis": "image"
+  },
+  "fin2526-epf-p-065": {
+   "artist": "Shuhei Miyazaki",
+   "print": "P-065_EN",
+   "basis": "image"
+  },
+  "fin2526-epf-p-069": {
+   "artist": "otton",
+   "print": "P-069_EN",
+   "basis": "image"
+  },
+  "fin2526-epf-p-077": {
+   "artist": "Naruse Uroko",
+   "print": "P-077_EN",
+   "basis": "image"
+  },
+  "fin2526-epf-p-079": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "P-079_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-op07-066": {
+   "artist": "Yosuke Adachi",
+   "print": "OP07-066_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-op07-109": {
+   "artist": "otton",
+   "print": "OP07-109_p4_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-op10-033": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP10-033_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-op10-092": {
+   "artist": "POKImari",
+   "print": "OP10-092_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-st15-005": {
+   "artist": "Melo Kyuba",
+   "print": "ST15-005_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-fin-st17-003": {
+   "artist": "touge369",
+   "print": "ST17-003_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-op07-066": {
+   "artist": "Yosuke Adachi",
+   "print": "OP07-066_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-op07-109": {
+   "artist": "otton",
+   "print": "OP07-109_p4_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-op10-033": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP10-033_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-op10-092": {
+   "artist": "POKImari",
+   "print": "OP10-092_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-st15-005": {
+   "artist": "Melo Kyuba",
+   "print": "ST15-005_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-tpp-st17-003": {
+   "artist": "touge369",
+   "print": "ST17-003_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-op07-066": {
+   "artist": "Yosuke Adachi",
+   "print": "OP07-066_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-op07-109": {
+   "artist": "otton",
+   "print": "OP07-109_p4_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-op10-033": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP10-033_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-op10-092": {
+   "artist": "POKImari",
+   "print": "OP10-092_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-st15-005": {
+   "artist": "Melo Kyuba",
+   "print": "ST15-005_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s1-win-st17-003": {
+   "artist": "touge369",
+   "print": "ST17-003_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-fin-op06-063": {
+   "artist": "Haru Miyajima",
+   "print": "OP06-063_p2_EN",
+   "basis": "image"
+  },
+  "fin2526s2-fin-op09-043": {
+   "artist": "Hashimoto Q",
+   "print": "OP09-043_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-fin-op09-089": {
+   "artist": "KISUKE",
+   "print": "OP09-089_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-fin-op10-107": {
+   "artist": "Denim2",
+   "print": "OP10-107_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-fin-p-069": {
+   "artist": "Sunohara",
+   "print": "P-069_p4_EN",
+   "basis": "image"
+  },
+  "fin2526s2-tpp-op06-063": {
+   "artist": "Haru Miyajima",
+   "print": "OP06-063_p2_EN",
+   "basis": "image"
+  },
+  "fin2526s2-tpp-op09-043": {
+   "artist": "Hashimoto Q",
+   "print": "OP09-043_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-tpp-op09-089": {
+   "artist": "KISUKE",
+   "print": "OP09-089_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-tpp-op10-107": {
+   "artist": "Denim2",
+   "print": "OP10-107_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-tpp-p-069": {
+   "artist": "Sunohara",
+   "print": "P-069_p4_EN",
+   "basis": "image"
+  },
+  "fin2526s2-win-op06-063": {
+   "artist": "Haru Miyajima",
+   "print": "OP06-063_p2_EN",
+   "basis": "image"
+  },
+  "fin2526s2-win-op09-043": {
+   "artist": "Hashimoto Q",
+   "print": "OP09-043_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-win-op09-089": {
+   "artist": "KISUKE",
+   "print": "OP09-089_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-win-op10-107": {
+   "artist": "Denim2",
+   "print": "OP10-107_p1_EN",
+   "basis": "image"
+  },
+  "fin2526s2-win-p-069": {
+   "artist": "Sunohara",
+   "print": "P-069_p4_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-088": {
+   "artist": "ONE PIECE TREASURE CRUISE",
+   "print": "P-088_p3_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-090": {
+   "artist": "Haru Miyajima",
+   "print": "P-090_p1_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-091": {
+   "artist": "ONE PIECE TREASURE CRUISE",
+   "print": "P-091_p1_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-092": {
+   "artist": "ONE PIECE TREASURE CRUISE",
+   "print": "P-092_p3_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-097": {
+   "artist": "tatsuya",
+   "print": "P-097_p1_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-098": {
+   "artist": "Matsumoto Akira",
+   "print": "P-098_p1_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-099": {
+   "artist": "Bashikou",
+   "print": "P-099_p1_EN",
+   "basis": "image"
+  },
+  "fin2627-epf-p-100": {
+   "artist": "Akanegumo",
+   "print": "P-100_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-eb02-054": {
+   "artist": "otton",
+   "print": "EB02-054_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-op10-032": {
+   "artist": "Haru Miyajima",
+   "print": "OP10-032_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-op11-012": {
+   "artist": "Katsuo Tadano",
+   "print": "OP11-012_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-op13-046": {
+   "artist": "tatsuya",
+   "print": "OP13-046_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-op13-067": {
+   "artist": "tasaka",
+   "print": "OP13-067_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-fin-op13-087": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP13-087_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-eb02-054": {
+   "artist": "otton",
+   "print": "EB02-054_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-op10-032": {
+   "artist": "Haru Miyajima",
+   "print": "OP10-032_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-op11-012": {
+   "artist": "Katsuo Tadano",
+   "print": "OP11-012_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-op13-046": {
+   "artist": "tatsuya",
+   "print": "OP13-046_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-op13-067": {
+   "artist": "tasaka",
+   "print": "OP13-067_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-tpp-op13-087": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP13-087_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-eb02-054": {
+   "artist": "otton",
+   "print": "EB02-054_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-op10-032": {
+   "artist": "Haru Miyajima",
+   "print": "OP10-032_p2_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-op11-012": {
+   "artist": "Katsuo Tadano",
+   "print": "OP11-012_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-op13-046": {
+   "artist": "tatsuya",
+   "print": "OP13-046_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-op13-067": {
+   "artist": "tasaka",
+   "print": "OP13-067_p1_EN",
+   "basis": "image"
+  },
+  "fin2627s1-win-op13-087": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP13-087_p1_EN",
+   "basis": "image"
+  },
+  "garp-op13-016-tc2026": {
+   "artist": "Katsuo Tadano",
+   "print": "OP13-016_p2_EN",
+   "basis": "image"
+  },
+  "garp-st06-012-tc2024": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "ST06-012_p1_EN",
+   "basis": "image"
+  },
+  "hancock-op14-112-regional-2627s1": {
+   "artist": "otton",
+   "print": "OP14-112_p3_EN",
+   "basis": "image"
+  },
+  "hancock-op16-032-tc2026": {
+   "artist": "Sunohara",
+   "print": "OP16-032_p2_EN",
+   "basis": "image"
+  },
+  "hibari-op11-010-tc2025": {
+   "artist": "nuisuke",
+   "print": "OP11-010_p2_EN",
+   "basis": "image"
+  },
+  "jack-op08-084-tc2025": {
+   "artist": "tatsuya",
+   "print": "OP08-084_p2_EN",
+   "basis": "image"
+  },
+  "jozu-op02-008-2023": {
+   "artist": "Nekobayashi",
+   "print": "OP02-008_p2_EN",
+   "basis": "image"
+  },
+  "kaido-op01-094-tc2024": {
+   "artist": "KISUKE",
+   "print": "OP01-094_p2_EN",
+   "basis": "image"
+  },
+  "kaido-st04-003-1st-fin23": {
+   "artist": "tatsuya",
+   "print": "ST04-003_p4_EN",
+   "basis": "image"
+  },
+  "kaido-st04-003-2nd-fin23": {
+   "artist": "tatsuya",
+   "print": "ST04-003_p4_EN",
+   "basis": "image"
+  },
+  "kaido-st04-003-3rd-fin23": {
+   "artist": "tatsuya",
+   "print": "ST04-003_p4_EN",
+   "basis": "image"
+  },
+  "katakuri-op03-123-2024": {
+   "artist": "Katsuo Tadano",
+   "print": "OP03-123_p2_EN",
+   "basis": "image"
+  },
+  "kid-p-003-sc23w2": {
+   "artist": "Nijihayashi",
+   "print": "P-003_p1_EN",
+   "basis": "image"
+  },
+  "kid-st10-013-2024": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "ST10-013_p2_EN",
+   "basis": "image"
+  },
+  "koby-op02-098-tc2024": {
+   "artist": "Anderson",
+   "print": "OP02-098_p2_EN",
+   "basis": "image"
+  },
+  "koby-op11-119-tc2025": {
+   "artist": "Minato Sashima",
+   "print": "OP11-119_p2_EN",
+   "basis": "image"
+  },
+  "kujyaku-op11-004-tc2025": {
+   "artist": "Hashimoto Q",
+   "print": "OP11-004_p2_EN",
+   "basis": "image"
+  },
+  "kuzan-op02-096-2023": {
+   "artist": "BISAI",
+   "print": "OP02-096_p2_EN",
+   "basis": "image"
+  },
+  "laboon-eb01-048-tc2025": {
+   "artist": "SOWSOW",
+   "print": "EB01-048_p2_EN",
+   "basis": "image"
+  },
+  "law-op09-069-tc2025": {
+   "artist": "Akanegumo",
+   "print": "OP09-069_p2_EN",
+   "basis": "image"
+  },
+  "law-op10-022-ff26": {
+   "artist": "otton",
+   "print": "OP10-022_p2_EN",
+   "basis": "image"
+  },
+  "law-st10-010-2024": {
+   "artist": "Bashikou",
+   "print": "ST10-010_p1_EN",
+   "basis": "image"
+  },
+  "linlin-op03-114-2024": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "OP03-114_p3_EN",
+   "basis": "image"
+  },
+  "linlin-st07-010-tc2024": {
+   "artist": "Hatori Kyoka",
+   "print": "ST07-010_p1_EN",
+   "basis": "image"
+  },
+  "lucy-op15-002-ff26": {
+   "artist": "Bashikou",
+   "print": "OP15-002_p2_EN",
+   "basis": "image"
+  },
+  "luffy-op11-040-egb26": {
+   "artist": "Bashikou",
+   "print": "OP11-040_p2_EN",
+   "basis": "image"
+  },
+  "luffy-op12-015-tc2025": {
+   "artist": "otton",
+   "print": "OP12-015_p2_EN",
+   "basis": "image"
+  },
+  "luffy-op13-118-tc2026": {
+   "artist": "Makitoshi",
+   "print": "OP13-118_p5_EN",
+   "basis": "image"
+  },
+  "luffy-op15-092-tc2026": {
+   "artist": "Matsumoto Akira",
+   "print": "OP15-092_p2_EN",
+   "basis": "image"
+  },
+  "luffy-op15-119-regional-2627s2": {
+   "artist": "Makitoshi",
+   "print": "OP15-119_p2_EN",
+   "basis": "image"
+  },
+  "luffy-op16-015-tcdec26": {
+   "artist": "Bashikou",
+   "print": "OP16-015_p1_EN",
+   "basis": "image"
+  },
+  "luffy-p-001-sc23w1": {
+   "artist": "Nijihayashi",
+   "print": "P-001_p4_EN",
+   "basis": "image"
+  },
+  "luffy-prb02-005-gold-rb26": {
+   "artist": "Bashikou",
+   "print": "PRB02-005_p3_EN",
+   "basis": "image"
+  },
+  "luffy-prb02-005-rb26": {
+   "artist": "Bashikou",
+   "print": "PRB02-005_p2_EN",
+   "basis": "image"
+  },
+  "luffy-prb02-005-textured-rb26": {
+   "artist": "Bashikou",
+   "print": "PRB02-005_p4_EN",
+   "basis": "image"
+  },
+  "luffy-st10-006-2024": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "ST10-006_p1_EN",
+   "basis": "image"
+  },
+  "marco-op02-018-tc2023": {
+   "artist": "Nakano Haito",
+   "print": "OP02-018_p3_EN",
+   "basis": "image"
+  },
+  "marco-op03-013-2023": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP03-013_p2_EN",
+   "basis": "image"
+  },
+  "mihawk-op01-070-tc2024": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "OP01-070_p2_EN",
+   "basis": "image"
+  },
+  "mihawk-op14-119-regional-2627s1": {
+   "artist": "Akanegumo",
+   "print": "OP14-119_p3_EN",
+   "basis": "image"
+  },
+  "ms-eb01-003-p5": {
+   "artist": "Katsuo Tadano",
+   "print": "EB01-003_p3_EN",
+   "basis": "image"
+  },
+  "ms-eb01-006-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb01-023-p1": {
+   "artist": "Bashikou",
+   "print": "EB01-023_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb01-056-p2": {
+   "artist": "otton",
+   "print": "EB01-056_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb01-057-p2": {
+   "artist": "Akihiro MIYANO",
+   "print": "EB01-057_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb02-028-p1": {
+   "artist": "Denim2",
+   "print": "EB02-028_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb02-052-p2": {
+   "artist": "Bashikou",
+   "print": "EB02-052_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb02-061-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb02-061-p3": {
+   "artist": "Makitoshi",
+   "print": "EB02-061_p3_EN",
+   "basis": "image"
+  },
+  "ms-eb03-003-p2": {
+   "artist": "Hashimoto Q",
+   "print": "EB03-003_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-018-p2": {
+   "artist": "Denim2",
+   "print": "EB03-018_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-024-p2": {
+   "artist": "Haru Miyajima",
+   "print": "EB03-024_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-026-p2": {
+   "artist": "Sunohara",
+   "print": "EB03-026_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-031-p2": {
+   "artist": "Sunohara",
+   "print": "EB03-031_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-042-p2": {
+   "artist": "sacanahen",
+   "print": "EB03-042_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-045-p2": {
+   "artist": "Bashikou",
+   "print": "EB03-045_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-053-p2": {
+   "artist": "Naruse Uroko",
+   "print": "EB03-053_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-055-p2": {
+   "artist": "Hashimoto Q",
+   "print": "EB03-055_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb03-061-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb04-003-p1": {
+   "artist": "Bashikou",
+   "print": "EB04-003_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb04-007-p2": {
+   "artist": "Fo Ihara/INO Ltd.",
+   "print": "EB04-007_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb04-039-p1": {
+   "artist": "Bashikou",
+   "print": "EB04-039_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb04-044-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb04-054-p1": {
+   "artist": "Katsuo Tadano",
+   "print": "EB04-054_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb05-010-mangaleader": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb05-014-manga": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-eb05sp-eb05-006": {
+   "artist": "Sunohara",
+   "print": "EB05-006_p2_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-eb05-031": {
+   "artist": "Hashimoto Q",
+   "print": "EB05-031_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-eb05-055": {
+   "artist": "Kentaro Yabuki",
+   "print": "EB05-055_p3_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-op14-033": {
+   "artist": "Bashikou",
+   "print": "OP14-033_p4_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-op17-081": {
+   "artist": "Hashimoto Q",
+   "print": "OP17-081_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-op17-109": {
+   "artist": "Akanegumo",
+   "print": "OP17-109_p1_EN",
+   "basis": "image"
+  },
+  "ms-eb05sp-st17-004": {
+   "artist": "Sunohara",
+   "print": "ST17-004_p2_EN",
+   "basis": "image"
+  },
+  "ms-op01-016-p4": {
+   "artist": "S-KINOKO",
+   "print": "OP01-016_p4_EN",
+   "basis": "image"
+  },
+  "ms-op01-016-p8": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op01-035-p2": {
+   "artist": "Denim2",
+   "print": "OP01-035_p4_EN",
+   "basis": "image"
+  },
+  "ms-op01-047-p2": {
+   "artist": "Anderson",
+   "print": "OP01-047_p2_EN",
+   "basis": "image"
+  },
+  "ms-op01-073-p2": {
+   "artist": "tatsuya",
+   "print": "OP01-073_p2_EN",
+   "basis": "image"
+  },
+  "ms-op01-078-p2": {
+   "artist": "Sunohara",
+   "print": "OP01-078_p2_EN",
+   "basis": "image"
+  },
+  "ms-op01-120-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op01-121-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP01-121_p2_EN",
+   "basis": "image"
+  },
+  "ms-op02-004-p2": {
+   "artist": "Hayaken-sarena",
+   "print": "OP02-004_p2_EN",
+   "basis": "image"
+  },
+  "ms-op02-013-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op02-013-p3": {
+   "artist": "Tacchan",
+   "print": "OP02-013_p3_EN",
+   "basis": "image"
+  },
+  "ms-op02-085-p2": {
+   "artist": "Anderson",
+   "print": "OP02-085_p2_EN",
+   "basis": "image"
+  },
+  "ms-op02-099-p2": {
+   "artist": "DAI-XT.",
+   "print": "OP02-099_p3_EN",
+   "basis": "image"
+  },
+  "ms-op02-120-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP02-120_p2_EN",
+   "basis": "image"
+  },
+  "ms-op03-003-p1": {
+   "artist": "Denim2",
+   "print": "OP03-003_p1_EN",
+   "basis": "image"
+  },
+  "ms-op03-008-p1": {
+   "artist": "Anderson",
+   "print": "OP03-008_p1_EN",
+   "basis": "image"
+  },
+  "ms-op03-078-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP03-078_p2_EN",
+   "basis": "image"
+  },
+  "ms-op03-092-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP03-092_p2_EN",
+   "basis": "image"
+  },
+  "ms-op03-112-p4": {
+   "artist": "nuisuke",
+   "print": "OP03-112_p2_EN",
+   "basis": "image"
+  },
+  "ms-op03-114-p2": {
+   "artist": "otton",
+   "print": "OP03-114_p2_EN",
+   "basis": "image"
+  },
+  "ms-op03-122-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op04-024-p2": {
+   "artist": "SOWSOW",
+   "print": "OP04-024_p2_EN",
+   "basis": "image"
+  },
+  "ms-op04-044-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP04-044_p2_EN",
+   "basis": "image"
+  },
+  "ms-op04-064-p2": {
+   "artist": "Hatori Kyoka",
+   "print": "OP04-064_p2_EN",
+   "basis": "image"
+  },
+  "ms-op04-083-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op04-119-p2": {
+   "artist": "Sunohara",
+   "print": "OP04-119_p2_EN",
+   "basis": "image"
+  },
+  "ms-op05-051-p2": {
+   "artist": "Ryuda",
+   "print": "OP05-051_p2_EN",
+   "basis": "image"
+  },
+  "ms-op05-067-p4": {
+   "artist": "otton",
+   "print": "OP05-067_p3_EN",
+   "basis": "image"
+  },
+  "ms-op05-069-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op05-074-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op05-074-p3": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "OP05-074_p3_EN",
+   "basis": "image"
+  },
+  "ms-op05-091-p2": {
+   "artist": "Bashikou",
+   "print": "OP05-091_p2_EN",
+   "basis": "image"
+  },
+  "ms-op05-091-p4": {
+   "artist": "Hashimoto Q",
+   "print": "OP05-091_p4_EN",
+   "basis": "image"
+  },
+  "ms-op05-093-p2": {
+   "artist": "Anderson",
+   "print": "OP05-093_p2_EN",
+   "basis": "image"
+  },
+  "ms-op05-100-p2": {
+   "artist": "S-KINOKO",
+   "print": "OP05-100_p2_EN",
+   "basis": "image"
+  },
+  "ms-op05-119-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op06-007-p2": {
+   "artist": "otton",
+   "print": "OP06-007_p2_EN",
+   "basis": "image"
+  },
+  "ms-op06-047-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP06-047_p4_EN",
+   "basis": "image"
+  },
+  "ms-op06-050-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP06-050_p2_EN",
+   "basis": "image"
+  },
+  "ms-op06-093-p5": {
+   "artist": "Hashimoto Q",
+   "print": "OP06-093_p4_EN",
+   "basis": "image"
+  },
+  "ms-op06-101-p2": {
+   "artist": "otton",
+   "print": "OP06-101_p2_EN",
+   "basis": "image"
+  },
+  "ms-op06-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op06-119-p2": {
+   "artist": "otton",
+   "print": "OP06-119_p2_EN",
+   "basis": "image"
+  },
+  "ms-op06-119-p3": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op07-015-p2": {
+   "artist": "Anderson",
+   "print": "OP07-015_p2_EN",
+   "basis": "image"
+  },
+  "ms-op07-021-p2": {
+   "artist": "Bashikou",
+   "print": "OP07-021_p1_EN",
+   "basis": "image"
+  },
+  "ms-op07-046-p2": {
+   "artist": "Bashikou",
+   "print": "OP07-046_p2_EN",
+   "basis": "image"
+  },
+  "ms-op07-051-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op07-051-p3": {
+   "artist": "Sunohara",
+   "print": "OP07-051_p3_EN",
+   "basis": "image"
+  },
+  "ms-op07-085-p2": {
+   "artist": "Sunohara",
+   "print": "OP07-085_p2_EN",
+   "basis": "image"
+  },
+  "ms-op07-109-p2": {
+   "artist": "TakeuchiRyosuke",
+   "print": "OP07-109_p3_EN",
+   "basis": "image"
+  },
+  "ms-op07-111-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP07-111_p2_EN",
+   "basis": "image"
+  },
+  "ms-op07-118-p2": {
+   "artist": "phima",
+   "print": "OP07-118_p2_EN",
+   "basis": "image"
+  },
+  "ms-op08-023-p2": {
+   "artist": "Sunohara",
+   "print": "OP08-023_p2_EN",
+   "basis": "image"
+  },
+  "ms-op08-052-p2": {
+   "artist": "tatsuya",
+   "print": "OP08-052_p2_EN",
+   "basis": "image"
+  },
+  "ms-op08-106-p2": {
+   "artist": "otton",
+   "print": "OP08-106_p2_EN",
+   "basis": "image"
+  },
+  "ms-op08-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-004-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-005-p1": {
+   "artist": "Anderson",
+   "print": "OP09-005_p1_EN",
+   "basis": "image"
+  },
+  "ms-op09-009-p3": {
+   "artist": "Matsumoto Akira",
+   "print": "OP09-009_p3_EN",
+   "basis": "image"
+  },
+  "ms-op09-013-p2": {
+   "artist": "Bashikou",
+   "print": "OP09-013_p1_EN",
+   "basis": "image"
+  },
+  "ms-op09-015-p1": {
+   "artist": "Bashikou",
+   "print": "OP09-015_p1_EN",
+   "basis": "image"
+  },
+  "ms-op09-020-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-037-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP09-037_p2_EN",
+   "basis": "image"
+  },
+  "ms-op09-051-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-057-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-078-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-093-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-096-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-119-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op09-119-p3": {
+   "artist": "Bashikou",
+   "print": "OP09-119_p3_EN",
+   "basis": "image"
+  },
+  "ms-op10-019-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op10-030-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP10-030_p2_EN",
+   "basis": "image"
+  },
+  "ms-op10-045-p2": {
+   "artist": "Sunohara",
+   "print": "OP10-045_p2_EN",
+   "basis": "image"
+  },
+  "ms-op10-063-p1": {
+   "artist": "Denim2",
+   "print": "OP10-063_p1_EN",
+   "basis": "image"
+  },
+  "ms-op10-065-p1": {
+   "artist": "Denim2",
+   "print": "OP10-065_p1_EN",
+   "basis": "image"
+  },
+  "ms-op10-082-p2": {
+   "artist": "Bashikou",
+   "print": "OP10-082_p2_EN",
+   "basis": "image"
+  },
+  "ms-op10-119-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op10-119-p3": {
+   "artist": "Makitoshi",
+   "print": "OP10-119_p3_EN",
+   "basis": "image"
+  },
+  "ms-op11-018-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op11-058-p1": {
+   "artist": "nukadokomogera",
+   "print": "OP11-058_p1_EN",
+   "basis": "image"
+  },
+  "ms-op11-067-p3": {
+   "artist": "Katsuo Tadano",
+   "print": "OP11-067_p3_EN",
+   "basis": "image"
+  },
+  "ms-op11-080-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op11-106-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP11-106_p3_EN",
+   "basis": "image"
+  },
+  "ms-op11-114-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op11-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op12-014-p2": {
+   "artist": "Sunohara",
+   "print": "OP12-014_p2_EN",
+   "basis": "image"
+  },
+  "ms-op12-030-p2": {
+   "artist": "Sunohara",
+   "print": "OP12-030_p2_EN",
+   "basis": "image"
+  },
+  "ms-op12-037-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op12-056-p2": {
+   "artist": "Fo Ihara/INO Ltd.",
+   "print": "OP12-056_p2_EN",
+   "basis": "image"
+  },
+  "ms-op12-060-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op12-108-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP12-108_p2_EN",
+   "basis": "image"
+  },
+  "ms-op12-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-012-p1": {
+   "artist": "Sunohara",
+   "print": "OP13-012_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-028-p2": {
+   "artist": "Bashikou",
+   "print": "OP13-028_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-031-p1": {
+   "artist": "Hashimoto Q",
+   "print": "OP13-031_p1_EN",
+   "basis": "image"
+  },
+  "ms-op13-037-p1": {
+   "artist": "Anderson",
+   "print": "OP13-037_p1_EN",
+   "basis": "image"
+  },
+  "ms-op13-042-p2": {
+   "artist": "Katsuo Tadano",
+   "print": "OP13-042_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-076-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-080-p2": {
+   "artist": "Gege Akutami",
+   "print": "OP13-080_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-083-p2": {
+   "artist": "Gege Akutami",
+   "print": "OP13-083_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-084-p2": {
+   "artist": "Gege Akutami",
+   "print": "OP13-084_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-089-p2": {
+   "artist": "Gege Akutami",
+   "print": "OP13-089_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-091-p2": {
+   "artist": "Gege Akutami",
+   "print": "OP13-091_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-113-p2": {
+   "artist": "Hashimoto Q",
+   "print": "OP13-113_p2_EN",
+   "basis": "image"
+  },
+  "ms-op13-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-118-p3": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-119-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-119-p3": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-120-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op13-120-p3": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op14-029-p1": {
+   "artist": "Hashimoto Q",
+   "print": "OP14-029_p2_EN",
+   "basis": "image"
+  },
+  "ms-op14-084-p2": {
+   "artist": "Sunohara",
+   "print": "OP14-084_p2_EN",
+   "basis": "image"
+  },
+  "ms-op14-096-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op14-108-p3": {
+   "artist": "sakai/INO Ltd.",
+   "print": "OP14-108_p3_EN",
+   "basis": "image"
+  },
+  "ms-op14-112-p2": {
+   "artist": "otton",
+   "print": "OP14-112_p2_EN",
+   "basis": "image"
+  },
+  "ms-op14-118-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op14-119-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op15-077-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op15-116-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op15-118-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op16-011-p1": {
+   "artist": "tessy",
+   "print": "OP16-011_p1_EN",
+   "basis": "image"
+  },
+  "ms-op16-063-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op16-065-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op16-073-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op16-098-p2": {
+   "artist": "sakai/INO Ltd.",
+   "print": "OP16-098_p2_EN",
+   "basis": "image"
+  },
+  "ms-op16-116-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-005-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-022-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-037-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-040-p1": {
+   "artist": "Bashikou",
+   "print": "OP17-040_p1_EN",
+   "basis": "image"
+  },
+  "ms-op17-040-p2": {
+   "artist": "akagi",
+   "print": "OP17-040_p2_EN",
+   "basis": "image"
+  },
+  "ms-op17-062-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-062-p3": {
+   "artist": "KEISUKE ITAGAKI",
+   "print": "OP17-062_p3_EN",
+   "basis": "image"
+  },
+  "ms-op17-079-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-112-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op17-119-p2": {
+   "artist": "Yoshitaka Amano",
+   "print": "OP17-119_p2_EN",
+   "basis": "image"
+  },
+  "ms-op17-119-p3": {
+   "artist": "Yoshitaka Amano",
+   "print": "OP17-119_p2_EN",
+   "basis": "image"
+  },
+  "ms-op18-031-manga": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op18-049-p1": {
+   "artist": "Sunohara",
+   "print": "OP18-049_p1_EN",
+   "basis": "image"
+  },
+  "ms-op18-060-p2": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op18-084-p2": {
+   "artist": "Sunohara",
+   "print": "OP18-084_p2_EN",
+   "basis": "image"
+  },
+  "ms-op18-096-p1": {
+   "artist": "Eiichiro Oda (manga artwork)",
+   "basis": "manga"
+  },
+  "ms-op18-119-p1": {
+   "artist": "Yoshitaka Amano",
+   "print": "OP18-119_p1_EN",
+   "basis": "image"
+  },
+  "ms-op18-119-p2": {
+   "artist": "Yoshitaka Amano",
+   "print": "OP18-119_p2_EN",
+   "basis": "image"
+  },
+  "ms-p-084-p1": {
+   "artist": "Bashikou",
+   "print": "P-084_p2_EN",
+   "basis": "image"
+  },
+  "ms-p-105-p1": {
+   "artist": "Katsuo Tadano",
+   "print": "P-105_p1_EN",
+   "basis": "image"
+  },
+  "ms-p-107-p1": {
+   "artist": "Fo Ihara/INO Ltd.",
+   "print": "P-107_p1_EN",
+   "basis": "image"
+  },
+  "ms-prb02-006-p2": {
+   "artist": "Hashimoto Q",
+   "print": "PRB02-006_p2_EN",
+   "basis": "image"
+  },
+  "ms-prb02-014-p2": {
+   "artist": "Bashikou",
+   "print": "PRB02-014_p2_EN",
+   "basis": "image"
+  },
+  "ms-st01-007-p3": {
+   "artist": "HIRADO SANPEI",
+   "print": "ST01-007_p5_EN",
+   "basis": "image"
+  },
+  "ms-st02-007-p2": {
+   "artist": "otton",
+   "print": "ST02-007_p4_EN",
+   "basis": "image"
+  },
+  "ms-st03-004-p1": {
+   "artist": "Anderson",
+   "print": "ST03-004_p2_EN",
+   "basis": "image"
+  },
+  "ms-st04-005-p1": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST04-005_p2_EN",
+   "basis": "image"
+  },
+  "ms-st06-006-p2": {
+   "artist": "Hashimoto Q",
+   "print": "ST06-006_p4_EN",
+   "basis": "image"
+  },
+  "ms-st10-010-p2": {
+   "artist": "Peach Momoko",
+   "print": "ST10-010_p2_EN",
+   "basis": "image"
+  },
+  "ms-st12-012-p1": {
+   "artist": "Hashimoto Q",
+   "print": "ST12-012_p1_EN",
+   "basis": "image"
+  },
+  "ms-st13-011-p2": {
+   "artist": "otton",
+   "print": "ST13-011_p2_EN",
+   "basis": "image"
+  },
+  "ms-st14-003-p1": {
+   "artist": "otton",
+   "print": "ST14-003_p1_EN",
+   "basis": "image"
+  },
+  "ms-st15-002-p1": {
+   "artist": "Bashikou",
+   "print": "ST15-002_p1_EN",
+   "basis": "image"
+  },
+  "ms-st15-005-p5": {
+   "artist": "Hashimoto Q",
+   "print": "ST15-005_p4_EN",
+   "basis": "image"
+  },
+  "ms-st16-004-p1": {
+   "artist": "Sunohara",
+   "print": "ST16-004_p1_EN",
+   "basis": "image"
+  },
+  "ms-st18-001-p1": {
+   "artist": "Hashimoto Q",
+   "print": "ST18-001_p1_EN",
+   "basis": "image"
+  },
+  "ms-st18-004-p1": {
+   "artist": "Midori Matsuda",
+   "print": "ST18-004_p1_EN",
+   "basis": "image"
+  },
+  "ms-st18-004-p2": {
+   "artist": "Hashimoto Q",
+   "print": "ST18-004_p2_EN",
+   "basis": "image"
+  },
+  "ms-st18-005-p1": {
+   "artist": "otton",
+   "print": "ST18-005_p1_EN",
+   "basis": "image"
+  },
+  "ms-st24-004-p1": {
+   "artist": "Mii Akio",
+   "print": "ST24-004_p1_EN",
+   "basis": "image"
+  },
+  "ms-st26-005-p1": {
+   "artist": "Bashikou",
+   "print": "ST26-005_p1_EN",
+   "basis": "image"
+  },
+  "ms-st27-005-p1": {
+   "artist": "Bashikou",
+   "print": "ST27-005_p1_EN",
+   "basis": "image"
+  },
+  "ms-st31-004-p1": {
+   "artist": "Bashikou",
+   "print": "ST31-004_p1_EN",
+   "basis": "image"
+  },
+  "ms-st32-002-p1": {
+   "artist": "sakai/INO Ltd.",
+   "print": "ST32-002_p1_EN",
+   "basis": "image"
+  },
+  "ms-st34-004-p1": {
+   "artist": "kudo sakiko",
+   "print": "ST34-004_p1_EN",
+   "basis": "image"
+  },
+  "nami-op09-050-regional-s1": {
+   "artist": "MOROI",
+   "print": "OP09-050_p2_EN",
+   "basis": "image"
+  },
+  "nami-op14-031-tc2026": {
+   "artist": "Hashimoto Q",
+   "print": "OP14-031_p2_EN",
+   "basis": "image"
+  },
+  "nami-op15-108-regional-2627s2": {
+   "artist": "otton",
+   "print": "OP15-108_p2_EN",
+   "basis": "image"
+  },
+  "newgate-op02-004-2023": {
+   "artist": "tasaka",
+   "print": "OP02-004_p3_EN",
+   "basis": "image"
+  },
+  "off23-ch-op02-035": {
+   "artist": "DAI-XT.",
+   "print": "OP02-035_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-op02-098": {
+   "artist": "Nijihayashi",
+   "print": "OP02-098_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-st01-004": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST01-004_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-st03-014": {
+   "artist": "DAI-XT.",
+   "print": "ST03-014_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-st04-008": {
+   "artist": "Hayaken-sarena",
+   "print": "ST04-008_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-st07-008": {
+   "artist": "Nekobayashi",
+   "print": "ST07-008_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op01-006": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP01-006_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op02-053": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP02-053_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op03-026": {
+   "artist": "kankurou",
+   "print": "OP03-026_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op03-069": {
+   "artist": "kankurou",
+   "print": "OP03-069_p1_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op03-086": {
+   "artist": "kankurou",
+   "print": "OP03-086_p2_EN",
+   "basis": "image"
+  },
+  "off23-ch-v2-op03-109": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP03-109_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-op02-035": {
+   "artist": "DAI-XT.",
+   "print": "OP02-035_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-op02-098": {
+   "artist": "Nijihayashi",
+   "print": "OP02-098_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-st01-004": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST01-004_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-st03-014": {
+   "artist": "DAI-XT.",
+   "print": "ST03-014_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-st04-008": {
+   "artist": "Hayaken-sarena",
+   "print": "ST04-008_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-st07-008": {
+   "artist": "Nekobayashi",
+   "print": "ST07-008_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op01-006": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP01-006_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op02-053": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP02-053_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op03-026": {
+   "artist": "kankurou",
+   "print": "OP03-026_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op03-069": {
+   "artist": "kankurou",
+   "print": "OP03-069_p1_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op03-086": {
+   "artist": "kankurou",
+   "print": "OP03-086_p2_EN",
+   "basis": "image"
+  },
+  "off23-fin-v2-op03-109": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP03-109_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v1-op03-089": {
+   "artist": "DAI-XT.",
+   "print": "OP03-089_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v1-op03-102": {
+   "artist": "Nijihayashi",
+   "print": "OP03-102_p2_EN",
+   "basis": "image"
+  },
+  "off24-ch-v1-st01-015": {
+   "artist": "Makitoshi",
+   "print": "ST01-015_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v2-p-001": {
+   "artist": "tasaka",
+   "print": "P-001_p6_EN",
+   "basis": "image"
+  },
+  "off24-ch-v2-p-003": {
+   "artist": "tasaka",
+   "print": "P-003_p2_EN",
+   "basis": "image"
+  },
+  "off24-ch-v2-p-041": {
+   "artist": "tasaka",
+   "print": "P-041_p3_EN",
+   "basis": "image"
+  },
+  "off24-ch-v2-st03-008": {
+   "artist": "tasaka",
+   "print": "ST03-008_p4_EN",
+   "basis": "image"
+  },
+  "off24-ch-v3-op01-015": {
+   "artist": "Bashikou",
+   "print": "OP01-015_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v3-op02-063": {
+   "artist": "TAPIOCA",
+   "print": "OP02-063_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v3-op06-110": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP06-110_p1_EN",
+   "basis": "image"
+  },
+  "off24-ch-v3-op07-091": {
+   "artist": "Nijihayashi",
+   "print": "OP07-091_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v1-op03-089": {
+   "artist": "DAI-XT.",
+   "print": "OP03-089_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v1-op03-102": {
+   "artist": "Nijihayashi",
+   "print": "OP03-102_p2_EN",
+   "basis": "image"
+  },
+  "off24-fin-v1-st01-015": {
+   "artist": "Makitoshi",
+   "print": "ST01-015_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v2-p-001": {
+   "artist": "tasaka",
+   "print": "P-001_p6_EN",
+   "basis": "image"
+  },
+  "off24-fin-v2-p-003": {
+   "artist": "tasaka",
+   "print": "P-003_p2_EN",
+   "basis": "image"
+  },
+  "off24-fin-v2-p-041": {
+   "artist": "tasaka",
+   "print": "P-041_p3_EN",
+   "basis": "image"
+  },
+  "off24-fin-v2-st03-008": {
+   "artist": "tasaka",
+   "print": "ST03-008_p4_EN",
+   "basis": "image"
+  },
+  "off24-fin-v3-op01-015": {
+   "artist": "Bashikou",
+   "print": "OP01-015_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v3-op02-063": {
+   "artist": "TAPIOCA",
+   "print": "OP02-063_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v3-op06-110": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP06-110_p1_EN",
+   "basis": "image"
+  },
+  "off24-fin-v3-op07-091": {
+   "artist": "Nijihayashi",
+   "print": "OP07-091_p1_EN",
+   "basis": "image"
+  },
+  "off2526s1-ch-eb01-043": {
+   "artist": "BISAI",
+   "print": "EB01-043_p1_EN",
+   "basis": "image"
+  },
+  "off2526s1-ch-op07-021": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP07-021_p2_EN",
+   "basis": "image"
+  },
+  "off2526s1-ch-op09-106": {
+   "artist": "Nico-Tine",
+   "print": "OP09-106_p1_EN",
+   "basis": "image"
+  },
+  "off2526s1-ch-p-078": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "P-078_EN",
+   "basis": "image"
+  },
+  "off2526s1-fin-eb01-043": {
+   "artist": "BISAI",
+   "print": "EB01-043_p1_EN",
+   "basis": "image"
+  },
+  "off2526s1-fin-op07-021": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP07-021_p2_EN",
+   "basis": "image"
+  },
+  "off2526s1-fin-op09-106": {
+   "artist": "Nico-Tine",
+   "print": "OP09-106_p1_EN",
+   "basis": "image"
+  },
+  "off2526s1-fin-p-078": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "P-078_EN",
+   "basis": "image"
+  },
+  "off2526s2-ch-eb01-003": {
+   "artist": "K Akagishi",
+   "print": "EB01-003_p2_EN",
+   "basis": "image"
+  },
+  "off2526s2-ch-op07-047": {
+   "artist": "Bashikou",
+   "print": "OP07-047_p2_EN",
+   "basis": "image"
+  },
+  "off2526s2-ch-p-085": {
+   "artist": "Naruse Uroko",
+   "print": "P-085_EN",
+   "basis": "image"
+  },
+  "off2526s2-fin-eb01-003": {
+   "artist": "K Akagishi",
+   "print": "EB01-003_p2_EN",
+   "basis": "image"
+  },
+  "off2526s2-fin-op07-047": {
+   "artist": "Bashikou",
+   "print": "OP07-047_p2_EN",
+   "basis": "image"
+  },
+  "off2526s2-fin-p-085": {
+   "artist": "Naruse Uroko",
+   "print": "P-085_EN",
+   "basis": "image"
+  },
+  "on23-ch-op02-035": {
+   "artist": "DAI-XT.",
+   "print": "OP02-035_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-op02-098": {
+   "artist": "Nijihayashi",
+   "print": "OP02-098_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-st01-004": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST01-004_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-st03-014": {
+   "artist": "DAI-XT.",
+   "print": "ST03-014_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-st04-008": {
+   "artist": "Hayaken-sarena",
+   "print": "ST04-008_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-st07-008": {
+   "artist": "Nekobayashi",
+   "print": "ST07-008_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op01-006": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP01-006_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op02-053": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP02-053_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op03-026": {
+   "artist": "kankurou",
+   "print": "OP03-026_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op03-069": {
+   "artist": "kankurou",
+   "print": "OP03-069_p1_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op03-086": {
+   "artist": "kankurou",
+   "print": "OP03-086_p2_EN",
+   "basis": "image"
+  },
+  "on23-ch-v2-op03-109": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP03-109_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-op02-035": {
+   "artist": "DAI-XT.",
+   "print": "OP02-035_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-op02-098": {
+   "artist": "Nijihayashi",
+   "print": "OP02-098_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-st01-004": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST01-004_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-st03-014": {
+   "artist": "DAI-XT.",
+   "print": "ST03-014_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-st04-008": {
+   "artist": "Hayaken-sarena",
+   "print": "ST04-008_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-st07-008": {
+   "artist": "Nekobayashi",
+   "print": "ST07-008_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op01-006": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP01-006_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op02-053": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP02-053_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op03-026": {
+   "artist": "kankurou",
+   "print": "OP03-026_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op03-069": {
+   "artist": "kankurou",
+   "print": "OP03-069_p1_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op03-086": {
+   "artist": "kankurou",
+   "print": "OP03-086_p2_EN",
+   "basis": "image"
+  },
+  "on23-fin-v2-op03-109": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP03-109_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v1-op03-089": {
+   "artist": "DAI-XT.",
+   "print": "OP03-089_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v1-op03-102": {
+   "artist": "Nijihayashi",
+   "print": "OP03-102_p2_EN",
+   "basis": "image"
+  },
+  "on24-ch-v1-st01-015": {
+   "artist": "Makitoshi",
+   "print": "ST01-015_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v2-p-001": {
+   "artist": "tasaka",
+   "print": "P-001_p6_EN",
+   "basis": "image"
+  },
+  "on24-ch-v2-p-003": {
+   "artist": "tasaka",
+   "print": "P-003_p2_EN",
+   "basis": "image"
+  },
+  "on24-ch-v2-p-041": {
+   "artist": "tasaka",
+   "print": "P-041_p3_EN",
+   "basis": "image"
+  },
+  "on24-ch-v2-st03-008": {
+   "artist": "tasaka",
+   "print": "ST03-008_p4_EN",
+   "basis": "image"
+  },
+  "on24-ch-v3-op01-015": {
+   "artist": "Bashikou",
+   "print": "OP01-015_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v3-op02-063": {
+   "artist": "TAPIOCA",
+   "print": "OP02-063_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v3-op06-110": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP06-110_p1_EN",
+   "basis": "image"
+  },
+  "on24-ch-v3-op07-091": {
+   "artist": "Nijihayashi",
+   "print": "OP07-091_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v1-op03-089": {
+   "artist": "DAI-XT.",
+   "print": "OP03-089_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v1-op03-102": {
+   "artist": "Nijihayashi",
+   "print": "OP03-102_p2_EN",
+   "basis": "image"
+  },
+  "on24-fin-v1-st01-015": {
+   "artist": "Makitoshi",
+   "print": "ST01-015_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v2-p-001": {
+   "artist": "tasaka",
+   "print": "P-001_p6_EN",
+   "basis": "image"
+  },
+  "on24-fin-v2-p-003": {
+   "artist": "tasaka",
+   "print": "P-003_p2_EN",
+   "basis": "image"
+  },
+  "on24-fin-v2-p-041": {
+   "artist": "tasaka",
+   "print": "P-041_p3_EN",
+   "basis": "image"
+  },
+  "on24-fin-v2-st03-008": {
+   "artist": "tasaka",
+   "print": "ST03-008_p4_EN",
+   "basis": "image"
+  },
+  "on24-fin-v3-op01-015": {
+   "artist": "Bashikou",
+   "print": "OP01-015_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v3-op02-063": {
+   "artist": "TAPIOCA",
+   "print": "OP02-063_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v3-op06-110": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP06-110_p1_EN",
+   "basis": "image"
+  },
+  "on24-fin-v3-op07-091": {
+   "artist": "Nijihayashi",
+   "print": "OP07-091_p1_EN",
+   "basis": "image"
+  },
+  "on2526s1-ch-eb01-043": {
+   "artist": "BISAI",
+   "print": "EB01-043_p1_EN",
+   "basis": "image"
+  },
+  "on2526s1-ch-op07-021": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP07-021_p2_EN",
+   "basis": "image"
+  },
+  "on2526s1-ch-op09-106": {
+   "artist": "Nico-Tine",
+   "print": "OP09-106_p1_EN",
+   "basis": "image"
+  },
+  "on2526s1-ch-p-078": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "P-078_EN",
+   "basis": "image"
+  },
+  "on2526s1-fin-eb01-043": {
+   "artist": "BISAI",
+   "print": "EB01-043_p1_EN",
+   "basis": "image"
+  },
+  "on2526s1-fin-op07-021": {
+   "artist": "HISASHI HUJIWARA",
+   "print": "OP07-021_p2_EN",
+   "basis": "image"
+  },
+  "on2526s1-fin-op09-106": {
+   "artist": "Nico-Tine",
+   "print": "OP09-106_p1_EN",
+   "basis": "image"
+  },
+  "on2526s1-fin-p-078": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "P-078_EN",
+   "basis": "image"
+  },
+  "on2526s2-ch-eb01-003": {
+   "artist": "K Akagishi",
+   "print": "EB01-003_p2_EN",
+   "basis": "image"
+  },
+  "on2526s2-ch-op07-047": {
+   "artist": "Bashikou",
+   "print": "OP07-047_p2_EN",
+   "basis": "image"
+  },
+  "on2526s2-ch-p-085": {
+   "artist": "Naruse Uroko",
+   "print": "P-085_EN",
+   "basis": "image"
+  },
+  "on2526s2-fin-eb01-003": {
+   "artist": "K Akagishi",
+   "print": "EB01-003_p2_EN",
+   "basis": "image"
+  },
+  "on2526s2-fin-op07-047": {
+   "artist": "Bashikou",
+   "print": "OP07-047_p2_EN",
+   "basis": "image"
+  },
+  "on2526s2-fin-p-085": {
+   "artist": "Naruse Uroko",
+   "print": "P-085_EN",
+   "basis": "image"
+  },
+  "op05-076-silver-plq25": {
+   "artist": "Bashikou",
+   "print": "OP05-076_p1_EN",
+   "basis": "image"
+  },
+  "op05-076-textured-pl25": {
+   "artist": "Bashikou",
+   "print": "OP05-076_p2_EN",
+   "basis": "image"
+  },
+  "op14-069-1st-fin2627": {
+   "artist": "Oden",
+   "print": "OP14-069_p2_EN",
+   "basis": "image"
+  },
+  "op14-069-2nd-fin2627": {
+   "artist": "Oden",
+   "print": "OP14-069_p2_EN",
+   "basis": "image"
+  },
+  "op14-069-3rd-fin2627": {
+   "artist": "Oden",
+   "print": "OP14-069_p2_EN",
+   "basis": "image"
+  },
+  "perona-op06-093-tc2024": {
+   "artist": "nuisuke",
+   "print": "OP06-093_p2_EN",
+   "basis": "image"
+  },
+  "perona-op14-033-store-egb26": {
+   "artist": "nuisuke",
+   "print": "OP14-033_p2_EN",
+   "basis": "image"
+  },
+  "perona-op14-033-textured-egb26": {
+   "artist": "nuisuke",
+   "print": "OP14-033_p3_EN",
+   "basis": "image"
+  },
+  "pr-eb02-010-p3": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "EB02-010_p3_EN",
+   "basis": "image"
+  },
+  "pr-op01-004-p1": {
+   "artist": "Ono Tako",
+   "print": "OP01-004_p2_EN",
+   "basis": "image"
+  },
+  "pr-op01-006-p1": {
+   "artist": "SOWSOW",
+   "print": "OP01-006_p2_EN",
+   "basis": "image"
+  },
+  "pr-op01-013-p4": {
+   "artist": "Ono Tako",
+   "print": "OP01-013_p4_EN",
+   "basis": "image"
+  },
+  "pr-op01-016-p7": {
+   "artist": "Ono Tako",
+   "print": "OP01-016_p6_EN",
+   "basis": "image"
+  },
+  "pr-op01-017-p2": {
+   "artist": "Ono Tako",
+   "print": "OP01-017_p3_EN",
+   "basis": "image"
+  },
+  "pr-op01-025-p3": {
+   "artist": "Ono Tako",
+   "print": "OP01-025_p4_EN",
+   "basis": "image"
+  },
+  "pr-op02-015-p1": {
+   "artist": "Sunohara",
+   "print": "OP02-015_p1_EN",
+   "basis": "image"
+  },
+  "pr-op03-013-p2": {
+   "artist": "DAI-XT.",
+   "print": "OP03-013_p3_EN",
+   "basis": "image"
+  },
+  "pr-op03-044-p2": {
+   "artist": "UGUME",
+   "print": "OP03-044_p4_EN",
+   "basis": "image"
+  },
+  "pr-op05-030-p2": {
+   "artist": "Nijihayashi",
+   "print": "OP05-030_p1_EN",
+   "basis": "image"
+  },
+  "pr-op05-060-p2": {
+   "artist": "tatsuya",
+   "print": "OP05-060_p2_EN",
+   "basis": "image"
+  },
+  "pr-op05-093-p3": {
+   "artist": "bikku",
+   "print": "OP05-093_p3_EN",
+   "basis": "image"
+  },
+  "pr-op05-119-p8": {
+   "artist": "tatsuya",
+   "print": "OP05-119_p7_JP",
+   "basis": "image"
+  },
+  "pr-op06-118-p4": {
+   "artist": "NIJIMAARC",
+   "print": "OP06-118_p3_EN",
+   "basis": "image"
+  },
+  "pr-op07-051-p4": {
+   "artist": "Hashimoto Q",
+   "print": "OP07-051_p4_EN",
+   "basis": "image"
+  },
+  "pr-op07-051-p5": {
+   "artist": "otton",
+   "print": "OP07-051_p5_EN",
+   "basis": "image"
+  },
+  "pr-op07-053-p3": {
+   "artist": "Shun Saeki",
+   "print": "OP07-053_p4_EN",
+   "basis": "image"
+  },
+  "pr-op07-053-p4": {
+   "artist": "Shun Saeki",
+   "print": "OP07-053_p5_EN",
+   "basis": "image"
+  },
+  "pr-op07-064-p2": {
+   "artist": "Nijihayashi",
+   "print": "OP07-064_p3_EN",
+   "basis": "image"
+  },
+  "pr-op07-073-p1": {
+   "artist": "Futa",
+   "print": "OP07-073_p1_EN",
+   "basis": "image"
+  },
+  "pr-op07-113-p1": {
+   "artist": "Bashikou",
+   "print": "OP07-113_p1_EN",
+   "basis": "image"
+  },
+  "pr-op07-118-p3": {
+   "artist": "Minato Sashima",
+   "print": "OP07-118_p3_EN",
+   "basis": "image"
+  },
+  "pr-op08-069-p2": {
+   "artist": "Nijihayashi",
+   "print": "OP08-069_p2_EN",
+   "basis": "image"
+  },
+  "pr-op08-105-p2": {
+   "artist": "s!on",
+   "print": "OP08-105_p2_EN",
+   "basis": "image"
+  },
+  "pr-op09-001-p3": {
+   "artist": "otton",
+   "print": "OP09-001_p4_JP",
+   "basis": "image"
+  },
+  "pr-op09-001-psa": {
+   "artist": "SENNSU",
+   "print": "OP09-001_p3_EN",
+   "basis": "image"
+  },
+  "pr-op09-004-p7": {
+   "artist": "Bashikou",
+   "print": "OP09-004_p7_JP",
+   "basis": "image"
+  },
+  "pr-op09-027-p2": {
+   "artist": "Demizu Posuka",
+   "print": "OP09-027_p2_EN",
+   "basis": "image"
+  },
+  "pr-op09-027-p3": {
+   "artist": "Demizu Posuka",
+   "print": "OP09-027_p3_EN",
+   "basis": "image"
+  },
+  "pr-op09-042-p3": {
+   "artist": "otton",
+   "print": "OP09-042_p3_JP",
+   "basis": "image"
+  },
+  "pr-op09-051-p4": {
+   "artist": "Anderson",
+   "print": "OP09-051_p6_JP",
+   "basis": "image"
+  },
+  "pr-op09-061-p3": {
+   "artist": "otton",
+   "print": "OP09-061_p3_JP",
+   "basis": "image"
+  },
+  "pr-op09-081-p3": {
+   "artist": "otton",
+   "print": "OP09-081_p3_JP",
+   "basis": "image"
+  },
+  "pr-op09-093-p6": {
+   "artist": "SENNSU",
+   "print": "OP09-093_p6_JP",
+   "basis": "image"
+  },
+  "pr-op09-119-p4": {
+   "artist": "BISAI",
+   "print": "OP09-119_p4_EN",
+   "basis": "image"
+  },
+  "pr-op10-042-p2": {
+   "artist": "Misa Tsutsui",
+   "print": "OP10-042_p2_EN",
+   "basis": "image"
+  },
+  "pr-op11-041-p3": {
+   "artist": "otton",
+   "print": "OP11-041_p3_EN",
+   "basis": "image"
+  },
+  "pr-op11-054-p2": {
+   "artist": "Sunohara",
+   "print": "OP11-054_p2_EN",
+   "basis": "image"
+  },
+  "pr-op11-067-p2": {
+   "artist": "Matsumoto Akira",
+   "print": "OP11-067_p2_EN",
+   "basis": "image"
+  },
+  "pr-op12-020-p4": {
+   "artist": "Makitoshi",
+   "print": "OP12-020_p4_EN",
+   "basis": "image"
+  },
+  "pr-op12-034-p2": {
+   "artist": "Bashikou",
+   "print": "OP12-034_p2_EN",
+   "basis": "image"
+  },
+  "pr-op12-094-p2": {
+   "artist": "Akanegumo",
+   "print": "OP12-094_p2_EN",
+   "basis": "image"
+  },
+  "pr-op12-119-p2": {
+   "artist": "Katsuo Tadano",
+   "print": "OP12-119_p2_EN",
+   "basis": "image"
+  },
+  "pr-p-041": {
+   "artist": "K Akagishi",
+   "print": "P-041_EN",
+   "basis": "image"
+  },
+  "pr-p-080": {
+   "artist": "Koushi Rokushiro",
+   "print": "P-080_EN",
+   "basis": "image"
+  },
+  "pr-st01-006-p4": {
+   "artist": "Ono Tako",
+   "print": "ST01-006_p5_EN",
+   "basis": "image"
+  },
+  "pr-st01-007-p4": {
+   "artist": "Shachinomaru",
+   "print": "ST01-007_p6_EN",
+   "basis": "image"
+  },
+  "pr-st01-007-p5": {
+   "artist": "Shachinomaru",
+   "print": "ST01-007_p7_EN",
+   "basis": "image"
+  },
+  "pr-st01-007-p6": {
+   "artist": "Shachinomaru",
+   "print": "ST01-007_p7_EN",
+   "basis": "image"
+  },
+  "pr-st01-010-p2": {
+   "artist": "Ono Tako",
+   "print": "ST01-010_p2_EN",
+   "basis": "image"
+  },
+  "pr-st01-011-p3": {
+   "artist": "Ono Tako",
+   "print": "ST01-011_p5_EN",
+   "basis": "image"
+  },
+  "pr-st01-012-p5": {
+   "artist": "Yuki Tabata",
+   "print": "ST01-012_p7_EN",
+   "basis": "image"
+  },
+  "pr-st01-012-p6": {
+   "artist": "Yuki Tabata",
+   "print": "ST01-012_p8_EN",
+   "basis": "image"
+  },
+  "pr-st10-005-p1": {
+   "artist": "Ono Tako",
+   "print": "ST10-005_p1_EN",
+   "basis": "image"
+  },
+  "pr-st10-006-p2": {
+   "artist": "Ono Tako",
+   "print": "ST10-006_p2_EN",
+   "basis": "image"
+  },
+  "pr-st10-006-p3": {
+   "artist": "otton",
+   "print": "ST10-006_p3_EN",
+   "basis": "image"
+  },
+  "pr-st10-006-p4": {
+   "artist": "otton",
+   "print": "ST10-006_p3_EN",
+   "basis": "image"
+  },
+  "pr-st13-003-p2": {
+   "artist": "Shin Kashiwaguma",
+   "print": "ST13-003_p3_EN",
+   "basis": "image"
+  },
+  "pr-st13-015-p2": {
+   "artist": "phima",
+   "print": "ST13-015_p2_EN",
+   "basis": "image"
+  },
+  "pr-st15-005-p4": {
+   "artist": "Makitoshi",
+   "print": "ST15-005_p3_EN",
+   "basis": "image"
+  },
+  "pr-st17-004-p1": {
+   "artist": "Peach Momoko",
+   "print": "ST17-004_p1_EN",
+   "basis": "image"
+  },
+  "pr-tc3-op07-053-p4": {
+   "artist": "Shun Saeki",
+   "print": "OP07-053_p5_EN",
+   "basis": "image"
+  },
+  "preanniv1-p-041": {
+   "artist": "Koushi Rokushiro",
+   "print": "P-041_p1_EN",
+   "basis": "image"
+  },
+  "preanniv2-st13-001": {
+   "artist": "DAI-XT.",
+   "print": "ST13-001_p2_EN",
+   "basis": "image"
+  },
+  "preanniv2-st13-002": {
+   "artist": "DAI-XT.",
+   "print": "ST13-002_p2_EN",
+   "basis": "image"
+  },
+  "preanniv2-st13-003": {
+   "artist": "DAI-XT.",
+   "print": "ST13-003_p2_EN",
+   "basis": "image"
+  },
+  "preanniv3-op07-053": {
+   "artist": "Shun Saeki",
+   "print": "OP07-053_p5_EN",
+   "basis": "image"
+  },
+  "preanniv3-op09-027": {
+   "artist": "Demizu Posuka",
+   "print": "OP09-027_p3_EN",
+   "basis": "image"
+  },
+  "preanniv3-st01-012": {
+   "artist": "Yuki Tabata",
+   "print": "ST01-012_p8_EN",
+   "basis": "image"
+  },
+  "preop02-p-025": {
+   "artist": "BISAI",
+   "print": "P-025_p1_EN",
+   "basis": "image"
+  },
+  "preop03-st01-009": {
+   "artist": "NAOSHI KOMI",
+   "print": "ST01-009_p2_EN",
+   "basis": "image"
+  },
+  "preop04-p-036": {
+   "artist": "Ryuda",
+   "print": "P-036_p1_EN",
+   "basis": "image"
+  },
+  "preop06-p-045": {
+   "artist": "Anderson",
+   "print": "P-045_p1_EN",
+   "basis": "image"
+  },
+  "preop10-p-084": {
+   "artist": "Kyosuke Usuta",
+   "print": "P-084_p1_EN",
+   "basis": "image"
+  },
+  "preop12-p-092": {
+   "artist": "ONE PIECE TREASURE CRUISE",
+   "print": "P-092_p2_EN",
+   "basis": "image"
+  },
+  "preop16-p-135": {
+   "artist": "Bashikou",
+   "print": "P-135_p1_EN",
+   "basis": "image"
+  },
+  "pudding-op03-112-2024": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP03-112_p3_EN",
+   "basis": "image"
+  },
+  "pudding-op08-067-tc2025": {
+   "artist": "kicori",
+   "print": "OP08-067_p2_EN",
+   "basis": "image"
+  },
+  "queen-st04-005-tc2023": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "ST04-005_p1_EN",
+   "basis": "image"
+  },
+  "rebecca-op05-091-2024": {
+   "artist": "Hashimoto Q",
+   "print": "OP05-091_p3_EN",
+   "basis": "image"
+  },
+  "rebecca-op15-039-ff26": {
+   "artist": "Sunohara",
+   "print": "OP15-039_p2_EN",
+   "basis": "image"
+  },
+  "reiju-op06-069-tc2024": {
+   "artist": "tokisimashikuka",
+   "print": "OP06-069_p3_EN",
+   "basis": "image"
+  },
+  "robin-op15-109-regional-2627s2": {
+   "artist": "Akanegumo",
+   "print": "OP15-109_p2_EN",
+   "basis": "image"
+  },
+  "sabo-op13-004-ff26": {
+   "artist": "tessy",
+   "print": "OP13-004_p3_EN",
+   "basis": "image"
+  },
+  "sakazuki-op02-099-2023": {
+   "artist": "Anderson",
+   "print": "OP02-099_p2_EN",
+   "basis": "image"
+  },
+  "sangorou-st18-003-tc2025": {
+   "artist": "Koushi Rokushiro",
+   "print": "ST18-003_p1_EN",
+   "basis": "image"
+  },
+  "sanji-op09-065-regional-s1": {
+   "artist": "Morechand",
+   "print": "OP09-065_p2_EN",
+   "basis": "image"
+  },
+  "sanji-op10-005-tc2025": {
+   "artist": "Koushi Rokushiro",
+   "print": "OP10-005_p2_EN",
+   "basis": "image"
+  },
+  "shanks-op09-004-regional-s2": {
+   "artist": "Shishizaru",
+   "print": "OP09-004_p4_EN",
+   "basis": "image"
+  },
+  "shirahoshi-op03-116-2024": {
+   "artist": "otton",
+   "print": "OP03-116_p5_EN",
+   "basis": "image"
+  },
+  "tashigi-op12-031-tc2025": {
+   "artist": "BISAI",
+   "print": "OP12-031_p2_EN",
+   "basis": "image"
+  },
+  "usopp-op10-042-ff26": {
+   "artist": "kudo sakiko",
+   "print": "OP10-042_p3_EN",
+   "basis": "image"
+  },
+  "uta-op09-002-tc2025": {
+   "artist": "Sunohara",
+   "print": "OP09-002_p2_EN",
+   "basis": "image"
+  },
+  "vivi-op05-086-2024": {
+   "artist": "nuisuke",
+   "print": "OP05-086_p1_EN",
+   "basis": "image"
+  },
+  "yamato-op01-121-tc2024": {
+   "artist": "Berry Verrine",
+   "print": "OP01-121_p3_EN",
+   "basis": "image"
+  },
+  "yamato-op04-112-1st-fin24": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP04-112_p2_EN",
+   "basis": "image"
+  },
+  "yamato-op04-112-2nd-fin24": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP04-112_p2_EN",
+   "basis": "image"
+  },
+  "yamato-op04-112-3rd-fin24": {
+   "artist": "SHINRA AGENCY Co. Ltd.",
+   "print": "OP04-112_p2_EN",
+   "basis": "image"
+  },
+  "yasopp-op09-013-regional-s2": {
+   "artist": "SENNSU",
+   "print": "OP09-013_p2_EN",
+   "basis": "image"
+  },
+  "zoro-op01-025-tc2023": {
+   "artist": "Studio Vigor Co. Ltd",
+   "print": "OP01-025_p2_EN",
+   "basis": "image"
+  },
+  "zoro-op09-076-regional-s1": {
+   "artist": "DAI-XT.",
+   "print": "OP09-076_p1_EN",
+   "basis": "image"
+  },
+  "zoro-op15-113-tc2026": {
+   "artist": "Anderson",
+   "print": "OP15-113_p2_EN",
+   "basis": "image"
+  },
+  "zoro-st01-013-3on3-top": {
+   "artist": "kankurou",
+   "print": "ST01-013_p1_EN",
+   "basis": "image"
+  },
+  "zoro-st01-013-3on3-win": {
+   "artist": "kankurou",
+   "print": "ST01-013_p1_EN",
+   "basis": "image"
+  },
+  "zoro-st01-013-tc2023": {
+   "artist": "kankurou",
+   "print": "ST01-013_p1_EN",
+   "basis": "image"
+  },
+  "zoro-st12-008-tc2024": {
+   "artist": "Anderson",
+   "print": "ST12-008_p1_EN",
+   "basis": "image"
+  },
+  "zoro-st21-015-1st-fin2526": {
+   "artist": "AKIRA EGAWA",
+   "print": "ST21-015_p2_EN",
+   "basis": "image"
+  },
+  "zoro-st21-015-2nd-fin2526": {
+   "artist": "AKIRA EGAWA",
+   "print": "ST21-015_p2_EN",
+   "basis": "image"
+  },
+  "zoro-st21-015-3rd-fin2526": {
+   "artist": "AKIRA EGAWA",
+   "print": "ST21-015_p2_EN",
+   "basis": "image"
+  }
+ }
+}

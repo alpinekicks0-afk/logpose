@@ -118,6 +118,16 @@
   function cardLink(c, cls) {
     return c.s ? h("a", { class: cls || "t", href: "/card/" + c.s + "/", text: c.n }) : h("span", { class: cls || "t", text: c.n });
   }
+  // A card's artist credit: usually one name, now and then two joined by " / ".
+  function artistList(a) { return a ? String(a).split(" / ").map(function (x) { return x.trim(); }).filter(Boolean) : []; }
+  var ARTIST_NAMES = null;
+  function allArtists() {
+    if (ARTIST_NAMES) return ARTIST_NAMES;
+    var seen = {};
+    Object.keys(S.index || {}).forEach(function (id) { artistList(S.index[id].a).forEach(function (a) { seen[a] = true; }); });
+    ARTIST_NAMES = Object.keys(seen).sort(function (x, y) { return x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : 0; });
+    return ARTIST_NAMES;
+  }
   function tile(id, extra) {
     var c = card(id);
     return h("div", { class: "lpa-card", "data-card": id }, cardImg(c), cardLink(c), h("div", { class: "m", text: c.no + (c.p ? " · " + c.p : "") }), extra);
@@ -340,9 +350,13 @@
   //       onEditing(bool) -> called when edit mode starts or ends.
   //       stack (optional): { on, save(bool) -> Promise } adds the Stacking switch; with it on,
   //       copies of the same card are drawn as one tile that opens to show each copy.
+  //       artists (optional): true adds the "Artist" dropdown, listing every credited artist.
   function cardList(opts) {
-    var st = { items: [], filter: "", editing: false, dirty: false, stacking: !!(opts.stack && opts.stack.on), open: {} };
+    var st = { items: [], filter: "", artist: "", editing: false, dirty: false, stacking: !!(opts.stack && opts.stack.on), open: {} };
     var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by island" });
+    var artistSel = h("select", { id: "lpa-artist", "aria-label": "Filter by artist" });
+    var artistRow = h("label", { class: "lpa-artist", hidden: true }, h("span", { text: "Artist" }), artistSel);
+    artistSel.addEventListener("change", function () { st.artist = artistSel.value; drawGrid(); });
     var bar = h("div", { class: "lpa-editbar" });
     var hint = h("p", { class: "muted", hidden: true, text: "Drag a card by its handle, or use the arrows, to change the order. Press Done to save." });
     var empty = h("p", { class: "muted" });
@@ -350,8 +364,30 @@
     var drag = null;
 
     function islandsOf(it) { return card(it.cardId).t || []; }
+    function artistsOf(it) { return artistList(card(it.cardId).a); }
     function visible() {
-      return st.filter ? st.items.filter(function (it) { return islandsOf(it).indexOf(st.filter) >= 0; }) : st.items;
+      var out = st.filter ? st.items.filter(function (it) { return islandsOf(it).indexOf(st.filter) >= 0; }) : st.items;
+      return st.artist ? out.filter(function (it) { return artistsOf(it).indexOf(st.artist) >= 0; }) : out;
+    }
+
+    // Every artist credited on Log Pose, the ones in this list first with how many cards each has here.
+    function drawArtists() {
+      if (!opts.artists) return;
+      var all = allArtists(), mine = {};
+      st.items.forEach(function (it) { artistsOf(it).forEach(function (a) { mine[a] = (mine[a] || 0) + 1; }); });
+      artistRow.hidden = !all.length || !st.items.length;
+      if (st.artist && all.indexOf(st.artist) < 0) st.artist = "";
+      clear(artistSel);
+      artistSel.appendChild(h("option", { value: "", text: "All artists" }));
+      function group(label, names, count) {
+        if (!names.length) return;
+        var g = h("optgroup", { label: label });
+        names.forEach(function (a) { g.appendChild(h("option", { value: a, text: count ? a + " (" + mine[a] + ")" : a })); });
+        artistSel.appendChild(g);
+      }
+      group("In this list", all.filter(function (a) { return mine[a]; }), true);
+      group("Every other artist", all.filter(function (a) { return !mine[a]; }), false);
+      artistSel.value = st.artist;
     }
 
     function drawChips() {
@@ -467,7 +503,8 @@
     function drawGrid() {
       clear(grid);
       var vis = visible();
-      empty.textContent = st.items.length ? "" : opts.emptyText;
+      empty.textContent = !st.items.length ? opts.emptyText
+        : (!vis.length && st.artist) ? "No cards by " + st.artist + " here yet." : "";
       if (st.stacking && !st.editing) {
         stacksOf(vis).forEach(function (copies) {
           var cid = copies[0].cardId;
@@ -517,9 +554,9 @@
       });
     }
 
-    function draw() { drawChips(); drawBar(); drawGrid(); }
+    function draw() { drawChips(); drawArtists(); drawBar(); drawGrid(); }
     function load() { return opts.fetch().then(function (items) { st.items = items; draw(); }); }
-    return { el: h("div", null, chips, bar, hint, empty, grid), load: load };
+    return { el: h("div", null, chips, artistRow, bar, hint, empty, grid), load: load };
   }
 
   // ---- wishlist + looking to buy -------------------------------------------
@@ -676,6 +713,7 @@
       fetch: function () { return api("/api/collection").then(function (d) { segs.set(d.items); return d.items; }); },
       saveOrder: function (keys) { return api("/api/order/collection", { method: "PUT", body: { ids: keys } }); },
       onEditing: function (on) { if (search) search.hidden = on; },
+      artists: true,
       stack: {
         on: !!S.me.stacking,
         save: function (on) { return api("/api/me", { method: "PATCH", body: { stacking: on } }).then(function () { S.me.stacking = on; }); },

@@ -614,6 +614,20 @@ def main(site_json, out_dir):
         set(landings.existing_titles(out_dir)) | set(titles.values()),
     )
 
+    def artist_names(c):
+        return [x.strip() for x in str(c.get("artist") or "").split(" / ") if x.strip()]
+    artist_ids = {}
+    for cid, c in cards.items():
+        for name in artist_names(c):
+            artist_ids.setdefault(name, []).append(cid)
+    def by_artist_ids(names):
+        out = []
+        for name in names:
+            for o in artist_ids.get(name, []):
+                if o not in out:
+                    out.append(o)
+        return out
+
     for cid, c in cards.items():
         if cid not in card_slug:
             continue
@@ -654,11 +668,38 @@ def main(site_json, out_dir):
         for k, v in [
             ("Card number", c.get("number")), ("Set", c.get("set")),
             ("Rarity / tier", c.get("place")), ("Language", c.get("language")),
+            ("Artist", c.get("artist")),
             ("Distributed", c.get("distributed")), ("How to get it", c.get("placement")),
         ]:
             if v:
                 body.append(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>")
         body.append("</dl>")
+
+        # Artist credit: who illustrated this printing, and their other cards here.
+        names = artist_names(c)
+        if names:
+            body.append('<h2 id="artist">Artist</h2>')
+            if "manga artwork" in c["artist"].lower():
+                line = "The artwork on this card is taken from Eiichiro Oda&rsquo;s original manga panels."
+            else:
+                line = f"This printing was illustrated by <strong>{esc(' and '.join(names))}</strong>."
+            others = [o for o in by_artist_ids(names) if o != cid and o in card_slug]
+            if others:
+                line += (f" {len(others)} other card{'s' if len(others) != 1 else ''} on Log Pose "
+                         f"{'carry' if len(others) != 1 else 'carries'} the same credit:")
+            body.append(f"<p>{line}</p>")
+            if others:
+                body.append('<ul class="artist-cards">')
+                for o in others[:24]:
+                    oc = cards[o]
+                    body.append(f'<li><a href="/card/{card_slug[o]}/">{esc(oc["name"])} · {esc(oc["number"])}</a>'
+                                f'{" (" + esc(oc["place"]) + ")" if oc.get("place") else ""}</li>')
+                body.append("</ul>")
+                if len(others) > 24:
+                    body.append(f'<p class="sub">And {len(others) - 24} more in the <a href="/#{esc(tab)}/{esc(cid)}">full dex</a>.</p>')
+            if "manga artwork" not in c["artist"].lower():
+                body.append('<p class="sub">Artist credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" '
+                            'rel="nofollow noopener" target="_blank">Limitless TCG</a>.</p>')
 
         if c.get("dist"):
             rows = []
@@ -1356,7 +1397,8 @@ def main(site_json, out_dir):
         f.write("var CARD_SLUGS = " + json.dumps(card_slug, ensure_ascii=False, separators=(",", ":")) + ";\n")
     sync_data_asset(out_dir)
     index = {cid: {"n": c.get("name", ""), "no": c.get("number", ""), "p": c.get("place", ""),
-                   "i": c.get("image", ""), "s": card_slug.get(cid, ""), "t": card_islands.get(cid, [])}
+                   "i": c.get("image", ""), "s": card_slug.get(cid, ""), "t": card_islands.get(cid, []),
+                   **({"a": c["artist"]} if c.get("artist") else {})}
              for cid, c in cards.items()}
     with open(os.path.join(out_dir, "assets", "cards-index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))

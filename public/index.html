@@ -835,6 +835,12 @@ body:has(#home:not([hidden]))::before{background:#000}
 .sail:hover{box-shadow:rgba(255,255,255,0.055) 0px 16px 36px}
 .about-btn{border-color:rgba(185,185,185,0.65);box-shadow:rgba(0,0,0,0.106) 0px 8px 22px}
 #setSail{background:#fff;color:#000;border-color:var(--gold-line)}
+/* Artist credit on a card */
+.artist .artist-line{margin:0 0 12px}
+.artist .artist-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.artist .artist-grid .card[hidden]{display:none}
+.artist-more{background:none;border:1px solid var(--gold-line,#c9952c);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer;margin-top:12px}
+@media (max-width:520px){.artist .artist-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}}
 </style>
 
 
@@ -946,7 +952,7 @@ body:has(#home:not([hidden]))::before{background:#000}
   <p style="margin:12px 0 0"><a href="/about/">About</a> · <a href="/methodology/">How counts are built</a> · <a href="/cards/">All cards</a> · <a href="/rarest/">Rarest</a></p>
 </footer>
 </div>
-<script src="/assets/data.930fc1a7f2.js"></script>
+<script src="/assets/data.509acfddf2.js"></script>
 <script src="/assets/card-slugs.js"></script>
 <script src="/assets/account.js" defer></script>
 <script src="/assets/listings.js" defer></script>
@@ -1308,6 +1314,37 @@ function renderSection(key){
   ledger.querySelectorAll("[data-ssort]").forEach(b => b.addEventListener("click", () => { seasonSort = b.dataset.ssort; try{ localStorage.setItem("tl-ssort", seasonSort); }catch(e){} renderSection(current); }));
 }
 
+/* ---- Artist credit: who illustrated this printing, and their other cards on the site ---- */
+const ARTIST_SHOW = 12;
+function artistNames(c){ return c && c.artist ? String(c.artist).split(" / ").map(x => x.trim()).filter(Boolean) : []; }
+function artistBlock(id){
+  const c = CARDS[id]; const names = artistNames(c);
+  if (!names.length) return "";
+  const others = Object.keys(CARDS).filter(k => k !== id && artistNames(CARDS[k]).some(n => names.includes(n)))
+    .sort((a,b) => popKey(CARDS[a]) - popKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name));
+  const manga = /manga artwork/i.test(c.artist);
+  const line = manga
+    ? `The artwork on this card is taken from Eiichiro Oda's original manga panels.`
+    : `This printing was illustrated by <strong>${esc(names.join(" and "))}</strong>.`;
+  const more = others.length
+    ? ` ${others.length} other card${others.length===1?"":"s"} on Log Pose ${others.length===1?"carries":"carry"} the same credit.`
+    : ` It is the only card on Log Pose with this credit so far.`;
+  return `<details class="fold artist" open>
+      <summary>Artist <span class="hint">${esc(names.join(" · "))}</span></summary>
+      <div class="body">
+        <p class="note artist-line">${line}${more}${manga ? `` : ` Credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" target="_blank" rel="noopener">Limitless TCG</a>.`}</p>
+        ${others.length ? `<div class="grid artist-grid">${others.map((k,i) => i < ARTIST_SHOW ? tile(k) : tile(k).replace('<button class="card"','<button class="card" hidden')).join("")}</div>
+        ${others.length > ARTIST_SHOW ? `<p><button type="button" class="artist-more">Show all ${others.length} cards</button></p>` : ``}` : ``}
+      </div>
+    </details>`;
+}
+function bindArtist(){
+  // Card to card: clear the origin so Back opens the new card's own folder.
+  ledger.querySelectorAll(".artist [data-card]").forEach(b => b.addEventListener("click", () => { cardOrigin = null; renderCard(b.dataset.card); }));
+  const more = ledger.querySelector(".artist-more");
+  if (more) more.addEventListener("click", () => { ledger.querySelectorAll(".artist-grid [hidden]").forEach(x => { x.hidden = false; }); more.parentNode.remove(); watchImages(ledger); });
+  watchImages(ledger);
+}
 function renderCard(id){
   onCard = id;
   pushNav({kind:"card", tab:current, id});
@@ -1367,6 +1404,7 @@ function renderCard(id){
           <div><dt>Rarity</dt><dd>${esc(MS_TIER[c.place] || c.place)}</dd></div>
           <div><dt>How to get it</dt><dd>${esc(String(c.placement).replace(" (no published print run)",""))}</dd></div>
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
+          ${c.artist ? `<div><dt>Artist</dt><dd>${esc(c.artist)}</dd></div>` : ``}
           ` : `
           <div><dt>${popLabel}</dt><dd class="big">${bigPop}</dd></div>
           ${t.ongoing ? `<div><dt>Projected end of season</dt><dd>${c.packs?"≈":""}${t.all.toLocaleString()}+</dd></div>` : ``}
@@ -1376,6 +1414,7 @@ function renderCard(id){
           <div><dt>Distribution window</dt><dd>${esc(c.distributed)}</dd></div>
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
           <div><dt>Base set</dt><dd>${esc(c.set)}</dd></div>
+          ${c.artist ? `<div><dt>Artist</dt><dd>${esc(c.artist)}</dd></div>` : ``}
           `}
         </dl>
         <p class="note">${isMS ? `This is a booster pull, not a tournament prize: Bandai's card list confirms the card and its rarity but never publishes a print run or pull rate, so no population can be fixed. ` : `The "+" marks a floor: it counts only copies Bandai's event pages let us count. Channels that add copies without a published number are listed under "Where the count can't go". `}${c.image ? `Official ${c.kind==="sheet"?"sheet":"card"} image: <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">view on onepiece-cardgame.com</a>.` : `Bandai has not published an image yet — <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">official event page</a>.`}</p>
@@ -1395,6 +1434,8 @@ function renderCard(id){
     </details>`}
 
     
+
+    ${artistBlock(id)}
 
     ${(() => { const ia = ICONIC_ART[id] || ICONIC_ART["num:"+c.number]; return ia ? `<details class="fold lore iconic" open>
       <summary>Iconic Art <span class="hint">the cover this artwork comes from</span></summary>
@@ -1432,6 +1473,7 @@ function renderCard(id){
     </details>`}
   </div>`;
   $("#back").addEventListener("click", goBack);
+  bindArtist();
   ledger.querySelectorAll("[data-fold]").forEach(b => b.addEventListener("click", () => {
     ledger.querySelectorAll("details.fold").forEach(d => d.open = b.dataset.fold === "open");
   }));
@@ -1667,7 +1709,7 @@ const SEARCH_INDEX = Object.keys(CARDS).map(id => {
   const tab = Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id)) && k !== "characters") || Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id))) || "regionals";
   const seasons = [...new Set((c.dist||[]).map(d => SCHEDULES[d.schedule] && SCHEDULES[d.schedule].season).filter(Boolean))];
   const labels  = [...new Set((c.dist||[]).map(d => SCHEDULES[d.schedule] && SCHEDULES[d.schedule].label).filter(Boolean))];
-  const hay = [c.name, c.alias, c.number, c.place, c.variant, c.fromSet, c.placement, c.kind, seasons.join(" "), labels.join(" "), TAB_NAMES[tab], (c.number||"").replace(/-/g,""), (c.number||"").replace(/-/g," ")].filter(Boolean).join(" ").toLowerCase();
+  const hay = [c.name, c.alias, c.artist, c.number, c.place, c.variant, c.fromSet, c.placement, c.kind, seasons.join(" "), labels.join(" "), TAB_NAMES[tab], (c.number||"").replace(/-/g,""), (c.number||"").replace(/-/g," ")].filter(Boolean).join(" ").toLowerCase();
   return { id, tab, hay, name:c.name, number:c.number, place:c.place, set:c.fromSet, season:seasons[0]||"" };
 });
 function searchCards(q){
