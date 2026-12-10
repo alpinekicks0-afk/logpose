@@ -787,6 +787,39 @@ a.market-tab{text-decoration:none;box-sizing:border-box}
 .total td{border-top-color:var(--gold-hi)}
 .detail a.permalink,.wanted .note a,.src a{text-decoration-color:var(--gold-hi)}
 
+
+/* ===== Black page under the top bar =====
+   The top bar (with the search box) stays white; everything below it is black. The colour variables are
+   flipped for the area under the bar, then set back for the bar itself and for the content panel, which
+   was already black. The home and About screens keep their own white background. */
+body{background:#000}
+#about{background:#fff}
+#log{--sea:#000;--sea-2:#0f0f0f;--rail:#000;--parchment:#fff;--parchment-2:#f2f2f2;--ink:#000;--ink-soft:#3f3f3f;--rum:#434343;--line:rgba(0,0,0,0.22);--gold:var(--gold-hi);color:var(--parchment)}
+#log .mast{--sea:#fff;--sea-2:#f0f0f0;--rail:#fff;--parchment:#000;--parchment-2:#0d0d0d;--ink:#fff;--ink-soft:#c0c0c0;--rum:#bcbcbc;--line:rgba(255,255,255,0.22);--gold:#a8791a;color:var(--parchment)}
+#log .ledger{--sea:#fff;--sea-2:#f0f0f0;--rail:#fff;--parchment:#000;--parchment-2:#0d0d0d;--ink:#fff;--ink-soft:#c0c0c0;--rum:#bcbcbc;--line:rgba(255,255,255,0.22);--gold:var(--gold-hi)}
+#log .feat{--sea:#000;--sea-2:#0f0f0f;--rail:#000;--parchment:#fff;--parchment-2:#f2f2f2;--ink:#000;--ink-soft:#3f3f3f;--rum:#434343;--line:rgba(0,0,0,0.22);--gold:var(--gold-hi)}
+/* the few rules under the bar that carry their own greys, flipped to match */
+.featured-tab{background:linear-gradient(135deg, rgb(13,13,13), rgb(0,0,0) 45%, rgb(15,15,15));border:2px solid rgba(185,185,185,0.7);box-shadow:rgba(0,0,0,0.133) 0px 12px 30px}
+.feat{background-image:radial-gradient(900px 400px at 50% 0%, rgba(185,185,185,0.1), transparent 70%)}
+.feat .hero-f{background:rgb(0,0,0)}
+.feat .bg2{background:linear-gradient(90deg, rgba(0,0,0,0.15), rgba(0,0,0,0.78))}
+.feat h2.ft{text-shadow:rgba(0,0,0,0.18) 0px 4px 20px}
+.feat .popbig{background:rgba(0,0,0,0.45);border:1px solid rgba(185,185,185,0.5)}
+.feat .shuf{background:rgb(255,255,255);color:rgb(0,0,0);border-color:rgb(255,255,255);box-shadow:rgba(255,255,255,0.28) 0px 8px 22px}
+.feat .shuf:hover{background:rgb(217,217,217);box-shadow:rgba(255,255,255,0.34) 0px 12px 28px}
+.feat .fcard{background:rgb(0,0,0);border:1px solid rgba(185,185,185,0.35);box-shadow:rgba(0,0,0,0.133) 0px 14px 30px}
+.feat .fcard:hover{box-shadow:0 22px 44px rgba(0,0,0,0.18),0 0 0 2px var(--gold)}
+.feat .fcard .bg2{background:linear-gradient(rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.85) 100%)}
+.feat .fcard .art{box-shadow:rgba(0,0,0,0.21) 0px 16px 30px}
+@media (max-width: 760px){
+  .feat .hero-f .frame{background:rgba(0,0,0,0.35)}
+}
+/* by hand: the Featured spotlight and tiles on black */
+.feat .bg{filter:blur(28px) grayscale(1) brightness(.5)}
+.feat .fcard .bg{filter:blur(22px) grayscale(1) brightness(.55)}
+.feat .hero-f .frame{box-shadow:0 0 0 2px var(--gold-line)}
+.feat .shuf:hover{box-shadow:0 12px 28px rgba(255,255,255,.2)}
+.ledger{border:1px solid #262626}
 </style>
 
 
@@ -1393,7 +1426,7 @@ function renderCard(id){
 
 /* ---- Featured: the chase cards, with lore ---- */
 const FEATURED = {
-  hero: { id:"fin23-epf-p-033", kicker:"", title:"The Pointer", lore:"The artwork is Luffy's first-ever appearance: the design debuted in 1997 on the cover of Weekly Shonen Jump #34, the issue that launched One Piece, and remains one of the most iconic Luffy poses ever drawn. The card was only available to finalists at the 2023 Championship Finals: a Top 32 finish earned the Event Pack Finalist Ver., a two-card pack drawn from eleven textured cards, with Luffy the most sought-after of the eleven. Three English versions of this artwork exist, and this textured finalist print is the rarest of them. PSA and Beckett have mislabeled many copies of the cheaper versions as the finalist version, so no exact graded population exists for it. However, the total official population is 52." },
+  hero: { id:"fin23-epf-p-033", kicker:"", title:"The Pointer", lore:"The artwork is Luffy's first-ever appearance: the design debuted in 1997 on the cover of Weekly Shonen Jump #34, the issue that launched One Piece, and remains one of the most iconic Luffy poses ever drawn. The card was only available to finalists at the 2023 Championship Finals: a Top 32 finish earned the Event Pack Finalist Ver., a two-card pack drawn from eleven textured cards, with Luffy the most sought-after of the eleven. Three English versions of this artwork exist, and this textured finalist print is the rarest of them. PSA and Beckett have mislabeled many copies of the cheaper versions as the finalist version, so no exact graded population exists for it. However, the total official population is 52, with PSA 10 sales reaching 120k and BGS Black Label 475k making it a true OPTCG grail along worlds winners." },
   tier: { title:"The textured finalists", sub:"The Event Pack Finalist Ver. is the one pack only Finals Top 32 players ever touch, and its textured-foil cards are the rarest class of pack pull in the game. The Pointer Luffy came out of the 2023 pack, Yamato out of 2024, Zoro-Juurou, O-Nami and Chopper out of 25-26, the Gear 5 Luffy out of 26-27 — each counted by packs handed out, divided by card types.", ids:["fin23-epf-p-033","fin24-epf-p-046","fin2526-epf-op05-067","fin2526-epf-op06-101","fin2627-epf-p-099","fin2526-epf-p-065"] },
   g5: { title:"Gear 5", sub:"Every championship card that shows Luffy's awakened form. The OP05-119 World Final 2023 trophies (one gold, one silver, one bronze) are the rarest, followed by the serial-numbered 25-26 World Final trophies, the P-041 Regional 2024 Vol.2 winner card, the 25-26 jumbo and the 26-27 textured finalist.", ids:["luffy-op05-119-gold-wf23","luffy-op05-119-silver-wf23","luffy-op05-119-bronze-wf23","wf2526-1st","wf2526-2nd","wf2526-3rd","off24-ch-v2-p-041","on24-ch-v2-p-041","fin2627-epf-p-099","luffy-op09-061-jumbo-fin2526s1"] },
   groups: [
