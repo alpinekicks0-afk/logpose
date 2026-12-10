@@ -350,12 +350,12 @@
   //       onEditing(bool) -> called when edit mode starts or ends.
   //       stack (optional): { on, save(bool) -> Promise } adds the Stacking switch; with it on,
   //       copies of the same card are drawn as one tile that opens to show each copy.
-  //       artists (optional): true adds the "Artist" dropdown, listing every credited artist.
+  //       artists (optional): true adds the "Illustrator" dropdown, listing every credited illustrator.
   function cardList(opts) {
     var st = { items: [], filter: "", artist: "", editing: false, dirty: false, stacking: !!(opts.stack && opts.stack.on), open: {} };
     var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by island" });
-    var artistSel = h("select", { id: "lpa-artist", "aria-label": "Filter by artist" });
-    var artistRow = h("label", { class: "lpa-artist", hidden: true }, h("span", { text: "Artist" }), artistSel);
+    var artistSel = h("select", { id: "lpa-artist", "aria-label": "Filter by illustrator" });
+    var artistRow = h("label", { class: "lpa-artist", hidden: true }, h("span", { text: "Illustrator" }), artistSel);
     artistSel.addEventListener("change", function () { st.artist = artistSel.value; drawGrid(); });
     var bar = h("div", { class: "lpa-editbar" });
     var hint = h("p", { class: "muted", hidden: true, text: "Drag a card by its handle, or use the arrows, to change the order. Press Done to save." });
@@ -378,7 +378,7 @@
       artistRow.hidden = !all.length || !st.items.length;
       if (st.artist && all.indexOf(st.artist) < 0) st.artist = "";
       clear(artistSel);
-      artistSel.appendChild(h("option", { value: "", text: "All artists" }));
+      artistSel.appendChild(h("option", { value: "", text: "All illustrators" }));
       function group(label, names, count) {
         if (!names.length) return;
         var g = h("optgroup", { label: label });
@@ -386,7 +386,7 @@
         artistSel.appendChild(g);
       }
       group("In this list", all.filter(function (a) { return mine[a]; }), true);
-      group("Every other artist", all.filter(function (a) { return !mine[a]; }), false);
+      group("Every other illustrator", all.filter(function (a) { return !mine[a]; }), false);
       artistSel.value = st.artist;
     }
 

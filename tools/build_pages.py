@@ -40,7 +40,9 @@ TAB_SLUG = {
     "treasure": "treasure-cup", "regionals": "regionals", "nationals": "national-finals",
     "worlds": "world-finals", "storecs": "store-championship", "special": "special-tournaments",
     "mainsets": "main-sets", "serials": "serialized", "promos": "iconic-promos",
+    "illustrators": "illustrators",
 }
+MANGA_ARTIST = "Eiichiro Oda"
 
 def esc(s):
     return html.escape(str(s or ""), quote=True)
@@ -529,6 +531,8 @@ a{{color:#eeeeee}}
  padding:12px 22px;border-radius:999px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.07em;
  text-transform:uppercase;margin:1.4em 0}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:1em 0;padding:0;list-style:none}}
+h2[id]{{scroll-margin-top:84px}} h2 small{{font-weight:400;font-size:14px;opacity:.7;margin-left:.4em}}
+.ill-index{{font-size:15px;line-height:1.9}}
 .grid a{{text-decoration:none;color:inherit;display:block}}
 .grid img{{width:100%;height:auto;aspect-ratio:63/88;border-radius:6px;display:block;background:rgba(255,255,255,0.06)}}
 .grid img.sheet{{aspect-ratio:4/5}}
@@ -668,19 +672,20 @@ def main(site_json, out_dir):
         for k, v in [
             ("Card number", c.get("number")), ("Set", c.get("set")),
             ("Rarity / tier", c.get("place")), ("Language", c.get("language")),
-            ("Artist", c.get("artist")),
+            ("Illustrator", c.get("artist")),
             ("Distributed", c.get("distributed")), ("How to get it", c.get("placement")),
         ]:
             if v:
                 body.append(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>")
         body.append("</dl>")
 
-        # Artist credit: who illustrated this printing, and their other cards here.
+        # Illustrator credit: who drew this printing, and their other cards here.
         names = artist_names(c)
         if names:
-            body.append('<h2 id="artist">Artist</h2>')
-            if "manga artwork" in c["artist"].lower():
-                line = "The artwork on this card is taken from Eiichiro Oda&rsquo;s original manga panels."
+            body.append('<h2 id="artist">Illustrator</h2>')
+            if c["artist"] == MANGA_ARTIST:
+                line = ("The artwork on this card is <strong>Eiichiro Oda</strong>&rsquo;s own: "
+                        "it is built on one of his manga covers or manga panels.")
             else:
                 line = f"This printing was illustrated by <strong>{esc(' and '.join(names))}</strong>."
             others = [o for o in by_artist_ids(names) if o != cid and o in card_slug]
@@ -697,8 +702,9 @@ def main(site_json, out_dir):
                 body.append("</ul>")
                 if len(others) > 24:
                     body.append(f'<p class="sub">And {len(others) - 24} more in the <a href="/#{esc(tab)}/{esc(cid)}">full dex</a>.</p>')
-            if "manga artwork" not in c["artist"].lower():
-                body.append('<p class="sub">Artist credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" '
+            body.append(f'<p><a href="/s/illustrators/#{slug(names[0])}">Every card by {esc(names[0])} →</a></p>')
+            if c["artist"] != MANGA_ARTIST:
+                body.append('<p class="sub">Illustrator credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" '
                             'rel="nofollow noopener" target="_blank">Limitless TCG</a>.</p>')
 
         if c.get("dist"):
@@ -813,6 +819,42 @@ def main(site_json, out_dir):
         page(f"/s/{sl}/", out_dir, title=esc(sec_title),
              desc=esc(sec_desc), canon=canon, ogtitle=esc(sec_title),
              jsonld=jl, body="\n".join(body))
+        urls.append((canon, "weekly", "0.8"))
+
+    # ---- illustrators page ----------------------------------------------
+    ill = secs.get("illustrators")
+    if ill and ill.get("categories"):
+        canon = f"{SITE}/s/illustrators/"
+        cats = []
+        for cat in ill["categories"]:
+            live = [i for i in cat["cards"] if i in card_slug]
+            live.sort(key=lambda i: (cards[i].get("popKey") if cards[i].get("popKey") is not None else float("inf"), cards[i]["name"]))
+            if live:
+                cats.append((cat["name"], live))
+        total = len({i for _, live in cats for i in live})
+        body = ['<nav class="crumb"><a href="/">Log Pose</a> › Illustrators</nav>',
+                '<h1>Illustrators</h1>',
+                f'<p class="sub">{esc(clip(ill["blurb"], 400))}</p>',
+                f'<p class="sub">{len(cats)} illustrators, {total} cards.</p>',
+                '<p><a class="cta" href="/#illustrators">Browse Illustrators in the dex →</a></p>',
+                '<p class="ill-index">' + " · ".join(
+                    f'<a href="#{slug(n)}">{esc(n)}</a>&nbsp;({len(live)})' for n, live in cats) + '</p>']
+        for n, live in cats:
+            body.append(f'<h2 id="{slug(n)}">{esc(n)} <small>{len(live)} card{"s" if len(live) != 1 else ""}</small></h2>')
+            body.append('<ul class="grid">')
+            for i in live:
+                c = cards[i]
+                body.append(f'<li><a href="/card/{card_slug[i]}/">{card_img(c)}'
+                            f'<b>{esc(c["name"])}</b><span>{esc(c["number"])} · {esc(c.get("pop") or "")}</span></a></li>')
+            body.append("</ul>")
+        ill_title = fit_title("One Piece TCG illustrators and their cards")
+        ill_desc = meta_blurb(f"Every card on Log Pose grouped by illustrator: {len(cats)} illustrators and {total} cards, "
+                              "with manga cover and manga panel designs credited to Eiichiro Oda.")
+        jl = ld({"@context": "https://schema.org", "@type": "CollectionPage",
+                 "name": "Illustrators", "description": ill_desc, "url": canon,
+                 "isPartOf": {"@type": "WebSite", "name": NAME, "url": SITE + "/"}})
+        page("/s/illustrators/", out_dir, title=esc(ill_title), desc=esc(ill_desc), canon=canon,
+             ogtitle=esc(ill_title), jsonld=jl, body="\n".join(body))
         urls.append((canon, "weekly", "0.8"))
 
     # ---- character pages ------------------------------------------------
@@ -1219,7 +1261,7 @@ def main(site_json, out_dir):
             for val in node:
                 section_cards(val, out)
         return out
-    island_keys = [k for k in tabnames if k in data["secs"] and k != "characters"]
+    island_keys = [k for k in tabnames if k in data["secs"] and not data["secs"][k].get("dynamic")]
     island_list = [[k, tabnames[k]] for k in island_keys]
     card_islands = {}
     for k in island_keys:

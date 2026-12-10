@@ -835,12 +835,16 @@ body:has(#home:not([hidden]))::before{background:#000}
 .sail:hover{box-shadow:rgba(255,255,255,0.055) 0px 16px 36px}
 .about-btn{border-color:rgba(185,185,185,0.65);box-shadow:rgba(0,0,0,0.106) 0px 8px 22px}
 #setSail{background:#fff;color:#000;border-color:var(--gold-line)}
-/* Artist credit on a card */
+/* Illustrator credit on a card */
 .artist .artist-line{margin:0 0 12px}
 .artist .artist-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .artist .artist-grid .card[hidden]{display:none}
-.artist-more{background:none;border:1px solid var(--gold-line,#c9952c);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer;margin-top:12px}
+.artist-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.artist-actions:empty{display:none}
+.artist-more{background:none;border:1px solid var(--gold-line,#c9952c);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer}
 @media (max-width:520px){.artist .artist-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}}
+/* Ten section tabs: on a three-column phone layout the last one takes the full row */
+@media (min-width:401px) and (max-width:760px) and (min-height:481px){.tabs .tab:last-child:nth-child(3n+1){grid-column:1/-1}}
 </style>
 
 
@@ -874,6 +878,7 @@ body:has(#home:not([hidden]))::before{background:#000}
     <a href="/s/main-sets/">Main Sets</a>
     <a href="/s/serialized/">Serialized</a>
     <a href="/s/iconic-promos/">Iconic Promos</a>
+    <a href="/s/illustrators/">Illustrators</a>
   </nav>
 </section>
 
@@ -938,6 +943,7 @@ body:has(#home:not([hidden]))::before{background:#000}
     <button class="tab" role="tab" data-tab="mainsets" aria-selected="false">Main Sets</button>
     <button class="tab" role="tab" data-tab="promos" aria-selected="false">Iconic Promos</button>
     <button class="tab" role="tab" data-tab="serials" aria-selected="false">Serialized</button>
+    <button class="tab" role="tab" data-tab="illustrators" aria-selected="false">Illustrators</button>
   </div>
 
   <button type="button" class="tab featured-tab cites-tab" role="tab" data-tab="citations" aria-selected="false"><span class="ft-star">⚓︎</span> Citations <span class="ft-sub">Every official page behind every number</span></button>
@@ -952,7 +958,7 @@ body:has(#home:not([hidden]))::before{background:#000}
   <p style="margin:12px 0 0"><a href="/about/">About</a> · <a href="/methodology/">How counts are built</a> · <a href="/cards/">All cards</a> · <a href="/rarest/">Rarest</a></p>
 </footer>
 </div>
-<script src="/assets/data.509acfddf2.js"></script>
+<script src="/assets/data.6d4f8ea1fc.js"></script>
 <script src="/assets/card-slugs.js"></script>
 <script src="/assets/account.js" defer></script>
 <script src="/assets/listings.js" defer></script>
@@ -1224,7 +1230,10 @@ function renderSection(key){
   let html = `<div class="section-head"><h2>${esc(s.title)}</h2><p>${esc(s.blurb)}</p></div>` + viewBar();
   let categories = s.categories;
   if (key === "serials") categories = categories.map(cat => ({ ...cat, cards: [...cat.cards].sort((x,y) => popKey(CARDS[x]) - popKey(CARDS[y])) }));
-  if (s.dynamic){
+  if (s.byArtist){
+    // One folder per illustrator, each ranked rarest first.
+    categories = s.categories.map(cat => ({ ...cat, cards: [...cat.cards].sort((x,y) => popKey(CARDS[x]) - popKey(CARDS[y]) || CARDS[x].name.localeCompare(CARDS[y].name)) }));
+  } else if (s.dynamic){
     categories = s.categories.map(cat => {
       const re = new RegExp(cat.match, "i");
       const ids = Object.keys(CARDS).filter(id => !id.startsWith("ms-") && re.test(CARDS[id].name) && !(cat.exclude && new RegExp(cat.exclude,"i").test(CARDS[id].name)) && popKey(CARDS[id]) !== Infinity);
@@ -1314,35 +1323,37 @@ function renderSection(key){
   ledger.querySelectorAll("[data-ssort]").forEach(b => b.addEventListener("click", () => { seasonSort = b.dataset.ssort; try{ localStorage.setItem("tl-ssort", seasonSort); }catch(e){} renderSection(current); }));
 }
 
-/* ---- Artist credit: who illustrated this printing, and their other cards on the site ---- */
+/* ---- Illustrator credit: who drew this printing, and their other cards on the site ---- */
 const ARTIST_SHOW = 12;
+const MANGA_ARTIST = "Eiichiro Oda";
 function artistNames(c){ return c && c.artist ? String(c.artist).split(" / ").map(x => x.trim()).filter(Boolean) : []; }
 function artistBlock(id){
   const c = CARDS[id]; const names = artistNames(c);
   if (!names.length) return "";
   const others = Object.keys(CARDS).filter(k => k !== id && artistNames(CARDS[k]).some(n => names.includes(n)))
     .sort((a,b) => popKey(CARDS[a]) - popKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name));
-  const manga = /manga artwork/i.test(c.artist);
+  const manga = c.artist === MANGA_ARTIST;
   const line = manga
-    ? `The artwork on this card is taken from Eiichiro Oda's original manga panels.`
+    ? `The artwork on this card is <strong>Eiichiro Oda</strong>'s own: it is built on one of his manga covers or manga panels.`
     : `This printing was illustrated by <strong>${esc(names.join(" and "))}</strong>.`;
   const more = others.length
     ? ` ${others.length} other card${others.length===1?"":"s"} on Log Pose ${others.length===1?"carries":"carry"} the same credit.`
     : ` It is the only card on Log Pose with this credit so far.`;
   return `<details class="fold artist" open>
-      <summary>Artist <span class="hint">${esc(names.join(" · "))}</span></summary>
+      <summary>Illustrator <span class="hint">${esc(names.join(" · "))}</span></summary>
       <div class="body">
         <p class="note artist-line">${line}${more}${manga ? `` : ` Credit as listed by <a href="https://onepiece.limitlesstcg.com/cards" target="_blank" rel="noopener">Limitless TCG</a>.`}</p>
-        ${others.length ? `<div class="grid artist-grid">${others.map((k,i) => i < ARTIST_SHOW ? tile(k) : tile(k).replace('<button class="card"','<button class="card" hidden')).join("")}</div>
-        ${others.length > ARTIST_SHOW ? `<p><button type="button" class="artist-more">Show all ${others.length} cards</button></p>` : ``}` : ``}
+        ${others.length ? `<div class="grid artist-grid">${others.map((k,i) => i < ARTIST_SHOW ? tile(k) : tile(k).replace('<button class="card"','<button class="card" hidden')).join("")}</div>` : ``}
+        <p class="artist-actions">${others.length > ARTIST_SHOW ? `<button type="button" class="artist-more">Show all ${others.length} cards</button>` : ``}${names.map(n => `<button type="button" class="artist-more artist-open" data-artist="${esc(n)}">Open ${esc(n)} in Illustrators</button>`).join("")}</p>
       </div>
     </details>`;
 }
 function bindArtist(){
   // Card to card: clear the origin so Back opens the new card's own folder.
   ledger.querySelectorAll(".artist [data-card]").forEach(b => b.addEventListener("click", () => { cardOrigin = null; renderCard(b.dataset.card); }));
-  const more = ledger.querySelector(".artist-more");
-  if (more) more.addEventListener("click", () => { ledger.querySelectorAll(".artist-grid [hidden]").forEach(x => { x.hidden = false; }); more.parentNode.remove(); watchImages(ledger); });
+  const more = ledger.querySelector(".artist-more:not(.artist-open)");
+  if (more) more.addEventListener("click", () => { ledger.querySelectorAll(".artist-grid [hidden]").forEach(x => { x.hidden = false; }); more.remove(); watchImages(ledger); });
+  ledger.querySelectorAll(".artist-open").forEach(b => b.addEventListener("click", () => openIllustratorFolder(b.dataset.artist)));
   watchImages(ledger);
 }
 function renderCard(id){
@@ -1404,7 +1415,7 @@ function renderCard(id){
           <div><dt>Rarity</dt><dd>${esc(MS_TIER[c.place] || c.place)}</dd></div>
           <div><dt>How to get it</dt><dd>${esc(String(c.placement).replace(" (no published print run)",""))}</dd></div>
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
-          ${c.artist ? `<div><dt>Artist</dt><dd>${esc(c.artist)}</dd></div>` : ``}
+          ${c.artist ? `<div><dt>Illustrator</dt><dd>${esc(c.artist)}</dd></div>` : ``}
           ` : `
           <div><dt>${popLabel}</dt><dd class="big">${bigPop}</dd></div>
           ${t.ongoing ? `<div><dt>Projected end of season</dt><dd>${c.packs?"≈":""}${t.all.toLocaleString()}+</dd></div>` : ``}
@@ -1414,7 +1425,7 @@ function renderCard(id){
           <div><dt>Distribution window</dt><dd>${esc(c.distributed)}</dd></div>
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
           <div><dt>Base set</dt><dd>${esc(c.set)}</dd></div>
-          ${c.artist ? `<div><dt>Artist</dt><dd>${esc(c.artist)}</dd></div>` : ``}
+          ${c.artist ? `<div><dt>Illustrator</dt><dd>${esc(c.artist)}</dd></div>` : ``}
           `}
         </dl>
         <p class="note">${isMS ? `This is a booster pull, not a tournament prize: Bandai's card list confirms the card and its rarity but never publishes a print run or pull rate, so no population can be fixed. ` : `The "+" marks a floor: it counts only copies Bandai's event pages let us count. Channels that add copies without a published number are listed under "Where the count can't go". `}${c.image ? `Official ${c.kind==="sheet"?"sheet":"card"} image: <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">view on onepiece-cardgame.com</a>.` : `Bandai has not published an image yet — <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">official event page</a>.`}</p>
@@ -1638,7 +1649,7 @@ const DECK = [
   { id:"luffy-op13-118-tc2026", cap:"Treasure Cup Top 8 · Luffy" },
   { id:"sheet-op05", cap:"The first uncut sheet · OP-05" },
 ];
-const TAB_NAMES = { featured:"Featured", treasure:"Treasure Cup", regionals:"Regionals", nationals:"National Finals", worlds:"World Finals", storecs:"Store Championship", special:"Special Tournaments", mainsets:"Main Sets", promos:"Iconic Promos", serials:"Serialized", characters:"Character Index", citations:"Citations" };
+const TAB_NAMES = { featured:"Featured", treasure:"Treasure Cup", regionals:"Regionals", nationals:"National Finals", worlds:"World Finals", storecs:"Store Championship", special:"Special Tournaments", mainsets:"Main Sets", promos:"Iconic Promos", serials:"Serialized", illustrators:"Illustrators", characters:"Character Index", citations:"Citations" };
 let mode = "basic";
 
 const homeEl = $("#home"), logEl = $("#log"), aboutEl = $("#about");
@@ -1706,7 +1717,7 @@ const SEARCH_ALIASES = { "fin23-epf-p-033": "pointer the pointer" };
 for (const id in SEARCH_ALIASES){ if (CARDS[id]) CARDS[id].alias = SEARCH_ALIASES[id]; }
 const SEARCH_INDEX = Object.keys(CARDS).map(id => {
   const c = CARDS[id];
-  const tab = Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id)) && k !== "characters") || Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id))) || "regionals";
+  const tab = Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id)) && !SECTIONS[k].dynamic) || Object.keys(SECTIONS).find(k => SECTIONS[k].categories.some(cat => (cat.cards||[]).includes(id))) || "regionals";
   const seasons = [...new Set((c.dist||[]).map(d => SCHEDULES[d.schedule] && SCHEDULES[d.schedule].season).filter(Boolean))];
   const labels  = [...new Set((c.dist||[]).map(d => SCHEDULES[d.schedule] && SCHEDULES[d.schedule].label).filter(Boolean))];
   const hay = [c.name, c.alias, c.artist, c.number, c.place, c.variant, c.fromSet, c.placement, c.kind, seasons.join(" "), labels.join(" "), TAB_NAMES[tab], (c.number||"").replace(/-/g,""), (c.number||"").replace(/-/g," ")].filter(Boolean).join(" ").toLowerCase();
@@ -1730,6 +1741,16 @@ function openCharacterFolder(name){
   openTab("characters");
   const d = [...document.querySelectorAll("#ledger details.cat")].find(x => x.querySelector(".ttl") && x.querySelector(".ttl").textContent === name);
   if (d){ d.open = true; setTimeout(() => d.scrollIntoView({behavior:"smooth", block:"start"}), 50); d.classList.add("flash"); setTimeout(() => d.classList.remove("flash"), 2200); }
+}
+function openIllustratorFolder(name){
+  openTab("illustrators");
+  const d = [...document.querySelectorAll("#ledger details.cat")].find(x => x.querySelector(".ttl") && x.querySelector(".ttl").textContent === name);
+  if (d){ d.open = true; openFolderImages(d); setTimeout(() => d.scrollIntoView({behavior:"smooth", block:"start"}), 50); d.classList.add("flash"); setTimeout(() => d.classList.remove("flash"), 2200); }
+}
+function searchIllustrators(q){
+  const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!terms.length) return [];
+  const cats = (SECTIONS.illustrators && SECTIONS.illustrators.categories) || [];
+  return cats.filter(c => terms.every(t => c.name.toLowerCase().includes(t))).map(c => ({ name:c.name, count:c.cards.length, cover:c.cards.find(id => CARDS[id].image) })).slice(0,3);
 }
 function searchCharacters(q){
   const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!terms.length) return [];
@@ -1792,20 +1813,21 @@ function openCardFromSearch(id){
   const q = $("#q"), res = $("#qres"); if (!q || !res) return;
   let items = [], sel = -1;
   function close(){ res.hidden = true; res.innerHTML = ""; items = []; sel = -1; q.setAttribute("aria-expanded","false"); }
-  function build(){ const chars = searchCharacters(q.value).map(c => ({type:"char", ...c})); const folders = searchFolders(q.value).map(f => ({type:"folder", ...f})); const hits = searchCards(q.value).map(r => ({type:"card", ...r})); items = chars.concat(folders, hits); sel = items.length ? 0 : -1; }
+  function build(){ const chars = searchCharacters(q.value).map(c => ({type:"char", ...c})).concat(searchIllustrators(q.value).map(c => ({type:"ill", ...c}))); const folders = searchFolders(q.value).map(f => ({type:"folder", ...f})); const hits = searchCards(q.value).map(r => ({type:"card", ...r})); items = chars.concat(folders, hits); sel = items.length ? 0 : -1; }
   function paint(){
     const terms = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     if (!items.length){ res.innerHTML = `<div class="none">No card matches “${esc(q.value)}”. Try a card number like OP05-119, a name, or a placement like “Top 16”.</div>`; }
     else res.innerHTML = items.map((it,i) => {
       if (it.type==="folder") return `<button type="button" class="hit folder" role="option" data-folder="${i}" aria-selected="${i===sel}"><img src="${esc(it.cover ? CARDS[it.cover].image : "")}" alt="" width="44" height="61" loading="lazy" decoding="async"><span class="nm">${hl(it.title,terms)}<small>${esc(it.sub)} · opens the folder with every card in it</small></span><span class="where">${it.count} cards</span></button>`;
       if (it.type==="char") return `<button type="button" class="hit char" role="option" data-char="${esc(it.name)}" aria-selected="${i===sel}"><img src="${esc(it.cover ? CARDS[it.cover].image : "")}" alt="" width="44" height="61" loading="lazy" decoding="async"><span class="nm">${hl(it.name,terms)}<small>Character Index · every championship card, rarest first</small></span><span class="where">${it.count} cards</span></button>`;
+      if (it.type==="ill") return `<button type="button" class="hit char" role="option" data-ill="${esc(it.name)}" aria-selected="${i===sel}"><img src="${esc(it.cover ? CARDS[it.cover].image : "")}" alt="" width="44" height="61" loading="lazy" decoding="async"><span class="nm">${hl(it.name,terms)}<small>Illustrators · every card with this credit</small></span><span class="where">${it.count} cards</span></button>`;
       const c = CARDS[it.id]; return `<button type="button" class="hit" role="option" data-id="${esc(it.id)}" aria-selected="${i===sel}"><img src="${esc(c.image||"")}" alt="" width="44" height="61" loading="lazy" decoding="async"><span class="nm">${hl(it.name,terms)}<small>${hl(it.number,terms)} · ${hl(it.place,terms)}${it.set ? " · "+hl(it.set,terms) : ""}${it.season ? " · "+esc(it.season) : ""}</small></span><span class="where">${esc(TAB_NAMES[it.tab])}</span></button>`;
     }).join("");
     res.hidden = false; q.setAttribute("aria-expanded","true");
-    res.querySelectorAll(".hit").forEach(b => b.addEventListener("mousedown", e => { e.preventDefault(); if (b.dataset.char){ q.value=""; close(); openCharacterFolder(b.dataset.char); } else if (b.dataset.folder){ const f = items[+b.dataset.folder]; q.value=""; close(); openFolder(f); } else go(b.dataset.id); }));
+    res.querySelectorAll(".hit").forEach(b => b.addEventListener("mousedown", e => { e.preventDefault(); if (b.dataset.char){ q.value=""; close(); openCharacterFolder(b.dataset.char); } else if (b.dataset.ill){ const n = b.dataset.ill; q.value=""; close(); openIllustratorFolder(n); } else if (b.dataset.folder){ const f = items[+b.dataset.folder]; q.value=""; close(); openFolder(f); } else go(b.dataset.id); }));
   }
   function go(id){ q.value = ""; close(); openCardFromSearch(id); }
-  function pick(it){ if (!it) return; if (it.type==="char"){ const n = it.name; q.value=""; close(); openCharacterFolder(n); } else if (it.type==="folder"){ q.value=""; close(); openFolder(it); } else go(it.id); }
+  function pick(it){ if (!it) return; if (it.type==="char"){ const n = it.name; q.value=""; close(); openCharacterFolder(n); } else if (it.type==="ill"){ const n = it.name; q.value=""; close(); openIllustratorFolder(n); } else if (it.type==="folder"){ q.value=""; close(); openFolder(it); } else go(it.id); }
   q.addEventListener("input", () => { if (!q.value.trim()) return close(); build(); paint(); });
   q.addEventListener("focus", () => { if (q.value.trim()) { build(); paint(); } });
   q.addEventListener("blur", () => setTimeout(close, 120));

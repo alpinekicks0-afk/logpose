@@ -14,7 +14,7 @@ A static site. No build step, no dependencies, no server.
 - `public/assets/data.*.js` — the card catalog, loaded by the home page and cached immutably. `tools/build_pages.py` renames it when the contents change
 - `public/assets/card-slugs.js` — card id to `/card/<slug>/` permalinks, written by the page build
 - `public/img/` — every card scan and page image
-- `tools/artists.json` — the artist credit for each card (illustrator as listed by Limitless TCG, matched to the exact printing by image). `tools/apply_artists.py` writes it into the catalog; a card that is not listed shows no artist
+- `tools/artists.json` — the illustrator credit for each card (as listed by Limitless TCG, matched to the exact printing by image). `tools/apply_artists.py` writes it into the catalog, credits Eiichiro Oda for manga cover and manga panel designs, and builds the Illustrators section; a card with no credit shows no illustrator
 - `public/404.html` — a copy of the page, so mistyped URLs land on the site
 - `public/_headers` — Cloudflare caching rules
 - `public/robots.txt`, `public/sitemap.xml` — search engine basics
