@@ -677,6 +677,9 @@ def main(site_json, out_dir):
         ]:
             if v:
                 body.append(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>")
+        if c.get("tcg"):
+            body.append(f'<dt>TCGplayer ID</dt><dd><a href="https://www.tcgplayer.com/product/{int(c["tcg"])}" '
+                        f'rel="nofollow noopener" target="_blank" title="Open this card on TCGplayer">{int(c["tcg"])}</a></dd>')
         body.append("</dl>")
 
         # Illustrator credit: who drew this printing, and their other cards here.

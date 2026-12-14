@@ -835,6 +835,8 @@ body:has(#home:not([hidden]))::before{background:#000}
 .sail:hover{box-shadow:rgba(255,255,255,0.055) 0px 16px 36px}
 .about-btn{border-color:rgba(185,185,185,0.65);box-shadow:rgba(0,0,0,0.106) 0px 8px 22px}
 #setSail{background:#fff;color:#000;border-color:var(--gold-line)}
+/* TCGplayer id on a card */
+.facts dd a.tcg-id{color:var(--gold-hi,#e3b24a);text-decoration:underline;text-underline-offset:3px}
 /* Illustrator credit on a card */
 .artist .artist-line{margin:0 0 12px}
 .artist .artist-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -958,7 +960,7 @@ body:has(#home:not([hidden]))::before{background:#000}
   <p style="margin:12px 0 0"><a href="/about/">About</a> · <a href="/methodology/">How counts are built</a> · <a href="/cards/">All cards</a> · <a href="/rarest/">Rarest</a></p>
 </footer>
 </div>
-<script src="/assets/data.7b7db9546d.js"></script>
+<script src="/assets/data.4ce3596caf.js"></script>
 <script src="/assets/card-slugs.js"></script>
 <script src="/assets/account.js" defer></script>
 <script src="/assets/listings.js" defer></script>
@@ -1416,6 +1418,7 @@ function renderCard(id){
           <div><dt>How to get it</dt><dd>${esc(String(c.placement).replace(" (no published print run)",""))}</dd></div>
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
           ${c.artist ? `<div><dt>Illustrator</dt><dd>${esc(c.artist)}</dd></div>` : ``}
+          ${c.tcg ? `<div><dt>TCGplayer ID</dt><dd><a class="tcg-id" href="https://www.tcgplayer.com/product/${encodeURIComponent(c.tcg)}" target="_blank" rel="noopener" title="Open this card on TCGplayer">${esc(c.tcg)}</a></dd></div>` : ``}
           ` : `
           <div><dt>${popLabel}</dt><dd class="big">${bigPop}</dd></div>
           ${t.ongoing ? `<div><dt>Projected end of season</dt><dd>${c.packs?"≈":""}${t.all.toLocaleString()}+</dd></div>` : ``}
@@ -1426,6 +1429,7 @@ function renderCard(id){
           <div><dt>Language</dt><dd>${esc(c.language)}</dd></div>
           <div><dt>Base set</dt><dd>${esc(c.set)}</dd></div>
           ${c.artist ? `<div><dt>Illustrator</dt><dd>${esc(c.artist)}</dd></div>` : ``}
+          ${c.tcg ? `<div><dt>TCGplayer ID</dt><dd><a class="tcg-id" href="https://www.tcgplayer.com/product/${encodeURIComponent(c.tcg)}" target="_blank" rel="noopener" title="Open this card on TCGplayer">${esc(c.tcg)}</a></dd></div>` : ``}
           `}
         </dl>
         <p class="note">${isMS ? `This is a booster pull, not a tournament prize: Bandai's card list confirms the card and its rarity but never publishes a print run or pull rate, so no population can be fixed. ` : `The "+" marks a floor: it counts only copies Bandai's event pages let us count. Channels that add copies without a published number are listed under "Where the count can't go". `}${c.image ? `Official ${c.kind==="sheet"?"sheet":"card"} image: <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">view on onepiece-cardgame.com</a>.` : `Bandai has not published an image yet — <a href="${esc(c.imageUrl)}" target="_blank" rel="noopener">official event page</a>.`}</p>
