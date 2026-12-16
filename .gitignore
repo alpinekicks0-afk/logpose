@@ -6,3 +6,8 @@ node_modules/
 
 # Python bytecode from running the tools
 __pycache__/
+
+dist/
+.astro/
+
+*.nosync/

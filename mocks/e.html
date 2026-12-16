@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock E · Bento | Log Pose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080808; --fg:#fafafa; --card:#111111; --card2:#161616; --muted:#1f1f1f; --muted-fg:#a3a3a3; --subtle:#737373;
+  --border:rgba(255,255,255,.08); --input:rgba(255,255,255,.14); --primary:#f5f5f5; --primary-fg:#0a0a0a; --radius:20px;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.ico{flex:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* Floating nav */
+.top{position:sticky;top:12px;z-index:10;margin:12px auto 0;max-width:1152px;display:flex;align-items:center;gap:6px;height:52px;padding:0 8px 0 18px;border:1px solid var(--border);border-radius:999px;background:rgba(17,17,17,.8);backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.01em;margin-right:14px}
+.menu{display:flex;gap:2px;flex:1}
+.menu a{padding:6px 12px;border-radius:999px;color:var(--muted-fg);font-size:13.5px}
+.menu a:hover{color:var(--fg)}
+.menu a.on{background:rgba(255,255,255,.1);color:var(--fg)}
+.kb{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--border);color:var(--muted-fg);font-size:13px;width:200px}
+.kb:hover{border-color:var(--input)}
+.kb span{flex:1}
+kbd{font:11px var(--mono);color:var(--muted-fg);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--input);font-weight:500;font-size:13.5px;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:transparent}
+.btn.primary:hover{background:#fff}
+
+/* Bento */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;padding:28px 0 0}
+.box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden;display:block}
+a.box{transition:border-color .15s,background .15s}
+a.box:hover{border-color:var(--input);background:var(--card2)}
+.lab{font-size:12px;color:var(--subtle);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+.intro{grid-column:span 7;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(90% 120% at 100% 0%,#1d1d1d,#111 60%)}
+.intro h1{font-size:44px;line-height:1.04;letter-spacing:-.04em;font-weight:600;margin:14px 0 12px;max-width:13ch}
+.intro h1 span{color:var(--subtle)}
+.intro p{color:var(--muted-fg);max-width:46ch;margin:0;font-size:15px}
+.search{display:flex;align-items:center;gap:10px;height:50px;padding:0 6px 0 16px;border:1px solid var(--input);border-radius:999px;background:var(--bg);color:var(--muted-fg);margin-top:24px}
+.search:focus-within{border-color:#737373;box-shadow:0 0 0 4px rgba(115,115,115,.22)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;font-size:15px;min-width:0}
+.feat{grid-column:span 5;display:grid;grid-template-columns:1fr 170px;gap:20px;align-items:end}
+.feat img{width:100%;border-radius:10px;display:block;box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 0 1px var(--border);transform:rotate(3deg);transition:transform .25s}
+.feat:hover img{transform:rotate(0) scale(1.03)}
+.feat h2{font-size:26px;letter-spacing:-.03em;margin:8px 0 6px;font-weight:600}
+.feat p{color:var(--muted-fg);margin:0 0 16px;font-size:13.5px}
+.big{font:600 40px/1 var(--mono);letter-spacing:-.04em}
+.big small{display:block;font:400 12px var(--sans);color:var(--subtle);letter-spacing:0;margin-top:6px}
+.stat{grid-column:span 3}
+.stat .big{margin-top:26px}
+.rank{grid-column:span 5;padding:24px 12px 12px}
+.rank .lab{padding:0 12px 10px}
+.rk{display:grid;grid-template-columns:22px 32px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border-radius:12px}
+.rk:hover{background:var(--muted)}
+.rk i{font:normal 12px var(--mono);color:var(--subtle)}
+.rk img{width:32px;height:45px;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px var(--border)}
+.rk b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk small{color:var(--subtle);font-size:12px}
+.rk em{font:500 14px var(--mono)}
+.ser{grid-column:span 7;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0;border:0;background:none;border-radius:0;overflow:visible}
+.sbox{padding:18px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+.sbox h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.sbox small{color:var(--subtle);font-size:12.5px}
+.fan{display:flex;justify-content:flex-end;height:120px;margin-top:10px}
+.fan img{width:86px;height:120px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1px var(--border),-6px 0 14px rgba(0,0,0,.5);margin-left:-38px;transition:transform .2s}
+.sbox:hover .fan img{transform:translateY(-4px)}
+
+/* Browse */
+.phead{padding:40px 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+h1.t{font-size:32px;letter-spacing:-.03em;font-weight:600;margin:0;line-height:1.1}
+.lede{color:var(--muted-fg);margin:8px 0 0;max-width:60ch}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;padding-top:22px;align-items:start}
+.facets{padding:18px;position:sticky;top:84px}
+.facets h6{margin:0 0 10px;font-size:12px;color:var(--subtle);letter-spacing:.06em;text-transform:uppercase;font-weight:500}
+.facets h6:not(:first-child){margin-top:22px}
+.ck{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:pointer;color:#d4d4d4}
+.ck i{width:16px;height:16px;border-radius:5px;border:1px solid var(--input);display:grid;place-items:center;font-style:normal;font-size:11px;color:transparent;flex:none}
+.ck.on i{background:var(--primary);border-color:transparent;color:var(--primary-fg)}
+.ck em{margin-left:auto;font:normal 12px var(--mono);color:var(--subtle)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.tile{padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--border);display:block;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--input);transform:translateY(-3px)}
+.tile .art{aspect-ratio:480/670;border-radius:9px;overflow:hidden;background:var(--muted)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .meta{display:flex;justify-content:space-between;gap:8px;padding:10px 2px 2px}
+.tile b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{color:var(--subtle);font-size:12px}
+.tile .p{font:500 13px var(--mono);flex:none}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:#d4d4d4}
+
+/* Detail */
+.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;padding-top:28px}
+.dart{grid-column:span 4;grid-row:span 3;padding:22px;display:grid;place-items:center;background:radial-gradient(80% 60% at 50% 40%,#232323,#101010)}
+.dart img{width:100%;border-radius:12px;display:block;box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 0 1px var(--border)}
+.dname{grid-column:span 5}
+.dname h1{font-size:38px;letter-spacing:-.035em;line-height:1.05;margin:12px 0 4px;font-weight:600}
+.dname .acts{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.dpop{grid-column:span 3;display:flex;flex-direction:column;justify-content:space-between}
+.dpop .big{font-size:60px}
+.dtext{grid-column:span 8;color:#d4d4d4;font-size:15px}
+.dtext p{margin:8px 0 0;max-width:72ch}
+.dkv{grid-column:span 4}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--border);font-size:13px}
+.kv:first-of-type{border-top:0;margin-top:8px}
+.kv span{color:var(--muted-fg);flex:none}
+.kv b{font-weight:500;text-align:right}
+.crumb{padding-top:28px;color:var(--subtle);font-size:13px}
+.crumb a:hover{color:var(--fg)}
+h2.s{font-size:18px;letter-spacing:-.02em;margin:40px 0 14px;font-weight:600}
+footer{color:var(--subtle);font-size:12.5px;padding:56px 0 40px;text-align:center}
+
+@media (max-width:1000px){.intro,.feat,.rank,.ser{grid-column:span 12}.stat{grid-column:span 6}.menu,.kb{display:none}.brand{flex:1}.layout{grid-template-columns:1fr}.facets{position:static}.dart,.dname,.dpop,.dtext,.dkv{grid-column:span 12}.dart img{max-width:260px}}
+@media (max-width:560px){.ser{grid-template-columns:1fr 1fr}.intro h1{font-size:34px}.feat{grid-template-columns:1fr 110px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="#/" id="brand">Log Pose</a><nav class="menu" id="menu"></nav>
+  <a class="kb" href="#/cards" id="kb"><span>Search cards</span><kbd>/</kbd></a><a class="btn primary" href="#/">Sign in</a></header>
+<main class="wrap" id="page"></main>
+<footer class="wrap">Log Pose is an unofficial fan project, not affiliated with Bandai, Shueisha, Toei Animation or Eiichiro Oda.</footer>
+
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+$("#brand").insertAdjacentHTML("afterbegin", icon("compass",18)); $("#kb").insertAdjacentHTML("afterbegin", icon("search",15));
+const MENU = ["Cards","Sets","Events","Characters","Rarest","Marketplace"];
+const menu = on => $("#menu").innerHTML = MENU.map(m => `<a href="${m==="Marketplace"?"#/":"#/cards"}" class="${m===on?"on":""}">${m}</a>`).join("");
+const tile = c => `<a class="tile" href="#/card/${c.id}"><div class="art"><img src="${c.img}" alt="${esc(c.name)} ${c.no}" loading="lazy"></div><div class="meta"><div style="min-width:0"><b>${esc(c.name)}</b><small><span class="num">${esc(c.no)}</span> · ${esc(c.tier)}</small></div><span class="p">${esc(c.pop)}</span></div></a>`;
+const inSeries = s => CARDS.filter(c => c.series===s).sort(byRarity);
+
+function home(){
+  menu(); const f = findCard("fin23-epf-p-033"), top = [...CARDS].sort(byRarity).filter((c,i,a) => a.findIndex(x => x.no===c.no)===i).slice(0,7);
+  $("#page").innerHTML = `<div class="bento">
+  <section class="box intro"><div><span class="lab">ONE PIECE Card Game</span><h1>Every prize card, <span>counted.</span></h1><p>Documented populations for championship prize cards, each traced to Bandai's own event pages.</p></div>
+    <form class="search" id="hs">${icon("search",17)}<input id="hq" placeholder="Search a card, number or character" autocomplete="off"><button class="btn primary">Search</button></form></section>
+  <a class="box feat" href="#/card/${f.id}"><div><span class="lab">Featured</span><h2>The Pointer</h2><p>Luffy's first-ever appearance, given only to 2023 Finals finalists.</p><div class="big">${esc(f.pop)}<small>Expected copies of ${f.no}</small></div></div><img src="${f.img}" alt="${esc(f.name)} ${f.no}"></a>
+  <section class="box rank"><div class="lab">Rarest cards <a href="#/cards" style="text-transform:none;letter-spacing:0;color:var(--muted-fg)">View all ${icon("chevron",13)}</a></div>
+    ${top.map((c,i)=>`<a class="rk" href="#/card/${c.id}"><i>${i+1}</i><img src="${c.img}" alt=""><div style="min-width:0"><b>${esc(c.name)}</b><small><span class="num">${esc(c.no)}</span> · ${esc(c.tier)}</small></div><em>${esc(c.pop)}</em></a>`).join("")}</section>
+  <div class="box ser">${SERIES.map(s => { const L = inSeries(s); return `<a class="box sbox" href="#/cards/${encodeURIComponent(s)}"><div><h3>${s}</h3><small>Rarest ${esc(L[0].pop)} copies</small></div><div class="fan">${L.slice(0,3).map(c=>`<img src="${c.img}" alt="">`).join("")}</div></a>`; }).join("")}</div>
+  ${[[TOTALS.cards,"Cards tracked","cards"],[TOTALS.events,"Events sourced","calendar"],[TOTALS.characters,"Characters","users"],[TOTALS.sets,"Sets","layers"]].map(s=>`<a class="box stat" href="#/cards"><span class="lab">${s[1]}${icon(s[2])}</span><div class="big">${s[0]}</div></a>`).join("")}
+  </div>`;
+  $("#hs").onsubmit = e => { e.preventDefault(); query = $("#hq").value; location.hash = "#/cards"; };
+}
+
+let query = "", pickS = new Set(), pickT = new Set();
+function cards(series){
+  menu("Cards"); if(series){ pickS = new Set([series]); }
+  const tiers = [...new Set(CARDS.map(c => c.tier))].sort((a,b) => CARDS.filter(c=>c.tier===b).length - CARDS.filter(c=>c.tier===a).length).slice(0,7);
+  $("#page").innerHTML = `<div class="phead"><div><h1 class="t">All cards</h1><p class="lede">A ${CARDS.length}-card sample of the ${TOTALS.cards} in the catalog, rarest first.</p></div>
+    <form class="search" style="margin:0;width:340px;height:42px" onsubmit="return false">${icon("search",16)}<input id="f" placeholder="Filter cards" value="${esc(query)}" autocomplete="off"></form></div>
+  <div class="layout"><aside class="box facets" id="fc"></aside><div><div id="act" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div><div class="grid" id="g"></div></div></div>`;
+  const draw = () => {
+    $("#fc").innerHTML = `<h6>Series</h6>${SERIES.map(s=>`<div class="ck ${pickS.has(s)?"on":""}" data-k="s" data-v="${s}"><i>✓</i>${s}<em>${CARDS.filter(c=>c.series===s).length}</em></div>`).join("")}
+      <h6>Tier</h6>${tiers.map(t=>`<div class="ck ${pickT.has(t)?"on":""}" data-k="t" data-v="${esc(t)}"><i>✓</i>${esc(t)}<em>${CARDS.filter(c=>c.tier===t).length}</em></div>`).join("")}`;
+    const L = CARDS.filter(c => (!pickS.size||pickS.has(c.series)) && (!pickT.size||pickT.has(c.tier)) && (c.name+" "+c.no+" "+c.tier).toLowerCase().includes(query.toLowerCase())).sort(byRarity);
+    $("#act").innerHTML = `<span style="color:var(--muted-fg);margin-right:6px">${L.length} cards</span>` + [...pickS,...pickT].map(v=>`<span class="chip">${esc(v)}</span>`).join("");
+    $("#g").innerHTML = L.map(tile).join("") || `<p style="color:var(--subtle);grid-column:1/-1;text-align:center;padding:60px">No cards match.</p>`;
+  };
+  draw(); $("#f").oninput = e => { query = e.target.value; draw(); };
+  $("#fc").onclick = e => { const c = e.target.closest(".ck"); if(!c) return; const set = c.dataset.k==="s" ? pickS : pickT; set.has(c.dataset.v) ? set.delete(c.dataset.v) : set.add(c.dataset.v); draw(); };
+}
+
+function card(id){
+  const c = findCard(id); if(!c) return home(); menu("Cards");
+  const more = inSeries(c.series).filter(x => x.id!==c.id).slice(0,6);
+  $("#page").innerHTML = `<div class="crumb"><a href="#/cards">Cards</a> / <a href="#/cards/${encodeURIComponent(c.series)}">${esc(c.series)}</a> / <span class="num">${esc(c.no)}</span></div>
+  <div class="dgrid" style="padding-top:14px">
+    <section class="box dart"><img src="${c.img}" alt="${esc(c.name)} ${c.no}"></section>
+    <section class="box dname"><span class="chip">${esc(c.series)}</span> <span class="chip">${esc(c.tier)}</span><h1>${esc(c.name)}</h1><span class="num" style="color:var(--muted-fg)">${esc(c.no)} · ${esc(c.lang)}</span>
+      <div class="acts"><a class="btn primary" href="#/">I own this</a><a class="btn" href="#/">Wishlist</a><a class="btn" href="#/">Find for sale</a></div></section>
+    <section class="box dpop"><span class="lab">Population</span><div class="big">${esc(c.pop)}<small>Documented copies</small></div></section>
+    <section class="box dtext"><span class="lab">About this card</span><p>${esc(c.desc)}</p></section>
+    <section class="box dkv"><span class="lab">Card details</span>${[["Set",c.set],["Illustrator",c.artist||"Not credited"],["Distributed",c.date],["How to get it",c.how]].map(k=>`<div class="kv"><span>${k[0]}</span><b>${esc(k[1])}</b></div>`).join("")}</section>
+    <section class="box dkv"><span class="lab">Where the copies come from</span>${c.dist.length?c.dist.map(d=>`<div class="kv"><span>${esc(d[0])}</span><b>${esc(d[1])} <span class="num" style="color:var(--muted-fg);margin-left:6px">${esc(d[2])}</span></b></div>`).join(""):`<div class="kv"><span>Print run</span><b>Serial-numbered on the card</b></div>`}</section>
+  </div>
+  <h2 class="s">More from ${esc(c.series)}</h2><div class="grid">${more.map(tile).join("")}</div>`;
+}
+
+function route(){ const p = decodeURIComponent(location.hash.slice(2)).split("/"), rest = p.slice(1).join("/");
+  p[0]==="card" ? card(rest) : p[0]==="cards" ? cards(rest) : home(); window.scrollTo(0,0); }
+addEventListener("hashchange", route); route();
+addEventListener("keydown", e => { if(e.key==="/" && !/INPUT/.test(document.activeElement.tagName)){ e.preventDefault(); if(!$("#f")) location.hash = "#/cards"; setTimeout(() => $("#f") && $("#f").focus(), 30); } });
+</script>
+</body>
+</html>

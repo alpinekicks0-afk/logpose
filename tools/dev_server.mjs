@@ -3,7 +3,7 @@
 //   node tools/dev_server.mjs [port]
 //
 // Runs worker/index.js unmodified under Node: D1 is emulated with node:sqlite
-// (in memory), the asset server reads ./public, and the three outside services
+// (in memory), the asset server reads ./dist, and the three outside services
 // (Google, Discord, Turnstile) are replaced by stand-ins. Nothing here ships:
 // wrangler only bundles worker/.
 //
@@ -19,9 +19,13 @@ import { DatabaseSync } from "node:sqlite";
 import worker from "../worker/index.js";
 import { resetSchemaCache } from "../worker/schema.js";
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+// The built site is in ./dist (npm run build). Before the first build, fall
+// back to the unstyled pages in ./public so the API tests still have a site.
+const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = process.env.SITE_ROOT ? path.resolve(process.env.SITE_ROOT)
+  : fs.existsSync(path.join(REPO, "dist", "index.html")) ? path.join(REPO, "dist") : path.join(REPO, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json",
-  ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".xml": "application/xml", ".txt": "text/plain" };
+  ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2" };
 
 // ---- D1 on node:sqlite ------------------------------------------------------
 class Statement {

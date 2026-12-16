@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock A · Console | Log Pose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a; --fg:#fafafa; --card:#111111; --sidebar:#0f0f0f; --muted:#1c1c1c; --muted-fg:#a1a1a1; --subtle:#737373;
+  --border:rgba(255,255,255,.09); --input:rgba(255,255,255,.14); --primary:#ededed; --primary-fg:#0a0a0a; --radius:10px;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.ico{flex:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
+/* Sidebar */
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:8px 8px 12px}
+.brand .mark{width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center}
+.brand b{font-weight:600;letter-spacing:-.01em}
+.brand small{display:block;color:var(--subtle);font-size:12px;line-height:1.2}
+.kbtn{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--input);background:rgba(255,255,255,.03);color:var(--muted-fg);text-align:left}
+.kbtn:hover{background:rgba(255,255,255,.06)}
+.kbtn span{flex:1}
+kbd{font:11px var(--mono);color:var(--muted-fg);border:1px solid var(--border);background:var(--muted);border-radius:5px;padding:1px 5px}
+.group{margin-top:14px}
+.group h6{margin:0 0 4px;padding:0 8px;font-size:12px;font-weight:500;color:var(--subtle)}
+.nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:7px;color:#d4d4d4}
+.nav a:hover{background:rgba(255,255,255,.05);color:var(--fg)}
+.nav a.on{background:rgba(255,255,255,.08);color:var(--fg);font-weight:500}
+.nav a .ico{color:var(--muted-fg)}
+.nav a.on .ico{color:var(--fg)}
+.nav a em{margin-left:auto;font:normal 12px var(--mono);color:var(--subtle)}
+.side .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
+.acct{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px}
+.acct:hover{background:rgba(255,255,255,.05)}
+.acct .av{width:28px;height:28px;border-radius:50%;background:var(--muted);display:grid;place-items:center;color:var(--muted-fg)}
+.acct small{display:block;color:var(--subtle);font-size:12px;line-height:1.2}
+
+/* Main */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;border-bottom:1px solid var(--border);background:rgba(10,10,10,.8);backdrop-filter:blur(10px)}
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--muted-fg)}
+.crumbs b{color:var(--fg);font-weight:500}
+.crumbs .ico{color:var(--subtle)}
+.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--input);background:rgba(255,255,255,.03);font-weight:500;font-size:13px}
+.btn:hover{background:rgba(255,255,255,.07)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:transparent}
+.btn.primary:hover{background:#fff}
+.page{padding:28px 24px 64px;max-width:1240px}
+h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:600;margin:0}
+.lede{color:var(--muted-fg);margin:6px 0 0;max-width:68ch}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+.stat{padding:16px}
+.stat p{margin:0;color:var(--muted-fg);font-size:13px;display:flex;align-items:center;justify-content:space-between}
+.stat b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:6px}
+.stat small{color:var(--subtle);font-size:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.phead h2{font-size:14px;font-weight:600;margin:0}
+.phead p{margin:2px 0 0;color:var(--muted-fg);font-size:13px}
+.link{color:var(--muted-fg);font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.link:hover{color:var(--fg)}
+
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;font-size:12px;color:var(--muted-fg);text-align:left;padding:9px 16px;border-bottom:1px solid var(--border);white-space:nowrap}
+th button{background:none;border:0;padding:0;display:inline-flex;align-items:center;gap:4px;color:inherit}
+th button:hover{color:var(--fg)}
+td{padding:8px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:rgba(255,255,255,.035)}
+.r{text-align:right}
+.cell{display:flex;align-items:center;gap:12px;min-width:0}
+.thumb{width:30px;height:42px;border-radius:4px;object-fit:cover;background:var(--muted);flex:none;box-shadow:0 0 0 1px var(--border)}
+.cell b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell small{color:var(--subtle);font-size:12px}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:#d4d4d4;white-space:nowrap}
+.badge.solid{background:var(--primary);color:var(--primary-fg);border-color:transparent;font-weight:500}
+.pop{font-family:var(--mono);font-weight:500}
+.rank{color:var(--subtle);font-family:var(--mono);width:36px}
+
+.feature{padding:16px}
+.feature img{width:100%;aspect-ratio:480/670;object-fit:cover;border-radius:8px;display:block;box-shadow:0 0 0 1px var(--border)}
+.feature h3{margin:14px 0 2px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.feature p{margin:0;color:var(--muted-fg);font-size:13px}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border);font-size:13px;gap:16px}
+.kv span{color:var(--muted-fg);flex:none}
+.kv b{font-weight:500;text-align:right}
+
+/* Toolbar */
+.bar{display:flex;gap:8px;align-items:center;margin:20px 0 12px;flex-wrap:wrap}
+.field{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--input);background:rgba(255,255,255,.03);width:280px;color:var(--muted-fg)}
+.field input{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;min-width:0}
+.field:focus-within{border-color:#737373;box-shadow:0 0 0 3px rgba(115,115,115,.3)}
+.tabs{display:inline-flex;padding:3px;border-radius:9px;background:var(--muted);gap:2px;flex-wrap:wrap}
+.tabs button{height:28px;padding:0 10px;border-radius:6px;border:0;background:none;color:var(--muted-fg);font-size:13px;font-weight:500}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--border)}
+.count{margin-left:auto;color:var(--subtle);font-size:13px}
+
+/* Detail */
+.detail{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;margin-top:8px;align-items:start}
+.detail .art{width:100%;border-radius:12px;display:block;box-shadow:0 0 0 1px var(--border),0 20px 50px rgba(0,0,0,.6)}
+.dhead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.dhead .badges{display:flex;gap:6px;margin-bottom:10px}
+.bigpop{padding:20px;margin:20px 0 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.bigpop b{font:600 48px/1 var(--mono);letter-spacing:-.03em}
+.bigpop p{margin:0 0 4px;color:var(--muted-fg);font-size:13px}
+.prose{color:#d4d4d4;max-width:70ch;margin:16px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pad{padding:4px 16px}
+.pad .kv:first-child{border-top:0}
+
+/* Command dialog */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-start;justify-content:center;padding-top:14vh}
+.scrim.open{display:flex}
+.cmd{width:min(560px,92vw);background:#131313;border:1px solid var(--input);border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.cmd .in{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;border-bottom:1px solid var(--border);color:var(--muted-fg)}
+.cmd input{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;font-size:15px}
+.cmd ul{list-style:none;margin:0;padding:6px;max-height:340px;overflow:auto}
+.cmd li{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:7px;cursor:pointer}
+.cmd li.sel{background:rgba(255,255,255,.07)}
+.cmd li .pop{margin-left:auto;color:var(--muted-fg)}
+.cmd .empty{padding:28px;text-align:center;color:var(--subtle)}
+
+@media (max-width:1100px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:820px){.app{grid-template-columns:1fr}.side{display:none}.detail{grid-template-columns:1fr}.detail .art{max-width:260px}.grid2{grid-template-columns:1fr}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#/"><span class="mark" id="mark"></span><span><b>Log Pose</b><small>ONE PIECE TCG populations</small></span></a>
+    <button class="kbtn" id="openCmd"><span>Search cards…</span><kbd>⌘K</kbd></button>
+    <div class="group"><h6>Browse</h6><nav class="nav" id="nav1"></nav></div>
+    <div class="group"><h6>Series</h6><nav class="nav" id="nav2"></nav></div>
+    <div class="group"><h6>Community</h6><nav class="nav" id="nav3"></nav></div>
+    <div class="foot"><a class="acct" href="#/"><span class="av" id="av"></span><span>Sign in<small>Wishlist and collection</small></span></a></div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="crumbs" id="crumbs"></div><span class="sp"></span>
+      <a class="btn hide-sm" href="#/">Methodology</a><a class="btn primary" href="#/">Sign in</a>
+    </header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+<div class="scrim" id="scrim"><div class="cmd"><div class="in" id="cmdIn"><input id="q" placeholder="Search by name, number or tier…" autocomplete="off"><kbd>esc</kbd></div><ul id="res"></ul></div></div>
+
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+$("#mark").innerHTML = icon("compass", 17); $("#av").innerHTML = icon("user", 15); $("#openCmd").insertAdjacentHTML("afterbegin", icon("search", 15)); $("#cmdIn").insertAdjacentHTML("afterbegin", icon("search", 16));
+const NAV1 = [["Overview","home","#/"],["All cards","cards","#/cards",TOTALS.cards],["Sets","layers","#/cards",TOTALS.sets],["Events","calendar","#/cards",TOTALS.events],["Characters","users","#/cards",TOTALS.characters],["Tiers","gem","#/cards"],["Rarest","trophy","#/cards"],["Illustrators","brush","#/cards"]];
+const NAV3 = [["Marketplace","tag","#/"],["Collections","book","#/"],["Questions","help","#/"]];
+const link = ([t,i,h,n], on) => `<a href="${h}" class="${on?"on":""}">${icon(i)}${t}${n?`<em>${n}</em>`:""}</a>`;
+
+function nav(active, series){
+  $("#nav1").innerHTML = NAV1.map(n => link(n, n[0]===active)).join("");
+  $("#nav2").innerHTML = SERIES.map(s => `<a href="#/cards/${encodeURIComponent(s)}" class="${s===series?"on":""}">${s}</a>`).join("");
+  $("#nav3").innerHTML = NAV3.map(n => link(n)).join("");
+}
+const crumbs = parts => $("#crumbs").innerHTML = parts.map((p,i) => i===parts.length-1 ? `<b>${esc(p[0])}</b>` : `<a href="${p[1]}">${esc(p[0])}</a>${icon("chevron",14)}`).join("");
+const row = (c, i) => `<tr data-id="${c.id}">${i!=null?`<td class="rank">${i+1}</td>`:""}<td><div class="cell"><img class="thumb" src="${c.img}" alt="" loading="lazy"><div style="min-width:0"><b>${esc(c.name)}</b><small class="num">${esc(c.no)}</small></div></div></td><td class="hide-sm"><span class="badge">${esc(c.series)}</span></td><td class="hide-sm">${esc(c.tier)}</td><td class="r pop">${esc(c.pop)}</td></tr>`;
+
+function home(){
+  nav("Overview"); crumbs([["Overview"]]);
+  const top = [...CARDS].sort(byRarity).slice(0,10), f = findCard("fin23-epf-p-033");
+  const S = [["Cards tracked",TOTALS.cards,"cards","Every English prize card"],["Events",TOTALS.events,"calendar","Sourced to Bandai's pages"],["Characters",TOTALS.characters,"users","Rarest printing first"],["Sets",TOTALS.sets,"layers","OP-01 to EB-05"]];
+  $("#page").innerHTML = `<h1>Prize card populations</h1><p class="lede">Documented copy counts for every ONE PIECE Card Game championship prize card, each traced to an official event page.</p>
+  <div class="stats">${S.map(s=>`<div class="panel stat"><p>${s[0]}${icon(s[2])}</p><b class="num">${s[1]}</b><small>${s[3]}</small></div>`).join("")}</div>
+  <div class="cols"><section class="panel"><div class="phead"><div><h2>Rarest cards</h2><p>Fewest documented copies first</p></div><a class="link" href="#/cards">View all ${icon("chevron",14)}</a></div>
+  <table><thead><tr><th>#</th><th>Card</th><th class="hide-sm">Series</th><th class="hide-sm">Tier</th><th class="r">Population</th></tr></thead><tbody>${top.map(row).join("")}</tbody></table></section>
+  <aside class="panel"><div class="phead"><div><h2>Featured</h2><p>The Pointer</p></div><span class="badge solid">≈52+</span></div>
+  <div class="feature"><a href="#/card/${f.id}"><img src="${f.img}" alt="${esc(f.name)} ${f.no}"></a><h3>${esc(f.name)} · ${f.no}</h3><p>Luffy's first-ever appearance, from the 1997 cover of Weekly Shonen Jump #34. Given only to finalists at the 2023 Championship Finals.</p>
+  <div style="margin-top:14px"><div class="kv"><span>Tier</span><b>Textured Finalist</b></div><div class="kv"><span>Illustrator</span><b>${esc(f.artist)}</b></div><div class="kv"><span>Distributed</span><b>${esc(f.date)}</b></div></div></div></aside></div>`;
+}
+
+let sortKey = "pop", sortDir = 1, query = "";
+function cards(series){
+  series = series || "All"; nav(series==="All"?"All cards":null, series); crumbs(series==="All"?[["All cards"]]:[["All cards","#/cards"],[series]]);
+  $("#page").innerHTML = `<h1>${series==="All"?"All cards":esc(series)}</h1><p class="lede">Showing a ${CARDS.length}-card sample of the ${TOTALS.cards} in the catalog. Click a column to sort, a row to open the card.</p>
+  <div class="bar"><label class="field">${icon("search",15)}<input id="f" placeholder="Filter cards…" value="${esc(query)}"></label><div class="tabs">${["All",...SERIES].map(s=>`<button class="${s===series?"on":""}" data-s="${s}">${s}</button>`).join("")}</div><span class="count" id="cnt"></span></div>
+  <section class="panel"><table><thead><tr><th><button data-k="name">Card ${icon("sort",13)}</button></th><th class="hide-sm"><button data-k="series">Series ${icon("sort",13)}</button></th><th class="hide-sm"><button data-k="tier">Tier ${icon("sort",13)}</button></th><th class="r"><button data-k="pop">Population ${icon("sort",13)}</button></th></tr></thead><tbody id="tb"></tbody></table></section>`;
+  const draw = () => {
+    let L = CARDS.filter(c => (series==="All"||c.series===series) && (c.name+" "+c.no+" "+c.tier).toLowerCase().includes(query.toLowerCase()));
+    L.sort((a,b) => sortDir * (sortKey==="pop" ? byRarity(a,b) : a[sortKey].localeCompare(b[sortKey])));
+    $("#tb").innerHTML = L.map(c=>row(c)).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--subtle);padding:40px">No cards match.</td></tr>`;
+    $("#cnt").textContent = L.length + " cards";
+  };
+  draw();
+  $("#f").oninput = e => { query = e.target.value; draw(); };
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => location.hash = b.dataset.s==="All" ? "#/cards" : "#/cards/"+encodeURIComponent(b.dataset.s));
+  document.querySelectorAll("th button").forEach(b => b.onclick = () => { sortDir = sortKey===b.dataset.k ? -sortDir : 1; sortKey = b.dataset.k; draw(); });
+}
+
+function card(id){
+  const c = findCard(id); if(!c) return home();
+  nav(null, c.series); crumbs([["All cards","#/cards"],[c.series,"#/cards/"+encodeURIComponent(c.series)],[c.no]]);
+  const more = CARDS.filter(x => x.series===c.series && x.id!==c.id).sort(byRarity).slice(0,5);
+  $("#page").innerHTML = `<div class="detail"><img class="art" src="${c.img}" alt="${esc(c.name)} ${c.no}">
+  <div><div class="dhead"><div><div class="badges"><span class="badge">${esc(c.series)}</span><span class="badge">${esc(c.tier)}</span></div><h1>${esc(c.name)}</h1><p class="lede num">${esc(c.no)} · ${esc(c.lang)}</p></div>
+  <div style="display:flex;gap:8px"><a class="btn" href="#/">Add to wishlist</a><a class="btn primary" href="#/">I own this</a></div></div>
+  <div class="panel bigpop"><div><p>Documented population</p><b>${esc(c.pop)}</b></div><a class="link" href="#/">How we count ${icon("chevron",14)}</a></div>
+  <p class="prose">${esc(c.desc)}</p>
+  <div class="grid2"><section class="panel"><div class="phead"><h2>Card details</h2></div><div class="pad">
+    ${[["Card number",c.no],["Set",c.set],["Tier",c.tier],["Illustrator",c.artist||"Not credited"],["Distributed",c.date],["How to get it",c.how]].map(k=>`<div class="kv"><span>${k[0]}</span><b>${esc(k[1])}</b></div>`).join("")}</div></section>
+  <section class="panel"><div class="phead"><h2>Where the copies come from</h2><a class="link" href="#/">Sources ${icon("external",13)}</a></div>
+    ${c.dist.length?`<table><thead><tr><th>Season</th><th>Placement</th><th class="r">Per event</th></tr></thead><tbody>${c.dist.map(d=>`<tr style="cursor:default"><td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="r pop">${esc(d[2])}</td></tr>`).join("")}</tbody></table>`:`<div class="pad"><div class="kv"><span>Print run</span><b>Serial-numbered, stated on the card</b></div></div>`}</section></div>
+  <section class="panel" style="margin-top:12px"><div class="phead"><h2>More from ${esc(c.series)}</h2><a class="link" href="#/cards/${encodeURIComponent(c.series)}">View all ${icon("chevron",14)}</a></div><table><tbody>${more.map(x=>row(x)).join("")}</tbody></table></section></div></div>`;
+}
+
+function route(){
+  const h = decodeURIComponent(location.hash.slice(2)), [a,b] = [h.split("/")[0], h.split("/").slice(1).join("/")];
+  a==="card" ? card(b) : a==="cards" ? cards(b) : home();
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange", route); route();
+document.addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if(tr) location.hash = "#/card/"+tr.dataset.id; });
+
+// Command palette
+let sel = 0, hits = [];
+const openCmd = () => { $("#scrim").classList.add("open"); $("#q").value = ""; search(); $("#q").focus(); };
+const closeCmd = () => $("#scrim").classList.remove("open");
+function search(){
+  const q = $("#q").value.toLowerCase();
+  hits = CARDS.filter(c => (c.name+" "+c.no+" "+c.tier+" "+c.series).toLowerCase().includes(q)).sort(byRarity).slice(0,8); sel = 0; paint();
+}
+function paint(){ $("#res").innerHTML = hits.map((c,i)=>`<li class="${i===sel?"sel":""}" data-id="${c.id}"><img class="thumb" src="${c.img}" alt=""><div class="cell" style="display:block"><b>${esc(c.name)}</b><small class="num">${esc(c.no)} · ${esc(c.tier)}</small></div><span class="pop">${esc(c.pop)}</span></li>`).join("") || `<div class="empty">No cards found.</div>`; }
+$("#openCmd").onclick = openCmd; $("#q").oninput = search;
+$("#scrim").onclick = e => { const li = e.target.closest("li"); if(li){ location.hash = "#/card/"+li.dataset.id; closeCmd(); } else if(e.target.id==="scrim") closeCmd(); };
+addEventListener("keydown", e => {
+  if((e.metaKey||e.ctrlKey) && e.key==="k"){ e.preventDefault(); openCmd(); }
+  if(!$("#scrim").classList.contains("open")) return;
+  if(e.key==="Escape") closeCmd();
+  if(e.key==="ArrowDown"){ sel = Math.min(sel+1, hits.length-1); paint(); e.preventDefault(); }
+  if(e.key==="ArrowUp"){ sel = Math.max(sel-1, 0); paint(); e.preventDefault(); }
+  if(e.key==="Enter" && hits[sel]){ location.hash = "#/card/"+hits[sel].id; closeCmd(); }
+});
+</script>
+</body>
+</html>

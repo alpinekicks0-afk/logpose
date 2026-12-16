@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Pose UI refresh · six options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:#fafafa;font:15px/1.55 "Geist",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:64px 28px}
+h1{font-size:28px;letter-spacing:-.02em;font-weight:600;margin:0}
+.lede{color:#a1a1a1;max-width:66ch;margin:8px 0 36px}
+.round{font-size:13px;font-weight:500;color:#737373;letter-spacing:.08em;text-transform:uppercase;margin:36px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+a.opt{display:block;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#111;color:inherit;text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
+a.opt:hover{border-color:rgba(255,255,255,.3);transform:translateY(-2px)}
+.frame{height:230px;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.1);background:#000;position:relative}
+.frame iframe{width:1440px;height:960px;border:0;transform:scale(.24);transform-origin:0 0;pointer-events:none}
+.body{padding:18px}
+.body small{color:#737373;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.body h2{font-size:18px;font-weight:600;margin:4px 0 6px;letter-spacing:-.01em}
+.body p{margin:0 0 12px;color:#a1a1a1;font-size:14px}
+ul{margin:0;padding:0;list-style:none;font-size:13px;color:#d4d4d4}
+li{padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+li b{font-weight:500;color:#737373;display:inline-block;width:64px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.frame iframe{transform:scale(.5)}.frame{height:300px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Log Pose UI refresh</h1>
+  <p class="lede">Six dark, monochrome directions built on shadcn/ui's look. Each one is clickable: home, a browse view and a card page, using a 41-card sample of the real catalog. The card art is the only colour. D, E and F are the second round, built around A and B.</p>
+  <h2 class="round">Round one</h2>
+  <div class="grid">
+    <a class="opt" href="a.html"><div class="frame"><iframe src="a.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option A</small><h2>Console</h2><p>A fixed sidebar and sortable data tables, like a reference tool.</p>
+      <ul><li><b>Nav</b>Left sidebar, every section one click away</li><li><b>Search</b>⌘K command palette</li><li><b>Best for</b>Looking up and comparing numbers</li></ul></div></a>
+    <a class="opt" href="b.html"><div class="frame"><iframe src="b.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option B</small><h2>Gallery</h2><p>Top navigation, a big search and the card art up front.</p>
+      <ul><li><b>Nav</b>Top bar and series chips</li><li><b>Search</b>Large search box on the home page</li><li><b>Best for</b>Browsing and first-time visitors</li></ul></div></a>
+    <a class="opt" href="c.html"><div class="frame"><iframe src="c.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option C</small><h2>Index</h2><p>One dense list with details in a side panel, driven by the keyboard.</p>
+      <ul><li><b>Nav</b>Tabs and filters above a single list</li><li><b>Search</b>Always-on filter, press / to focus</li><li><b>Best for</b>Speed, and the least visual noise</li></ul></div></a>
+  </div>
+  <h2 class="round">Round two · between A and B</h2>
+  <div class="grid">
+    <a class="opt" href="d.html"><div class="frame"><iframe src="d.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option D</small><h2>Atlas</h2><p>A's sidebar around B's card art, with an art or table switch.</p>
+      <ul><li><b>Nav</b>Collapsible left sidebar</li><li><b>Search</b>Search box in the top bar</li><li><b>Best for</b>Keeping A's structure with more art</li></ul></div></a>
+    <a class="opt" href="e.html"><div class="frame"><iframe src="e.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option E</small><h2>Bento</h2><p>A home page of tiles: search, featured card, rarest list, series.</p>
+      <ul><li><b>Nav</b>Floating top bar, checkbox filters</li><li><b>Search</b>Home tile, or press / anywhere</li><li><b>Best for</b>Seeing everything at a glance</li></ul></div></a>
+    <a class="opt" href="f.html"><div class="frame"><iframe src="f.html" tabindex="-1" loading="lazy"></iframe></div><div class="body"><small>Option F</small><h2>Almanac</h2><p>B's serif style with A's data: a ranked list in large rows.</p>
+      <ul><li><b>Nav</b>Top bar and series tabs</li><li><b>Search</b>Search box in the top bar</li><li><b>Best for</b>Making the numbers the headline</li></ul></div></a>
+  </div>
+</main>
+</body>
+</html>

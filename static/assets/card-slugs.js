@@ -1,0 +1,1 @@
+../../public/assets/card-slugs.js

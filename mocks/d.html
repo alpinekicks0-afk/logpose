@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock D · Atlas | Log Pose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a; --fg:#fafafa; --card:#121212; --side:#0d0d0d; --muted:#1c1c1c; --muted-fg:#a1a1a1; --subtle:#737373;
+  --border:rgba(255,255,255,.09); --input:rgba(255,255,255,.14); --primary:#ededed; --primary-fg:#0a0a0a; --radius:12px; --sw:240px;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.ico{flex:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:var(--sw) minmax(0,1fr);min-height:100vh;transition:grid-template-columns .2s}
+.app.mini{--sw:60px}
+
+/* Sidebar */
+.side{background:var(--side);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow:hidden auto;padding:10px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;height:40px;padding:0 6px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.brand .mark{width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;flex:none}
+.side h6{margin:18px 0 4px;padding:0 10px;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);white-space:nowrap}
+.nav a{display:flex;align-items:center;gap:12px;height:34px;padding:0 10px;border-radius:8px;color:#d4d4d4;white-space:nowrap}
+.nav a:hover{background:rgba(255,255,255,.05);color:var(--fg)}
+.nav a.on{background:rgba(255,255,255,.09);color:var(--fg);font-weight:500}
+.nav a .ico{color:var(--muted-fg)}
+.nav a.on .ico{color:var(--fg)}
+.nav em{margin-left:auto;font:normal 12px var(--mono);color:var(--subtle)}
+.dot{width:16px;display:grid;place-items:center;flex:none}
+.dot i{width:5px;height:5px;border-radius:50%;background:var(--subtle)}
+.on .dot i{background:var(--fg)}
+.mini .side h6{visibility:hidden;height:1px;margin:12px 0 0}
+.mini .nav em,.mini .brand b,.mini .nav span.t{display:none}
+.side .foot{margin-top:auto;padding-top:10px}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:56px;padding:0 24px 0 16px;border-bottom:1px solid var(--border);background:rgba(10,10,10,.82);backdrop-filter:blur(10px)}
+.ib{width:32px;height:32px;border-radius:8px;border:0;background:none;color:var(--muted-fg);display:grid;place-items:center}
+.ib:hover{background:var(--muted);color:var(--fg)}
+.field{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--input);background:rgba(255,255,255,.03);flex:1;max-width:460px;color:var(--muted-fg)}
+.field input{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;min-width:0}
+.field:focus-within{border-color:#737373;box-shadow:0 0 0 3px rgba(115,115,115,.28)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--input);background:rgba(255,255,255,.03);font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:transparent}
+.btn.primary:hover{background:#fff}
+
+.page{padding:24px 24px 72px;max-width:1320px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.025em;font-weight:600;margin:0}
+.lede{color:var(--muted-fg);margin:6px 0 0;max-width:68ch}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:#d4d4d4;white-space:nowrap}
+
+/* Feature banner */
+.banner{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:32px;padding:24px;align-items:center;background:radial-gradient(120% 140% at 0% 0%,#1b1b1b 0%,#101010 55%)}
+.banner img{width:100%;border-radius:10px;display:block;box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px var(--border)}
+.kick{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--subtle)}
+.banner h2{font-size:34px;letter-spacing:-.03em;line-height:1.1;margin:8px 0 10px;font-weight:600}
+.banner p{color:#d4d4d4;margin:0 0 18px;max-width:56ch}
+.facts{display:grid;gap:0}
+.facts div{padding:12px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.facts div:first-child{border-top:0}
+.facts span{color:var(--muted-fg);font-size:13px}
+.facts b{font:500 18px var(--mono)}
+
+.strip{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 0}
+.strip div{padding:14px 18px;border-left:1px solid var(--border)}
+.strip div:first-child{border-left:0}
+.strip b{font:600 22px var(--mono);letter-spacing:-.02em;display:block}
+.strip span{color:var(--muted-fg);font-size:13px}
+
+/* Shelves + tiles */
+.shead{display:flex;align-items:baseline;gap:10px;margin:36px 0 14px}
+.shead h3{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0}
+.shead small{color:var(--subtle);font-size:13px}
+.shead a{margin-left:auto;color:var(--muted-fg);font-size:13px;display:inline-flex;gap:4px;align-items:center}
+.shead a:hover{color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px}
+.shelf{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tile{display:block;padding:8px;border-radius:var(--radius);border:1px solid transparent;transition:background .15s,border-color .15s}
+.tile:hover{background:var(--card);border-color:var(--border)}
+.tile .art{position:relative;aspect-ratio:480/670;border-radius:8px;overflow:hidden;background:var(--muted);box-shadow:0 0 0 1px var(--border)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .meta{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-top:10px}
+.tile b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{color:var(--subtle);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .p{font:500 13px var(--mono);padding:1px 7px;border-radius:6px;background:var(--muted);border:1px solid var(--border);flex:none}
+
+/* Browse */
+.bar{display:flex;gap:10px;align-items:center;margin:20px 0 16px;flex-wrap:wrap}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--muted);gap:2px;flex-wrap:wrap}
+.seg button{height:28px;padding:0 11px;border-radius:7px;border:0;background:none;color:var(--muted-fg);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--border)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;font-size:12px;color:var(--muted-fg);text-align:left;padding:10px 16px;border-bottom:1px solid var(--border)}
+td{padding:8px 16px;border-bottom:1px solid var(--border)}
+tbody tr:last-child td{border-bottom:0}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover{background:rgba(255,255,255,.035)}
+.r{text-align:right}
+.cell{display:flex;align-items:center;gap:12px}
+.thumb{width:30px;height:42px;border-radius:4px;object-fit:cover;box-shadow:0 0 0 1px var(--border)}
+.cell b{font-weight:500;display:block}
+.cell small{color:var(--subtle);font-size:12px}
+
+/* Detail */
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--muted-fg);font-size:13px;margin-bottom:18px}
+.crumbs a:hover{color:var(--fg)}
+.detail{display:grid;grid-template-columns:360px minmax(0,1fr);gap:32px;align-items:start}
+.detail .art{width:100%;border-radius:14px;display:block;box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px var(--border);position:sticky;top:80px}
+.dtop{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.dtop h1{font-size:34px;margin-top:10px}
+.pop{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;padding:22px 24px;margin:22px 0 14px}
+.pop b{font:600 56px/1 var(--mono);letter-spacing:-.04em}
+.pop p{margin:0;color:var(--muted-fg);font-size:13px}
+.pop p strong{display:block;color:var(--fg);font-weight:500;font-size:14px}
+.prose{color:#d4d4d4;max-width:72ch;margin:0 0 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ph{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:10px 16px;border-top:1px solid var(--border);font-size:13px}
+.kv:first-of-type{border-top:0}
+.kv span{color:var(--muted-fg);flex:none}
+.kv b{font-weight:500;text-align:right}
+
+@media (max-width:1180px){.banner{grid-template-columns:200px 1fr}.banner .facts{display:none}.shelf{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1fr}}
+@media (max-width:820px){.app{--sw:0px}.side{display:none}.banner{grid-template-columns:1fr}.banner img{max-width:200px}.shelf{grid-template-columns:repeat(2,1fr)}.strip{grid-template-columns:repeat(2,1fr)}.detail{grid-template-columns:1fr}.detail .art{position:static;max-width:260px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <a class="brand" href="#/"><span class="mark" id="mark"></span><b>Log Pose</b></a>
+    <h6>Browse</h6><nav class="nav" id="nav1"></nav>
+    <h6>Series</h6><nav class="nav" id="nav2"></nav>
+    <h6>Community</h6><nav class="nav" id="nav3"></nav>
+    <div class="foot nav"><a href="#/" id="acct"></a></div>
+  </aside>
+  <div>
+    <header class="top"><button class="ib" id="tog" aria-label="Collapse sidebar"></button>
+      <label class="field" id="sf"><input id="q" placeholder="Search cards, numbers, characters…" autocomplete="off"></label><span class="sp"></span>
+      <a class="btn hide-sm" href="#/">Methodology</a><a class="btn primary" href="#/">Sign in</a></header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+$("#mark").innerHTML = icon("compass",17); $("#sf").insertAdjacentHTML("afterbegin", icon("search",15)); $("#acct").innerHTML = icon("user")+`<span class="t">Sign in</span>`;
+$("#tog").innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>`;
+$("#tog").onclick = () => $("#app").classList.toggle("mini");
+const NAV1 = [["Discover","home","#/"],["All cards","cards","#/cards",TOTALS.cards],["Sets","layers","#/cards",TOTALS.sets],["Events","calendar","#/cards",TOTALS.events],["Characters","users","#/cards",TOTALS.characters],["Rarest","trophy","#/cards"],["Illustrators","brush","#/cards"]];
+const NAV3 = [["Marketplace","tag"],["Collections","book"]];
+function nav(active, series){
+  $("#nav1").innerHTML = NAV1.map(n => `<a href="${n[2]}" class="${n[0]===active?"on":""}" title="${n[0]}">${icon(n[1])}<span class="t">${n[0]}</span>${n[3]?`<em>${n[3]}</em>`:""}</a>`).join("");
+  $("#nav2").innerHTML = SERIES.map(s => `<a href="#/cards/${encodeURIComponent(s)}" class="${s===series?"on":""}" title="${s}"><span class="dot"><i></i></span><span class="t">${s}</span></a>`).join("");
+  $("#nav3").innerHTML = NAV3.map(n => `<a href="#/" title="${n[0]}">${icon(n[1])}<span class="t">${n[0]}</span></a>`).join("");
+}
+const tile = c => `<a class="tile" href="#/card/${c.id}"><div class="art"><img src="${c.img}" alt="${esc(c.name)} ${c.no}" loading="lazy"></div><div class="meta"><div style="min-width:0"><b>${esc(c.name)}</b><small><span class="num">${esc(c.no)}</span> · ${esc(c.tier)}</small></div><span class="p">${esc(c.pop)}</span></div></a>`;
+const row = c => `<tr data-id="${c.id}"><td><div class="cell"><img class="thumb" src="${c.img}" alt="" loading="lazy"><div><b>${esc(c.name)}</b><small class="num">${esc(c.no)}</small></div></div></td><td class="hide-sm"><span class="badge">${esc(c.series)}</span></td><td class="hide-sm">${esc(c.tier)}</td><td class="r num" style="font-weight:500">${esc(c.pop)}</td></tr>`;
+
+function home(){
+  nav("Discover"); const f = findCard("fin23-epf-p-033");
+  const shelf = s => { const L = CARDS.filter(c => c.series===s).sort(byRarity); return `<div class="shead"><h3>${s}</h3><small>${L.length} in sample</small><a href="#/cards/${encodeURIComponent(s)}">View all ${icon("chevron",14)}</a></div><div class="grid shelf">${L.slice(0,6).map(tile).join("")}</div>`; };
+  $("#page").innerHTML = `<section class="panel banner"><a href="#/card/${f.id}"><img src="${f.img}" alt="${esc(f.name)} ${f.no}"></a>
+    <div><span class="kick">Featured · ${f.no}</span><h2>The Pointer</h2><p>Luffy's first-ever appearance, from the 1997 cover of Weekly Shonen Jump #34. This textured print went only to finalists at the 2023 Championship Finals.</p><a class="btn primary" href="#/card/${f.id}">See the full count ${icon("chevron",14)}</a></div>
+    <div class="facts"><div><span>Expected copies</span><b>${esc(f.pop)}</b></div><div><span>Finish needed</span><b>Top 32</b></div><div><span>Illustrator</span><b style="font:500 14px var(--sans)">${esc(f.artist)}</b></div></div></section>
+  <section class="panel strip">${[[TOTALS.cards,"Cards tracked"],[TOTALS.events,"Events sourced"],[TOTALS.characters,"Characters"],[TOTALS.sets,"Sets"]].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join("")}</section>
+  ${["World Finals","National Finals","Treasure Cup","Serialized"].map(shelf).join("")}`;
+}
+
+let view = "grid", query = "", sort = "pop";
+function cards(series){
+  series = series || "All"; nav(series==="All"?"All cards":null, series);
+  $("#page").innerHTML = `<h1>${series==="All"?"All cards":esc(series)}</h1><p class="lede">A ${CARDS.length}-card sample of the ${TOTALS.cards} in the catalog. Switch between art and table at any time.</p>
+  <div class="bar"><div class="seg" id="ser">${["All",...SERIES].map(s=>`<button class="${s===series?"on":""}" data-s="${s}">${s}</button>`).join("")}</div><span class="sp"></span>
+    <div class="seg" id="srt"><button data-v="pop">Rarest</button><button data-v="name">A to Z</button></div>
+    <div class="seg" id="vw"><button data-v="grid">${icon("cards",14)}Art</button><button data-v="table">${icon("layers",14)}Table</button></div></div><div id="out"></div>`;
+  const draw = () => {
+    const L = CARDS.filter(c => (series==="All"||c.series===series) && (c.name+" "+c.no+" "+c.tier).toLowerCase().includes(query.toLowerCase())).sort(sort==="pop"?byRarity:(a,b)=>a.name.localeCompare(b.name));
+    document.querySelectorAll("#vw button").forEach(b => b.classList.toggle("on", b.dataset.v===view)); document.querySelectorAll("#srt button").forEach(b => b.classList.toggle("on", b.dataset.v===sort));
+    $("#out").innerHTML = !L.length ? `<p style="color:var(--subtle);text-align:center;padding:60px">No cards match.</p>` : view==="grid" ? `<div class="grid">${L.map(tile).join("")}</div>`
+      : `<section class="panel"><table><thead><tr><th>Card</th><th class="hide-sm">Series</th><th class="hide-sm">Tier</th><th class="r">Population</th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></section>`;
+  };
+  draw(); window._draw = draw;
+  $("#vw").onclick = e => { const b = e.target.closest("button"); if(b){ view = b.dataset.v; draw(); } };
+  $("#srt").onclick = e => { const b = e.target.closest("button"); if(b){ sort = b.dataset.v; draw(); } };
+  $("#ser").onclick = e => { const b = e.target.closest("button"); if(b) location.hash = b.dataset.s==="All" ? "#/cards" : "#/cards/"+encodeURIComponent(b.dataset.s); };
+}
+
+function card(id){
+  const c = findCard(id); if(!c) return home(); nav(null, c.series);
+  const more = CARDS.filter(x => x.series===c.series && x.id!==c.id).sort(byRarity).slice(0,6);
+  $("#page").innerHTML = `<div class="crumbs"><a href="#/cards">All cards</a>${icon("chevron",13)}<a href="#/cards/${encodeURIComponent(c.series)}">${esc(c.series)}</a>${icon("chevron",13)}<span class="num" style="color:var(--fg)">${esc(c.no)}</span></div>
+  <div class="detail"><img class="art" src="${c.img}" alt="${esc(c.name)} ${c.no}"><div>
+    <div class="dtop"><div><span class="badge">${esc(c.series)}</span> <span class="badge">${esc(c.tier)}</span><h1>${esc(c.name)}</h1><p class="lede num">${esc(c.no)} · ${esc(c.lang)}</p></div><div style="display:flex;gap:8px"><a class="btn" href="#/">Wishlist</a><a class="btn primary" href="#/">I own this</a></div></div>
+    <section class="panel pop"><b>${esc(c.pop)}</b><p><strong>Documented population</strong>Counted from the official event pages below</p><a class="btn" href="#/">How we count</a></section>
+    <p class="prose">${esc(c.desc)}</p>
+    <div class="two"><section class="panel"><div class="ph">Card details</div>${[["Card number",c.no],["Set",c.set],["Illustrator",c.artist||"Not credited"],["Distributed",c.date],["How to get it",c.how]].map(k=>`<div class="kv"><span>${k[0]}</span><b>${esc(k[1])}</b></div>`).join("")}</section>
+    <section class="panel"><div class="ph">Where the copies come from</div>${c.dist.length?c.dist.map(d=>`<div class="kv"><span>${esc(d[0])}</span><b>${esc(d[1])} <span class="num" style="color:var(--muted-fg);margin-left:8px">${esc(d[2])}</span></b></div>`).join(""):`<div class="kv"><span>Print run</span><b>Serial-numbered on the card</b></div>`}</section></div>
+    <div class="shead"><h3>More from ${esc(c.series)}</h3><a href="#/cards/${encodeURIComponent(c.series)}">View all ${icon("chevron",14)}</a></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${more.map(tile).join("")}</div>
+  </div></div>`;
+}
+
+function route(){ const p = decodeURIComponent(location.hash.slice(2)).split("/"), rest = p.slice(1).join("/");
+  p[0]==="card" ? card(rest) : p[0]==="cards" ? cards(rest) : home(); window.scrollTo(0,0); }
+addEventListener("hashchange", route); route();
+document.addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if(tr) location.hash = "#/card/"+tr.dataset.id; });
+$("#q").oninput = e => { query = e.target.value; if(!location.hash.startsWith("#/cards")) location.hash = "#/cards"; else window._draw && _draw(); };
+</script>
+</body>
+</html>

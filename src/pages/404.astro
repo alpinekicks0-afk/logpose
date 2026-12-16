@@ -1,0 +1,12 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import { proseBody, readPage } from "@/lib/legacy";
+const page = readPage("/404/");
+---
+<Base title={page.title} description={page.description} noindex metas={page.metas}>
+  <div class="mx-auto max-w-3xl pt-10">
+    <PageHeader crumbs={[]} title={page.h1} />
+    <div class="prose-lp mt-4" set:html={proseBody(page)} />
+  </div>
+</Base>

@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Log Pose is dark only. These are shadcn/ui's neutral tokens, tuned to the
+   near-black of design E. The card art is the only colour on the site. */
+:root {
+  --radius: 1.25rem;
+  --background: #080808;
+  --foreground: #fafafa;
+  --card: #111111;
+  --card-foreground: #fafafa;
+  --popover: #131313;
+  --popover-foreground: #fafafa;
+  --primary: #f5f5f5;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #fafafa;
+  --muted: #1f1f1f;
+  --muted-foreground: #a3a3a3;
+  --accent: #1f1f1f;
+  --accent-foreground: #fafafa;
+  --destructive: #f87171;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #737373;
+  --subtle: #737373;
+  --card-2: #161616;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-subtle: var(--subtle);
+  --color-card-2: var(--card-2);
+  --radius-sm: calc(var(--radius) - 12px);
+  --radius-md: calc(var(--radius) - 8px);
+  --radius-lg: calc(var(--radius) - 4px);
+  --radius-xl: var(--radius);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-padding-top: 4.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@utility label-caps {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+/* ---- Text pages ------------------------------------------------------------
+   Sets, events, tiers, characters and the information pages arrive as plain
+   HTML from the Python tools. These rules dress that HTML in the same look as
+   the component-built pages. */
+@layer components {
+  .prose-lp {
+    font-size: 15px;
+    line-height: 1.65;
+    color: #d4d4d4;
+  }
+  .prose-lp > p,
+  .prose-lp > ul:not(.grid),
+  .prose-lp > ol,
+  .prose-lp > h3,
+  .prose-lp > dl {
+    max-width: 76ch;
+  }
+  .prose-lp p { margin: 0.75em 0; }
+  .prose-lp .sub { color: var(--muted-foreground); }
+  .prose-lp strong, .prose-lp b { color: var(--foreground); font-weight: 600; }
+  .prose-lp a { color: var(--foreground); text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.25); text-underline-offset: 4px; transition: text-decoration-color 0.15s; }
+  .prose-lp a:hover { text-decoration-color: var(--foreground); }
+  .prose-lp h2 { margin: 2.2em 0 0.6em; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; color: var(--foreground); scroll-margin-top: 6rem; }
+  .prose-lp h2 small, .prose-lp h2 span { font: 400 13px var(--font-mono) !important; color: var(--subtle); margin-left: 0.35em; }
+  .prose-lp h3 { margin: 1.6em 0 0.4em; font-size: 15px; font-weight: 600; color: var(--foreground); }
+  .prose-lp ul:not(.grid):not(.socials), .prose-lp ol { margin: 0.75em 0; padding-left: 1.2em; }
+  .prose-lp ul:not(.grid):not(.socials) { list-style: disc; }
+  .prose-lp ol { list-style: decimal; }
+  .prose-lp li { margin: 0.3em 0; }
+  .prose-lp li::marker { color: var(--subtle); }
+  .prose-lp .note { margin: 0.9em 0; max-width: 76ch; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); font-size: 14px; }
+  .prose-lp dl { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; margin: 1em 0; font-size: 14px; }
+  .prose-lp dt, .prose-lp dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--border); }
+  .prose-lp dt { color: var(--muted-foreground); }
+  .prose-lp .cta { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 14px; font-weight: 500; text-decoration: none; }
+  .prose-lp .cta:hover { background: #fff; }
+
+  /* Link lists on the hub pages (Sets, Events, Tiers) become rows in a panel. */
+  .prose-lp > h2 + ul:not(.grid):not(.socials) { list-style: none; padding: 6px 18px; max-width: none; border: 1px solid var(--border); border-radius: 20px; background: var(--card); columns: 2; column-gap: 36px; font-size: 14px; }
+  .prose-lp > h2 + ul:not(.grid):not(.socials) > li { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--border); break-inside: avoid; color: var(--subtle); }
+  .prose-lp > h2 + ul:not(.grid):not(.socials) a { text-decoration: none; font-weight: 500; }
+  .prose-lp > h2 + ul:not(.grid):not(.socials) a:hover { text-decoration: underline; }
+  @media (max-width: 700px) { .prose-lp > h2 + ul:not(.grid):not(.socials) { columns: 1; } }
+
+  /* Tables */
+  .prose-lp .table-wrap { margin: 1.1em 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 20px; background: var(--card); }
+  .prose-lp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .prose-lp caption { caption-side: top; text-align: left; padding: 12px 18px 0; font-size: 12.5px; color: var(--subtle); }
+  .prose-lp th { padding: 11px 18px; text-align: left; font-size: 12px; font-weight: 500; color: var(--muted-foreground); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .prose-lp th[role="button"], .prose-lp th button, .prose-lp table.sortable th { cursor: pointer; }
+  .prose-lp table.sortable th:hover { color: var(--foreground); }
+  .prose-lp td { padding: 9px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .prose-lp tbody tr:last-child td { border-bottom: 0; }
+  .prose-lp tbody tr:hover { background: rgb(255 255 255 / 0.03); }
+  .prose-lp td.n, .prose-lp th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .prose-lp td.n { color: var(--foreground); font-weight: 500; }
+  .prose-lp td + td { white-space: nowrap; }
+  .prose-lp td a { text-decoration: none; font-weight: 500; }
+  .prose-lp td a:hover { text-decoration: underline; }
+  .prose-lp table.has-thumbs td a { display: inline-flex; align-items: center; gap: 12px; }
+  .prose-lp .thumb { width: 30px; height: 42px; flex: none; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); background: var(--muted); }
+
+  /* Card grids */
+  .prose-lp ul.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin: 1em 0; padding: 0; list-style: none; }
+  .prose-lp ul.grid li { margin: 0; }
+  .prose-lp ul.grid a { display: block; height: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+  .prose-lp ul.grid a:hover { border-color: var(--input); transform: translateY(-2px); }
+  .prose-lp ul.grid img { display: block; width: 100%; height: auto; aspect-ratio: 63/88; object-fit: cover; border-radius: 9px; background: var(--muted); }
+  .prose-lp ul.grid img.sheet { aspect-ratio: 4/5; }
+  .prose-lp ul.grid b { display: block; margin-top: 10px; padding: 0 2px; font-size: 14px; font-weight: 500; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prose-lp ul.grid span { display: block; padding: 0 2px 2px; font: 12px var(--font-mono); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Illustrator credit on card pages */
+  .prose-lp.artist { font-size: 14px; }
+  .prose-lp .artist-cards { list-style: none !important; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 6px; max-width: none; color: var(--subtle); font-size: 12.5px; }
+  .prose-lp .artist-cards li { margin: 0; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; }
+  .prose-lp .artist-cards a { text-decoration: none; font-weight: 400; color: #d4d4d4; }
+  .prose-lp .artist-cards a:hover { color: var(--foreground); }
+  .prose-lp .ill-index { font-size: 14px; line-height: 2; }
+
+  /* Socials */
+  .prose-lp .socials { display: grid; gap: 12px; max-width: 560px; margin: 24px 0 8px; padding: 0; list-style: none; }
+  .prose-lp .socials a, .prose-lp .socials div { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--card); text-decoration: none; }
+  .prose-lp .socials a:hover { border-color: var(--input); background: var(--card-2); }
+  .prose-lp .socials b { font-size: 17px; }
+  .prose-lp .socials span { margin-left: auto; color: var(--muted-foreground); font-size: 14px; }
+  .prose-lp .socials i { font-style: normal; color: var(--subtle); }
+  .prose-lp .socials div { opacity: 0.5; }
+}
+
+/* ---- Account, marketplace and collections ----------------------------------
+   These are small apps (public/assets/*.js) that draw themselves into the
+   page. They carry their own styles, added to the page after this file, so
+   these rules stay outside any layer in order to win over them. */
+.prose-lp h1 { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.03em; color: var(--foreground); margin: 0.3em 0 0.4em; }
+.prose-lp .lpl a.lpl-b, .prose-lp .lpc a.lpc-b, .prose-lp a.lpa-btn, .lp-actions a { text-decoration: none; }
+.prose-lp .lpa-risk, .prose-lp .lpl-risk { border-left-width: 1px; border-radius: 14px; background: var(--card); max-width: 76ch; }
+.lp-listings .lpl-box { margin: 0; padding: 0; border: 0; background: none; }
+.lp-listings .lpl-head b, .lp-listings .lpl-none { font-size: 15px; }
+.lp-actions .lp-b { font-weight: 500 !important; padding: 8px 14px !important; }
+.lp-actions .lp-b.ghost { border-color: var(--input) !important; }
+.lp-actions .lp-b.ghost:hover { background: rgb(255 255 255 / 0.08) !important; }
+.lp-actions .lp-b.on { background: var(--secondary) !important; border-color: var(--input) !important; }
+.lp-actions select { border-radius: 999px !important; border-color: var(--input) !important; background: var(--background) !important; }
+  header .lp-count { background: var(--primary-foreground); color: var(--primary); }

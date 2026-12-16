@@ -1,0 +1,36 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import CardBrowser, { type BrowseCard } from "@/components/CardBrowser.tsx";
+import { allCards, byRarity, readPage, SERIES } from "@/lib/legacy";
+import { CARDS, cardDate, seasonOf } from "@/lib/catalog";
+import SectionTabs from "@/components/SectionTabs.astro";
+
+const page = readPage("/cards/");
+const sorted = [...allCards()].sort(byRarity);
+const cards: BrowseCard[] = sorted.map((c) => {
+  const full = CARDS[c.id];
+  return {
+    n: c.name, no: c.number, t: c.tier, s: c.slug, i: c.image, p: c.pop,
+    k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "",
+  };
+});
+const series = SERIES.map(([value, label]) => ({ value, label, count: sorted.filter((c) => c.series.includes(value)).length }));
+const seasonCount = new Map<string, { count: number; first: number }>();
+for (const c of cards) if (c.sn) seasonCount.set(c.sn, { count: (seasonCount.get(c.sn)?.count ?? 0) + 1, first: Math.min(seasonCount.get(c.sn)?.first ?? Infinity, c.d ?? Infinity) });
+const seasons = [...seasonCount].sort((a, b) => b[1].first - a[1].first).map(([value, v]) => ({ value, label: value, count: v.count }));
+const tierCount = new Map<string, number>();
+for (const c of sorted) tierCount.set(c.tier, (tierCount.get(c.tier) ?? 0) + 1);
+const tiers = [...tierCount].filter(([t, n]) => t && n >= 8).sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, label: value, count }));
+const langCount = new Map<string, number>();
+for (const c of cards) if (c.l) langCount.set(c.l, (langCount.get(c.l) ?? 0) + 1);
+const languages = [...langCount].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, label: value, count }));
+const intro = page.main.querySelector("p.sub")?.text ?? "";
+---
+<Base title={page.title} description={page.description} canonical={page.canonical} metas={page.metas} jsonld={page.jsonld}>
+  <PageHeader crumbs={page.crumbs} title="All cards">
+    <p class="mt-2 max-w-[70ch] text-muted-foreground">{intro} Browse the same cards by <a class="text-foreground underline underline-offset-4" href="/sets/">set</a>, <a class="text-foreground underline underline-offset-4" href="/events/">event or prize set</a> and <a class="text-foreground underline underline-offset-4" href="/tiers/">tier</a>.</p>
+  </PageHeader>
+  <SectionTabs current="" />
+  <CardBrowser client:load cards={cards} series={series} seasons={seasons} tiers={tiers} languages={languages} />
+</Base>

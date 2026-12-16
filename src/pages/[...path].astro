@@ -1,0 +1,25 @@
+---
+// Every page that is not the home page, the card browser or a card: sets,
+// events, tiers, characters, series, the rarest list, the account pages and
+// the information pages. Their content comes from the Python tools as HTML and
+// is styled here by the .prose-lp rules in global.css.
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import { allPaths, proseBody, readPage } from "@/lib/legacy";
+
+export function getStaticPaths() {
+  return allPaths()
+    .filter((p) => !p.startsWith("/card/") && !p.startsWith("/s/") && p !== "/cards/" && p !== "/characters/")
+    .map((p) => ({ params: { path: p.replace(/^\/|\/$/g, "") } }));
+}
+const page = readPage(`/${Astro.params.path}/`);
+const body = proseBody(page);
+// Pages made mostly of card grids, tables or an app get the full width.
+const wide = /class="(grid|sortable)|<table|id="lp-/.test(body);
+---
+<Base title={page.title} description={page.description} canonical={page.canonical} noindex={page.noindex} metas={page.metas} jsonld={page.jsonld}>
+  <div class:list={[wide ? "" : "mx-auto max-w-3xl"]}>
+    <PageHeader crumbs={page.crumbs} title={page.h1} />
+    <div class="prose-lp mt-4" set:html={body} />
+  </div>
+</Base>

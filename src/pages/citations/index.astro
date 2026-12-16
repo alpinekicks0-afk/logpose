@@ -1,0 +1,55 @@
+---
+// Citations: every source behind every population number.
+import { ExternalLink } from "lucide-react";
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import SectionTabs from "@/components/SectionTabs.astro";
+import { CARDS, SRC, cardHref } from "@/lib/catalog";
+
+type Cited = { title: string; url: string; what?: string; cards: { href: string; label: string }[] };
+const byUrl = new Map<string, Cited>();
+for (const [id, c] of Object.entries(CARDS)) {
+  for (const key of c.sources ?? []) {
+    const s = SRC[key];
+    if (!s) continue;
+    if (!byUrl.has(s.url)) byUrl.set(s.url, { ...s, cards: [] });
+    byUrl.get(s.url)!.cards.push({ href: cardHref(id), label: `${c.name} ${c.number}` });
+  }
+}
+const all = [...byUrl.values()];
+const official = all.filter((s) => /onepiece-cardgame\.com/.test(s.url));
+const other = all.filter((s) => !/onepiece-cardgame\.com/.test(s.url));
+const groups = [["Official Bandai pages", official], ["Secondary sources", other]] as const;
+const intro = "Every source behind every population number on this site.";
+---
+<Base title="Citations: the sources behind every count | Log Pose" description={intro + " Official Bandai event and product pages, with the cards each one is cited by."} canonical="https://logpose.cards/citations/">
+  <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Citations" }]} title="Citations">
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">{intro}</p>
+  </PageHeader>
+  <SectionTabs current="citations" />
+  {groups.map(([heading, list]) => (
+    <section class="pt-10">
+      <h2 class="text-xl font-semibold tracking-[-0.02em]">{heading} <span class="num ml-1 text-sm font-normal text-subtle">{list.length}</span></h2>
+      {list.length === 0 && <p class="mt-2 text-muted-foreground">None.</p>}
+      <ul class="mt-4 space-y-2.5">
+        {list.map((s) => (
+          <li class="rounded-[20px] border border-border bg-card p-5">
+            <h3 class="font-medium">{s.title}</h3>
+            <a href={s.url} target="_blank" rel="nofollow noopener" class="mt-1 inline-flex items-start gap-1.5 break-all text-[13px] text-muted-foreground hover:text-foreground"><ExternalLink className="mt-[3px] size-3 shrink-0" />{s.url}</a>
+            {s.what && <p class="mt-2 max-w-[90ch] text-[13.5px] text-neutral-300">{s.what}</p>}
+            <details class="mt-3 text-[13px]">
+              <summary class="cursor-pointer text-subtle hover:text-foreground">Cited by {s.cards.length} {s.cards.length === 1 ? "card" : "cards"}</summary>
+              <p class="mt-2 leading-relaxed text-muted-foreground">
+                {s.cards.map((c, i) => <>{i > 0 && ", "}{c.href ? <a href={c.href} class="underline decoration-white/25 underline-offset-4 hover:text-foreground">{c.label}</a> : c.label}</>)}
+              </p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <section class="pt-10">
+    <h2 class="text-xl font-semibold tracking-[-0.02em]">How we cite</h2>
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">Population counts come only from pages on en.onepiece-cardgame.com, the official English site run by Bandai. Secondary sources (news summaries of Bandai's announcements) are listed for context and never used as the sole basis for a number. Each card page carries its own numbered source list; the bracketed numbers in its event table point to that list.</p>
+  </section>
+</Base>

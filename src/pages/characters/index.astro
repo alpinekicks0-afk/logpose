@@ -1,0 +1,19 @@
+---
+// The Character Index: every card of each character, rarest first.
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import SectionTabs from "@/components/SectionTabs.astro";
+import SectionView from "@/components/SectionView.tsx";
+import { characterModel } from "@/lib/sections";
+import { readPage } from "@/lib/legacy";
+
+const page = readPage("/characters/");
+const model = characterModel();
+---
+<Base title={page.title} description={page.description} canonical={page.canonical} metas={page.metas} jsonld={page.jsonld}>
+  <PageHeader crumbs={page.crumbs} title={model.title}>
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>
+  </PageHeader>
+  <SectionTabs current="characters" />
+  <SectionView client:load model={model} />
+</Base>

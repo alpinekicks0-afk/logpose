@@ -1,0 +1,48 @@
+---
+// Featured: the chase cards, with their stories.
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import SectionTabs from "@/components/SectionTabs.astro";
+import Spotlight, { type SpotCard } from "@/components/Spotlight.tsx";
+import { TileGrid } from "@/components/Tile";
+import { CARDS, FEATURED, SPOTLIGHT, cardHref, popText, tilesFor } from "@/lib/catalog";
+
+const hero = FEATURED.hero.id;
+const uniq = (ids: string[]) => [...new Set(ids)].filter((id) => CARDS[id] && id !== hero);
+const groups: { title: string; sub: string; ids: string[] }[] = [];
+for (const g of FEATURED.groups) {
+  const ids = uniq(g.ids);
+  if (ids.length) groups.push({ title: g.title, sub: g.sub, ids });
+  if (g.title === "National Finals winner sets") {
+    const tier = [...new Set(FEATURED.tier.ids)].filter((id) => CARDS[id]);
+    if (tier.length) groups.push({ title: FEATURED.tier.title, sub: FEATURED.tier.sub, ids: tier });
+  }
+}
+const poolIds = [...new Set([hero, ...FEATURED.tier.ids, ...FEATURED.groups.flatMap((g) => g.ids)])].filter((id) => CARDS[id]?.image);
+const pool: SpotCard[] = poolIds.map((id) => {
+  const c = CARDS[id];
+  const sp = id === hero ? FEATURED.hero : SPOTLIGHT[id] ?? { title: c.name, lore: "" };
+  return {
+    id, href: cardHref(id), image: c.image!, name: c.name, number: c.number,
+    kicker: id === hero ? FEATURED.hero.kicker : [c.number, c.place].filter(Boolean).join(" · "),
+    title: sp.title, lore: sp.lore, pop: popText(c),
+  };
+});
+const tiles = tilesFor(groups.flatMap((g) => g.ids));
+const intro = "The cards collectors chase hardest: the textured finalist Luffy and his textured crewmates, every World and National champion's trophy card, the Red Bull prints, and every Top 8 from Regionals and Treasure Cups, each with its documented population. Open any card for the full event-by-event count.";
+const title = "Featured One Piece TCG chase cards | Log Pose";
+---
+<Base title={title} description={intro.slice(0, 155)} canonical="https://logpose.cards/featured/">
+  <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Featured" }]} title="Featured">
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">{intro}</p>
+  </PageHeader>
+  <SectionTabs current="featured" />
+  <Spotlight client:load pool={pool} />
+  {groups.map((g) => (
+    <section class="pt-12">
+      <h2 class="text-xl font-semibold tracking-[-0.02em]">{g.title}</h2>
+      <p class="mb-4 mt-1 max-w-[76ch] text-muted-foreground">{g.sub}</p>
+      <TileGrid ids={g.ids} tiles={tiles} ranked />
+    </section>
+  ))}
+</Base>

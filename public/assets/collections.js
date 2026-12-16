@@ -10,29 +10,29 @@
     var signedIn = /(?:^|;\s*)lp_in=1(?:;|$)/.test(document.cookie);
 
     var css =
-      ".lpc{--sea:#fff;--gold:#a8791a;--gold-hi:#e3b24a;--ink:#fff;--rule:rgba(255,255,255,0.18);--muted:#ababab;font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}" +
+      ".lpc{--sea:#fff;--gold:#a3a3a3;--gold-hi:#fafafa;--ink:#fff;--rule:rgba(255,255,255,0.1);--muted:#ababab;font:15px/1.45 var(--font-sans,system-ui,sans-serif);color:var(--ink)}" +
       ".lpc [hidden]{display:none!important}" +
       ".lpc a{color:#a6a6a6}" +
       ".lpc-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:18px 0 6px}" +
-      ".lpc-b{font:600 14px/1.2 system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--sea);background:var(--sea);color:#000;cursor:pointer;text-decoration:none;display:inline-block}" +
+      ".lpc-b{font:600 14px/1.2 var(--font-sans,system-ui,sans-serif);padding:10px 16px;border-radius:999px;border:1px solid var(--sea);background:var(--sea);color:#000;cursor:pointer;text-decoration:none;display:inline-block}" +
       ".lpc a.lpc-b{color:#000}" +
       ".lpc-b.ghost,.lpc a.lpc-b.ghost{background:transparent;color:var(--sea)}" +
       ".lpc-b[disabled]{opacity:.55;cursor:default}" +
       ".lpc-muted{color:var(--muted);font-size:14px;margin:6px 0}" +
       ".lpc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:14px 0}" +
-      ".lpc-card{display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,0.4);border:1px solid var(--rule);border-radius:12px;padding:14px}" +
+      ".lpc-card{display:flex;flex-direction:column;gap:10px;background:#111;border:1px solid var(--rule);border-radius:16px;padding:14px}" +
       ".lpc-top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}" +
-      ".lpc-name{font:700 19px/1.2 Georgia,serif;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}" +
+      ".lpc-name{font:600 19px/1.2 var(--font-sans,system-ui,sans-serif);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}" +
       ".lpc a.lpc-name{color:var(--ink)}" +
-      ".lpc-beta{font:700 10.5px/1.5 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--sea);color:var(--gold);border:1px solid var(--gold);white-space:nowrap}" +
-      ".lpc-you{font:600 11.5px/1.5 system-ui,sans-serif;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--muted)}" +
+      ".lpc-beta{font:600 10.5px/1.5 var(--font-sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--sea);color:var(--gold);border:1px solid var(--gold);white-space:nowrap}" +
+      ".lpc-you{font:600 11.5px/1.5 var(--font-sans,system-ui,sans-serif);padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--muted)}" +
       ".lpc-count{color:var(--muted);font-size:13.5px}" +
-      ".lpc-bio{font:16px/1.45 Georgia,serif;margin:0;overflow-wrap:anywhere}" +
+      ".lpc-bio{font:16px/1.45 var(--font-sans,system-ui,sans-serif);margin:0;overflow-wrap:anywhere}" +
       ".lpc-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:auto}" +
       ".lpc-strip a{display:block;border-radius:5px;overflow:hidden;background:#000;aspect-ratio:5/7}" +
       ".lpc-strip img{display:block;width:100%;height:100%;object-fit:cover}" +
-      ".lpc-more{align-self:flex-start;font:600 13.5px/1.2 system-ui,sans-serif}" +
-      ".lpc-err{color:#e7e7e7;background:#000;border:1px solid #5d5d5d;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0}" +
+      ".lpc-more{align-self:flex-start;font:600 13.5px/1.2 var(--font-sans,system-ui,sans-serif)}" +
+      ".lpc-err{color:#e7e7e7;background:#000;border:1px solid #5d5d5d;border-radius:12px;padding:8px 12px;font-size:14px;margin:10px 0}" +
       "@media (max-width:520px){.lpc-grid{grid-template-columns:1fr}}";
     var st = document.createElement("style");
     st.textContent = css;
