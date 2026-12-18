@@ -2364,7 +2364,7 @@ var SECTIONS = {
     { name:"Championship 2023 – 2024 Regionals & Treasure Cups", cards:[ "shanks-st01-120-serial","luffy-st01-001-serial-2023" ] },
   ]},
   characters: { title:"Character Index", dynamic:true, blurb:"Every card of each Straw Hat, in the order they joined the crew, then every other character with two or more cards in alphabetical order, each ranked from rarest to most common. Each folder pulls from every tab on this site — Treasure Cup, Regionals, National Finals, World Finals, Store Championship, Special Tournaments, Serialized and Iconic Promos — and sorts by documented population, lowest first. Cards with a documented population are listed first, rarest to most common; pack cards (random pulls) are ranked by their expected copies (packs × cards per pack ÷ card types). Below them, a “Main Sets and Iconic Promos” folder holds every other card of that character on this site — booster pulls and handed-out promos, which Bandai publishes no count for — ordered rarest tier first.", categories:[
-    { group:"The Straw Hat Crew — in order of joining", name:"Monkey.D.Luffy", match:"Luffy|^Lucy$", exclude:"Is the Man Who Will", blurb:"Captain. Includes his Lucy alias from the Flame-Flame Fruit Coliseum." },
+    { group:"The Straw Hat Crew — in order of joining", name:"Monkey.D.Luffy", match:"Luffy", exclude:"Is the Man Who Will", blurb:"Captain." },
     { group:"The Straw Hat Crew — in order of joining", name:"Roronoa Zoro", match:"Zoro", blurb:"First mate — joined at Shells Town. Includes the Wano alias Zoro-Juurou." },
     { group:"The Straw Hat Crew — in order of joining", name:"Nami", match:"^(O-)?Nami$", blurb:"Navigator — joined after Arlong Park. Includes the Wano alias O-Nami." },
     { group:"The Straw Hat Crew — in order of joining", name:"Usopp", match:"^Usopp$", blurb:"Sniper — joined at Syrup Village." },
@@ -2414,7 +2414,7 @@ var SECTIONS = {
     { group:"Every other character — A to Z", name:"Perona", match:"^Perona$" },
     { group:"Every other character — A to Z", name:"Portgas.D.Ace", match:"^Portgas\.D\.Ace$" },
     { group:"Every other character — A to Z", name:"Rebecca", match:"^Rebecca$" },
-    { group:"Every other character — A to Z", name:"Sabo", match:"^Sabo$" },
+    { group:"Every other character — A to Z", name:"Sabo", match:"^Sabo$|^Lucy$", blurb:"Includes his Lucy disguise from the Flame-Flame Fruit Coliseum." },
     { group:"Every other character — A to Z", name:"Saint Charlos", match:"^Saint Charlos$" },
     { group:"Every other character — A to Z", name:"Scopper Gaban", match:"^Scopper Gaban$" },
     { group:"Every other character — A to Z", name:"Scratchmen Apoo", match:"^Scratchmen Apoo$" },
