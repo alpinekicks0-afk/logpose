@@ -1,6 +1,7 @@
 // Turns a catalog section into what the section page shows: its folders for
 // each view, the order for the Browse view, and the tiles for every card.
-import { CARDS, CS_GROUPS, CSSET_TABS, SECTIONS, SETS, VIEW_TABS, cardDate, characters, groupRank, popKey, tilesFor, type Tile } from "./catalog";
+import { CARDS, CARD_SLUGS, CS_GROUPS, CSSET_TABS, SECTIONS, SETS, VIEW_TABS, cardDate, characters, groupRank, popKey, tilesFor, type Tile } from "./catalog";
+import { eventSections } from "./legacy";
 
 export type Pack = { name: string; meta: string; cards: string[] };
 export type Folder = {
@@ -18,6 +19,8 @@ export type Folder = {
   extra?: Pack;
   /** Show the variant line under each card. */
   ranked?: boolean;
+  /** Links shown under the folder: the folder's own page, and the page listing the rest of its group. */
+  links?: { href: string; label: string; primary?: boolean }[];
 };
 export type BrowseGroup = { title: string; cards: string[] };
 export type SectionModel = {
@@ -47,8 +50,8 @@ const folderDate = (ids: string[]) => {
   return best;
 };
 
-const BROWSE_MS: Record<string, number> = { "Crew Alt-Art": 0, "Special Manga": 1, "Gold SSP": 2, "Silver SSP": 3, "Oda Signature": 4, "Manga Rare": 5, "Manga Leader": 6, "Event Manga": 7, "Special Alt-Art": 8, "Demon Pack SSP": 8, "Wanted SP": 9, "SP Card": 10, "Chinese TR": 11, "French TR": 12, "Japanese TR": 13, "Treasure Rare": 14, "Anime 25th parallel": 15 };
-const BROWSE_MS_HEADS = ["Crew alternate arts", "Special Mangas: OP-13 Red Mangas and Gol.D.Roger", "Gold SSPs", "Silver SSPs", "Oda Signature", "Manga Rares", "Manga Leaders", "Event Mangas", "Special alternate arts", "Wanted-poster SPs", "SP Cards", "Chinese-exclusive Treasure Rares", "French-exclusive Treasure Rares", "Japanese-exclusive Treasure Rares", "Treasure Rares", "Anime 25th leader parallels"];
+const BROWSE_MS: Record<string, number> = { "Crew Alt-Art": 0, "Special Manga": 1, "Gold SSP": 2, "Silver SSP": 3, "Oda Signature": 4, "Manga Rare": 5, "PRB-01 Manga Reprint": 5, "Manga Leader": 6, "Event Manga": 7, "Special Alt-Art": 8, "Demon Pack SSP": 8, "Wanted SP": 9, "SP Card": 10, "Chinese TR": 11, "French TR": 12, "Japanese TR": 13, "Treasure Rare": 14, "Anime 25th parallel": 15, "Leader Alt-Art": 16, "Alt-Art": 17, "Secret Rare": 18 };
+const BROWSE_MS_HEADS = ["Crew alternate arts", "Special Mangas: OP-13 Red Mangas and Gol.D.Roger", "Gold SSPs", "Silver SSPs", "Oda Signature", "Manga Rares", "Manga Leaders", "Event Mangas", "Special alternate arts", "Wanted-poster SPs", "SP Cards", "Chinese-exclusive Treasure Rares", "French-exclusive Treasure Rares", "Japanese-exclusive Treasure Rares", "Treasure Rares", "Anime 25th leader parallels", "Leader alternate arts", "Alternate arts", "Secret Rares"];
 const PR_LANG = ["English", "English (Asia)", "Japanese", "Simplified Chinese"];
 const PR_HEADS = ["English promos", "Japanese serial promos", "Japanese promos", "Simplified Chinese promos"];
 const SERIAL_ORDER = ["zoro-op12-020-serial", "luffy-st01-001-serial-2023", "luffy-eb04-061-serial-2627", "luffy-op07-109-serial-cs2526", "ace-op07-119-serial-s1", "shanks-st01-120-serial", "nami-op08-106-serial-cs2627", "yamato-eb02-006-serial"];
@@ -56,8 +59,9 @@ const SERIAL_ORDER = ["zoro-op12-020-serial", "luffy-st01-001-serial-2023", "luf
 /**
  * Each card appears once in a section. A card handed out in two seasons sits
  * in the season it first appeared in; the later season's folder says so.
+ * Cards named by `everySeason` are the exception: they stay in every folder.
  */
-function oncePerSection(folders: Folder[]): Folder[] {
+function oncePerSection(folders: Folder[], everySeason: (id: string) => boolean = () => false): Folder[] {
   // The catalog lists a section's seasons newest first, so walking it backwards
   // visits them in the order they happened.
   const order = folders.map((f) => ({ f })).reverse();
@@ -67,6 +71,7 @@ function oncePerSection(folders: Folder[]): Folder[] {
     const own: string[] = [];
     const elsewhere = new Set<string>();
     for (const id of f.cards) {
+      if (everySeason(id)) { own.push(id); continue; }
       if (seen.has(id)) { elsewhere.add(home.get(id)!); continue; }
       seen.add(id); home.set(id, f.name); own.push(id);
     }
@@ -93,7 +98,9 @@ export function sectionModel(tab: string): SectionModel {
     if (s.byArtist) cards = [...cards].sort(byPop);
     return { name: c.name, group: c.group || undefined, blurb: c.blurb || undefined, note: !cards.length ? c.note || "Cards for this section are coming." : undefined, cards, date: folderDate(cards), ranked: !!s.byArtist };
   });
-  if (!s.byArtist) folders = oncePerSection(folders);
+  // National Finals: the podium trophy cards are shown under every season that awarded them.
+  // The CS Set and Browse views are single lists, so there each one still appears once.
+  if (!s.byArtist) folders = oncePerSection(folders, tab === "nationals" ? (id) => CARDS[id].kind === "trophy" : undefined);
   // In Treasure Cup the uncut sheets always come first.
   if (tab === "treasure") folders = [...folders.filter((f) => /^uncut sheets?/i.test(f.name)), ...folders.filter((f) => !/^uncut sheets?/i.test(f.name))];
 
@@ -123,8 +130,11 @@ export function sectionModel(tab: string): SectionModel {
   let browseNote = "";
   if (VIEW_TABS.has(tab)) {
     const index = new Map(all.map((id, i) => [id, i]));
+    const podium = tab === "nationals";
     const rank = (id: string) =>
-      tab === "promos" ? Math.max(0, PR_LANG.indexOf(CARDS[id].language ?? "")) : tab === "storecs" ? 0 : tab === "mainsets" ? BROWSE_MS[CARDS[id].place ?? ""] ?? 3 : groupRank(CARDS[id]);
+      tab === "promos" ? Math.max(0, PR_LANG.indexOf(CARDS[id].language ?? "")) : tab === "storecs" ? 0 : tab === "mainsets" ? BROWSE_MS[CARDS[id].place ?? ""] ?? 3
+        // National Finals: the podium trophies come first, then the Winner card sets, then 2nd and 3rd place.
+        : podium && groupRank(CARDS[id]) === 0 && CARDS[id].fromSet ? 0.5 : groupRank(CARDS[id]);
     const skey = (id: string) => {
       if (tab !== "serials") return 0;
       const p = popKey(CARDS[id]);
@@ -132,7 +142,7 @@ export function sectionModel(tab: string): SectionModel {
       return (p === Infinity ? 1e12 : p * 100) + (t < 0 ? 99 : t);
     };
     const head = (r: number) =>
-      tab === "promos" ? PR_HEADS[r] ?? "Other promos" : tab === "mainsets" ? BROWSE_MS_HEADS[r] ?? "Other" : r === 3.5 ? "Serial-numbered cards" : CS_GROUPS[Math.floor(r)]?.title ?? "Other cards";
+      podium && r === 0 ? "Champion cards" : podium && r === 0.5 ? "Winner sets" : tab === "promos" ? PR_HEADS[r] ?? "Other promos" : tab === "mainsets" ? BROWSE_MS_HEADS[r] ?? "Other" : r === 3.5 ? "Serial-numbered cards" : CS_GROUPS[Math.floor(r)]?.title ?? "Other cards";
     const sorted = [...all].sort((a, b) => rank(a) - rank(b) || skey(a) - skey(b) || index.get(a)! - index.get(b)!);
     let last: number | null = null;
     for (const id of sorted) {
@@ -141,7 +151,9 @@ export function sectionModel(tab: string): SectionModel {
       browse[browse.length - 1].cards.push(id);
     }
     browseNote = tab === "mainsets"
-      ? `Every chase pull in the main booster line, ${all.length} in all, grouped by rarity: Crew alternate arts, Special Mangas, SSPs and Manga Rares first, then the special parallels, SP Cards, the language-exclusive Treasure Rares and the English Treasure Rares, newest set first inside each group.`
+      ? `Every chase pull in the main booster line, ${all.length} in all, grouped by rarity: Crew alternate arts, Special Mangas, SSPs and Manga Rares first, then the special parallels, SP Cards, the language-exclusive Treasure Rares and the English Treasure Rares, then the leader alternate arts, the alternate arts and the Secret Rares, newest set first inside each group.`
+      : podium
+      ? `Every card in this section, ${all.length} in all, laid out by placement: the champion trophy cards first, then the Winner card sets, 2nd and 3rd place, Top 8, Top 16 and so on, with sheets and packs at the end.`
       : `Every card in this section, ${all.length} in all, laid out by placement: champions first, then 2nd and 3rd place, Top 4, Top 8, Top 16, Top 32 / Finalist, Top 64 and so on, with sheets and packs at the end.`;
   }
 
@@ -166,11 +178,48 @@ export function characterModel(): SectionModel {
     return {
       name: ch.name, blurb: ch.blurb || undefined, cards: ch.ranked, date: null, ranked: true,
       note: !ch.ranked.length ? "No championship cards with a documented population yet." : undefined,
-      extra: ch.extra.length ? { name: "Main Sets and Iconic Promos", meta: "Booster pulls and handed-out promos, rarest tier first. Bandai publishes no count for these.", cards: ch.extra } : undefined,
+      extra: ch.extra.length ? { name: "Main Series and Iconic Promos", meta: "Booster pulls and handed-out promos, rarest tier first. Bandai publishes no count for these.", cards: ch.extra } : undefined,
     };
   });
   return {
     tab: "characters", title: s.title, blurb: s.blurb, views: ["season"], seasonLabel: "", sortable: false, filterable: true,
     folders, csFolders: [], browse: [], browseNote: "", total: ids.size, tiles: tilesFor(ids),
+  };
+}
+
+// Cards that trade places in a set's folder on the Events page, so a chosen one lands in the five on show.
+const EVENT_SWAPS: Record<string, [string, string]> = {
+  "/event/cs-25-26-winner-card-set-1/": ["perona-op10-092-champion", "tony-tony-chopper-op07-066-champion"],
+};
+
+// Sets shown on the Events page with only some of their cards: the first World Final shows its three podium trophies, not the DON!! card.
+const EVENT_ONLY: Record<string, string[]> = {
+  "/event/championship-2023-world-final-march-3-2024/": ["Champion", "2nd Place", "3rd Place"],
+};
+
+/** The Events page: one set shown per section, like a character's folder, with a link to the rest. */
+export function eventModel(): SectionModel {
+  const bySlug = new Map(Object.entries(CARD_SLUGS).map(([id, slug]) => [slug, id]));
+  const ids = new Set<string>();
+  const folders: Folder[] = eventSections().sections.map((s) => {
+    const swap = EVENT_SWAPS[s.preview.href];
+    const slugs = swap ? s.slugs.map((x) => (x === swap[0] ? swap[1] : x === swap[1] ? swap[0] : x)) : s.slugs;
+    const only = EVENT_ONLY[s.preview.href];
+    const cards = slugs.map((slug) => bySlug.get(slug)).filter((id): id is string => !!id && !!CARDS[id] && (!only || only.includes(CARDS[id].place ?? "")));
+    cards.forEach((id) => ids.add(id));
+    return {
+      name: s.preview.name, group: `${s.title} (${s.items.length})`, cards, date: null,
+      links: [
+        ...(s.items.length > 1 ? [{ href: `/events/${s.slug}/`, label: `See more ${s.more}`, primary: true }] : []),
+        { href: s.preview.href, label: "Open this set's page" },
+      ],
+    };
+  });
+  const tiles = tilesFor(ids);
+  // No season filter here: each folder is a single set.
+  for (const t of Object.values(tiles)) delete t.sn;
+  return {
+    tab: "events", title: "", blurb: "", views: ["season"], seasonLabel: "", sortable: false, filterable: false,
+    folders, csFolders: [], browse: [], browseNote: "", total: ids.size, tiles,
   };
 }

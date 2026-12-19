@@ -53,7 +53,9 @@ function totals(c){
   return {all, toDate, events, eventsToDate, ongoing, unknown, packsAll, packsToDate};
 }
 const NOT_OUT_YET = 1e9;
-function popKey(c){
+// A card with pin:N sorts ahead of the other cards that share its count, in pin order.
+function popKey(c){ const k = popKeyRaw(c); return (k !== null && c.pin) ? k - (50 - c.pin) / 100 : k; }
+function popKeyRaw(c){
   if (!c.dist && !c.popOverride) return null;
   if (c.popOverride){
     const m = String(c.popOverride).match(/[\d,]+/);
@@ -95,7 +97,7 @@ for (const [id, c] of Object.entries(ctx.CARDS)){
   if (pk !== null && pk !== undefined){ const t = totals(c); copy.popDoc = (!c.popOverride && t.ongoing) ? t.toDate : pk; }
   cards[id] = copy;
 }
-const MS_RANK = ["Crew Alt-Art","Oda Signature","Special Manga","Manga Leader","Manga Rare","Event Manga","Gold SSP","Silver SSP","Demon Pack SSP","Wanted SP","Special Alt-Art","SP Card","Anime 25th parallel","Chinese TR","French TR","Japanese TR","Treasure Rare"];
+const MS_RANK = ["Crew Alt-Art","Oda Signature","Special Manga","Manga Leader","Manga Rare","PRB-01 Manga Reprint","Event Manga","Gold SSP","Silver SSP","Demon Pack SSP","Wanted SP","Special Alt-Art","SP Card","Anime 25th parallel","Chinese TR","French TR","Japanese TR","Treasure Rare","Leader Alt-Art","Alt-Art","Secret Rare"];
 function msRank(c){ const i = MS_RANK.indexOf(c.place); return i < 0 ? MS_RANK.length : i; }
 function pk(id){ const v = cards[id].popKey; return v === undefined ? Infinity : v; }
 const chars = [];

@@ -100,6 +100,17 @@ export const SCHEMA = [
   // never loads it. Both sizes are JPEG, stored as base64 text.
   `CREATE TABLE IF NOT EXISTS listing_photos (
      listing_id INTEGER PRIMARY KEY, full TEXT NOT NULL, thumb TEXT NOT NULL)`,
+  // Checklists a member tracks on the Sets tab. kind 'set' follows one of the
+  // site's own sets (ref is its /event/<slug>/ address; its cards come from the
+  // site, not from here). kind 'custom' is a folder the member named and filled.
+  `CREATE TABLE IF NOT EXISTS folders (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL,
+     name TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS folders_user ON folders(user_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS folders_set ON folders(user_id, ref) WHERE kind = 'set'`,
+  `CREATE TABLE IF NOT EXISTS folder_cards (
+     folder_id INTEGER NOT NULL, card_id TEXT NOT NULL, created_at INTEGER NOT NULL,
+     PRIMARY KEY (folder_id, card_id))`,
 ];
 
 // Columns added to tables that already exist. Each entry runs once per

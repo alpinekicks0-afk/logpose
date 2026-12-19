@@ -12,7 +12,7 @@ const cards: BrowseCard[] = sorted.map((c) => {
   const full = CARDS[c.id];
   return {
     n: c.name, no: c.number, t: c.tier, s: c.slug, i: c.image, p: c.pop,
-    k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "",
+    k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "", al: full.alias ?? "",
   };
 });
 const series = SERIES.map(([value, label]) => ({ value, label, count: sorted.filter((c) => c.series.includes(value)).length }));
@@ -21,15 +21,31 @@ for (const c of cards) if (c.sn) seasonCount.set(c.sn, { count: (seasonCount.get
 const seasons = [...seasonCount].sort((a, b) => b[1].first - a[1].first).map(([value, v]) => ({ value, label: value, count: v.count }));
 const tierCount = new Map<string, number>();
 for (const c of sorted) tierCount.set(c.tier, (tierCount.get(c.tier) ?? 0) + 1);
-const tiers = [...tierCount].filter(([t, n]) => t && n >= 8).sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, label: value, count }));
+// Tiers are listed in a fixed order under small headings: placements from the top down,
+// anniversaries from the first on. A tier not named here lands under "Other", most cards first.
+const TIER_ORDER: [string, string[]][] = [
+  ["Placement", ["Champion", "Top 8", "Top 16", "Top 64", "Store Winner", "Participation"]],
+  ["Prize packs", ["Top Player Pack", "Finalist", "Textured Finalist Pack"]],
+  ["Main set rarities", ["SP Card", "Wanted SP", "Manga Rare", "PRB-01 Manga Reprint", "Event Manga", "Treasure Rare", "Chinese TR", "French TR", "Leader Alt-Art", "Alt-Art", "Secret Rare"]],
+  ["Anniversary sets", ["1st Anniversary Set (EN)", "2nd Anniversary Set (EN)", "2nd ANNIVERSARY SET (JP)", "3rd ANNIVERSARY SET (JP)", "25th Anniversary Edition", "Anime 25th parallel"]],
+  ["Other promos", ["Round1 collaboration 2026", "Premium Card Collection -Kumamoto Prefecture Special-", "Storage Box Set premium foil"]],
+];
+const tierPlace = new Map(TIER_ORDER.flatMap(([group, names], g) => names.map((name, i) => [name, { group, rank: g * 100 + i }] as const)));
+const tiers = [...tierCount]
+  .filter(([t, n]) => t && n >= 8)
+  .sort((a, b) => (tierPlace.get(a[0])?.rank ?? 1e6) - (tierPlace.get(b[0])?.rank ?? 1e6) || b[1] - a[1])
+  .map(([value, count]) => ({ value, label: value, count, group: tierPlace.get(value)?.group ?? "Other" }));
 const langCount = new Map<string, number>();
 for (const c of cards) if (c.l) langCount.set(c.l, (langCount.get(c.l) ?? 0) + 1);
 const languages = [...langCount].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, label: value, count }));
-const intro = page.main.querySelector("p.sub")?.text ?? "";
 ---
 <Base title={page.title} description={page.description} canonical={page.canonical} metas={page.metas} jsonld={page.jsonld}>
   <PageHeader crumbs={page.crumbs} title="All cards">
-    <p class="mt-2 max-w-[70ch] text-muted-foreground">{intro} Browse the same cards by <a class="text-foreground underline underline-offset-4" href="/sets/">set</a>, <a class="text-foreground underline underline-offset-4" href="/events/">event or prize set</a> and <a class="text-foreground underline underline-offset-4" href="/tiers/">tier</a>.</p>
+    <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">
+      <li>All {cards.length.toLocaleString("en-US")} cards on the site, each with its documented population.</li>
+      <li>Open a card for the event-by-event count and the official sources behind it.</li>
+      <li>Browse the same cards by <a class="text-foreground underline underline-offset-4" href="/sets/">set</a>, <a class="text-foreground underline underline-offset-4" href="/events/">chase set</a> or <a class="text-foreground underline underline-offset-4" href="/tiers/">tier</a>.</li>
+    </ul>
   </PageHeader>
   <SectionTabs current="" />
   <CardBrowser client:load cards={cards} series={series} seasons={seasons} tiers={tiers} languages={languages} />

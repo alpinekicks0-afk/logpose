@@ -1164,7 +1164,7 @@ def main(site_json, out_dir):
 <h1>Support</h1>
 <p class="sub">Questions, corrections and problems with the site.</p>
 <h2>Get in touch</h2>
-<p>{contact} We read every message, though as a two-person fan project replies can take a few days.</p>
+<p>Email <a href="mailto:usersupport@logpose.cards">usersupport@logpose.cards</a>. {contact} We read every message, though as a two-person fan project replies can take a few days.</p>
 <h2>Report a wrong count or a missing card</h2>
 <p>Corrections are welcome and they make the ledger better. To help us check quickly, send:</p>
 <ul>

@@ -22,6 +22,10 @@ export type Card = {
   mainset?: string;
   kind?: string;
   serial?: boolean;
+  /** pulled from a boxed product rather than awarded at events */
+  reprintOf?: string;
+  pin?: number;
+  pulled?: { boxes: number; withCard: number };
   language?: string;
   distributed?: string;
   placement?: string;
@@ -81,7 +85,7 @@ function loadRaw(): Raw {
   const assets = path.join(ROOT, "assets");
   const dataFile = fs.readdirSync(assets).find((f) => /^data\.[0-9a-f]+\.js$/.test(f));
   if (!dataFile) throw new Error("public/assets/data.*.js not found");
-  const lines = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("\n");
+  const lines = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series").split("\n");
   const grab = (name: string, end?: string) => {
     const start = lines.findIndex((l) => l.startsWith(`const ${name} = `));
     if (start < 0) throw new Error(`${name} not found in public/index.html`);
@@ -96,13 +100,16 @@ function loadRaw(): Raw {
     grab("MS_TIER"),
     grab("MS_RELEASE"),
     grab("ICONIC_ART"),
+    grab("GEAR5"),
+    grab("PRB_MANGA"),
     grab("SEARCH_ALIASES"),
     grab("TAB_NAMES"),
     grab("TAB_ALIASES"),
   ].join("\n");
   const ctx: Record<string, unknown> = {};
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(assets, dataFile), "utf8"), ctx);
+  // Shown as Main Series; the data and the addresses keep the old name.
+  vm.runInContext(fs.readFileSync(path.join(assets, dataFile), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series"), ctx);
   const out = vm.runInContext(
     tables +
       "\nFEATURED.groups.forEach(g => { g.ids = g.pick(); });" +
@@ -183,6 +190,11 @@ export function totals(c: Card) {
 const NOT_OUT_YET = 1e9;
 /** The number a card is ranked by: fewest copies first, unpublished last. */
 export function popKey(c: Card): number {
+  // A card with pin:N sorts ahead of the other cards that share its count, in pin order.
+  const k = popKeyRaw(c);
+  return c.pin && Number.isFinite(k) ? k - (50 - c.pin) / 100 : k;
+}
+function popKeyRaw(c: Card): number {
   if (c.popOverride) {
     const m = String(c.popOverride).match(/[\d,]+/);
     if (m) { const n = parseInt(m[0].replace(/,/g, ""), 10); if (!isNaN(n)) return n; }
@@ -271,7 +283,7 @@ export function groupRank(c: Card): number {
   return i >= 0 ? i : CS_GROUPS.length;
 }
 
-const MS_ORDER = ["Crew Alt-Art", "Oda Signature", "Special Manga", "Manga Leader", "Manga Rare", "Event Manga", "Gold SSP", "Silver SSP", "Demon Pack SSP", "Wanted SP", "Special Alt-Art", "SP Card", "Anime 25th parallel", "Chinese TR", "French TR", "Japanese TR", "Treasure Rare"];
+const MS_ORDER = ["Crew Alt-Art", "Oda Signature", "Special Manga", "Manga Leader", "Manga Rare", "PRB-01 Manga Reprint", "Event Manga", "Gold SSP", "Silver SSP", "Demon Pack SSP", "Wanted SP", "Special Alt-Art", "SP Card", "Anime 25th parallel", "Chinese TR", "French TR", "Japanese TR", "Treasure Rare", "Leader Alt-Art", "Alt-Art", "Secret Rare"];
 export const msRank = (c: Card) => { const i = MS_ORDER.indexOf(c.place ?? ""); return i < 0 ? MS_ORDER.length : i; };
 
 export const artistNames = (c: Card) => (c.artist ? String(c.artist).split(" / ").map((x) => x.trim()).filter(Boolean) : []);

@@ -12,7 +12,11 @@ const model = characterModel();
 ---
 <Base title={page.title} description={page.description} canonical={page.canonical} metas={page.metas} jsonld={page.jsonld}>
   <PageHeader crumbs={page.crumbs} title={model.title}>
-    <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>
+    <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">
+      <li>Every character with two or more cards. The Straw Hats come first, in the order they joined, then everyone else A to Z.</li>
+      <li>Each folder gathers that character's cards from every section of the site, rarest first by documented population.</li>
+      <li>Booster pulls and promos with no published count sit in a "Main Series and Iconic Promos" folder underneath.</li>
+    </ul>
   </PageHeader>
   <SectionTabs current="characters" />
   <SectionView client:load model={model} />

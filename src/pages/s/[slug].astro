@@ -16,10 +16,19 @@ const read = readPage(`/s/${Astro.params.slug}/`);
 // Red Bull is filed under Special Tournaments, so the Iconic Promos description drops it.
 const page = tab === "promos" ? { ...read, ...(JSON.parse(notPromosText(JSON.stringify({ description: read.description, metas: read.metas, jsonld: read.jsonld }))) as Pick<typeof read, "description" | "metas" | "jsonld">) } : read;
 const model = sectionModel(tab);
+// Main Sets: the long description is cut down to a few points.
+const points = tab === "mainsets" ? [
+  "Every chase pull from OP-01 to OP-18, EB-01 to EB-05 and both Premium Boosters.",
+  "Manga rares, SPs, treasure rares, plus every alternate art, leader alternate art and Secret Rare. Nothing at SR or below unless it is an alternate art.",
+  "These are booster pulls, not prize cards. Bandai publishes no print run, so they have no population.",
+  "Sets run newest first.",
+] : null;
 ---
 <Base title={page.title} description={page.description} canonical={page.canonical} metas={page.metas} jsonld={page.jsonld}>
   <PageHeader crumbs={page.crumbs} title={model.title}>
-    <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>
+    {points
+      ? <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">{points.map((t) => <li>{t}</li>)}</ul>
+      : <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>}
   </PageHeader>
   <SectionTabs current={tab} />
   <SectionView client:load model={model} />

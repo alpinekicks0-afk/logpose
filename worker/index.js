@@ -115,6 +115,14 @@ async function api(request, env, url) {
     if (seg.length === 2 && method === "PATCH") return editOwned(request, env, me, seg[1]);
     if (seg.length === 2 && method === "DELETE") return removeOwned(env, me, seg[1]);
   }
+  if (seg[0] === "folders") {
+    if (seg.length === 1 && method === "GET") return listFolders(env, me);
+    if (seg.length === 1 && method === "POST") return addFolder(request, env, me);
+    if (seg.length === 2 && method === "PATCH") return renameFolder(request, env, me, seg[1]);
+    if (seg.length === 2 && method === "DELETE") return removeFolder(env, me, seg[1]);
+    if (seg.length === 3 && seg[2] === "cards" && method === "POST") return addFolderCards(request, env, me, seg[1]);
+    if (seg.length === 4 && seg[2] === "cards" && method === "DELETE") return removeFolderCard(env, me, seg[1], seg[3]);
+  }
   if (path === "/api/card-status" && method === "GET") return cardStatus(env, me, url.searchParams.get("card") || "");
   if (path === "/api/collections" && method === "GET") return listCollections(env, me);
   if (path === "/api/alerts" && method === "GET") return listAlerts(env, me);
@@ -565,6 +573,8 @@ async function deleteMe(request, env, me) {
     q(env, `DELETE FROM friendships WHERE user_lo = ?1 OR user_hi = ?1`, id),
     q(env, `DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1`, id),
     q(env, `DELETE FROM wishlist WHERE user_id = ?`, id),
+    q(env, `DELETE FROM folder_cards WHERE folder_id IN (SELECT id FROM folders WHERE user_id = ?)`, id),
+    q(env, `DELETE FROM folders WHERE user_id = ?`, id),
     q(env, `DELETE FROM buying WHERE user_id = ?`, id),
     q(env, `DELETE FROM collection WHERE user_id = ?`, id),
     q(env, `UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?`, id),
@@ -612,6 +622,104 @@ async function removeCard(env, me, table, cardId) {
                          AND NOT (wisher_status = 'accepted' AND owner_status = 'accepted')`, me.id, cardId));
   }
   await env.DB.batch(steps);
+  return json({ ok: true });
+}
+
+// ---- Sets tab: tracked sets and the member's own folders ---------------------
+const MAX_FOLDERS = 60;
+const MAX_FOLDER_CARDS = 1000;
+let setRefs = null;
+// The site's sets, by the last part of their /event/<slug>/ address.
+async function knownSet(env, request, ref) {
+  if (!/^[a-z0-9][a-z0-9-]{1,120}$/.test(String(ref))) return false;
+  if (!setRefs) {
+    const res = await env.ASSETS.fetch(new Request(new URL("/assets/sets-index.json", request.url)));
+    if (!res.ok) throw new HttpError(503, "not_set_up", "The list of sets could not be loaded.");
+    setRefs = new Set(Object.keys(await res.json()));
+  }
+  return setRefs.has(ref);
+}
+function cleanFolderName(v) {
+  const name = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  if (name.length < 1 || name.length > 40) throw new HttpError(400, "bad_name", "Give the folder a name of up to 40 characters.");
+  return name;
+}
+async function myFolder(env, me, id) {
+  const n = Number(id);
+  const f = Number.isInteger(n) && n > 0 ? await q(env, `SELECT id, kind, name, ref FROM folders WHERE id = ? AND user_id = ?`, n, me.id).first() : null;
+  if (!f) throw new HttpError(404, "not_found", "That folder was not found.");
+  return f;
+}
+
+async function listFolders(env, me) {
+  const [folders, cards] = await Promise.all([
+    q(env, `SELECT id, kind, name, ref, created_at FROM folders WHERE user_id = ? ORDER BY created_at, id`, me.id).all(),
+    q(env, `SELECT fc.folder_id, fc.card_id FROM folder_cards fc JOIN folders f ON f.id = fc.folder_id
+             WHERE f.user_id = ? ORDER BY fc.created_at, fc.card_id`, me.id).all(),
+  ]);
+  const by = new Map();
+  for (const c of cards.results) { if (!by.has(c.folder_id)) by.set(c.folder_id, []); by.get(c.folder_id).push(c.card_id); }
+  return json({ items: folders.results.map(f => ({ id: f.id, kind: f.kind, name: f.name, ref: f.ref, cardIds: by.get(f.id) || [], addedAt: f.created_at })) });
+}
+
+async function addFolder(request, env, me) {
+  const body = await readJson(request);
+  const kind = body.kind === "set" ? "set" : "custom";
+  await limit(env, `folder:${me.id}`, 3600, 120);
+  const count = await q(env, `SELECT COUNT(*) n FROM folders WHERE user_id = ?`, me.id).first();
+  if (kind === "set") {
+    const ref = String(body.ref || "");
+    if (!(await knownSet(env, request, ref))) throw new HttpError(404, "unknown_set", "That set is not on Log Pose.");
+    const had = await q(env, `SELECT id FROM folders WHERE user_id = ? AND kind = 'set' AND ref = ?`, me.id, ref).first();
+    if (had) return json({ ok: true, id: had.id });
+    if (count.n >= MAX_FOLDERS) throw new HttpError(400, "full", "You are tracking as many sets and folders as an account can hold.");
+    const r = await q(env, `INSERT INTO folders (user_id, kind, name, ref, created_at) VALUES (?, 'set', '', ?, ?)`, me.id, ref, now()).run();
+    return json({ ok: true, id: r.meta.last_row_id });
+  }
+  const name = cleanFolderName(body.name);
+  if (count.n >= MAX_FOLDERS) throw new HttpError(400, "full", "You are tracking as many sets and folders as an account can hold.");
+  const r = await q(env, `INSERT INTO folders (user_id, kind, name, ref, created_at) VALUES (?, 'custom', ?, '', ?)`, me.id, name, now()).run();
+  return json({ ok: true, id: r.meta.last_row_id });
+}
+
+async function renameFolder(request, env, me, id) {
+  const f = await myFolder(env, me, id);
+  if (f.kind !== "custom") throw new HttpError(400, "not_custom", "Only your own folders can be renamed.");
+  const name = cleanFolderName((await readJson(request)).name);
+  await q(env, `UPDATE folders SET name = ? WHERE id = ?`, name, f.id).run();
+  return json({ ok: true });
+}
+
+async function removeFolder(env, me, id) {
+  const f = await myFolder(env, me, id);
+  await env.DB.batch([q(env, `DELETE FROM folder_cards WHERE folder_id = ?`, f.id), q(env, `DELETE FROM folders WHERE id = ?`, f.id)]);
+  return json({ ok: true });
+}
+
+// Add one or many cards to a folder the member made. Cards already in it are left as they are.
+async function addFolderCards(request, env, me, id) {
+  const f = await myFolder(env, me, id);
+  if (f.kind !== "custom") throw new HttpError(400, "not_custom", "A tracked set's cards come from the set itself.");
+  const body = await readJson(request, 60000);
+  const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(String))] : null;
+  if (!ids || !ids.length || ids.length > MAX_FOLDER_CARDS) throw new HttpError(400, "bad_cards", "Those cards could not be added.");
+  for (const c of ids) if (!(await knownCard(env, request, c))) throw new HttpError(404, "unknown_card", "That card is not in the ledger.");
+  await limit(env, `foldercards:${me.id}`, 3600, 300);
+  const count = await q(env, `SELECT COUNT(*) n FROM folder_cards WHERE folder_id = ?`, f.id).first();
+  if (count.n + ids.length > MAX_FOLDER_CARDS) throw new HttpError(400, "full", `A folder holds up to ${MAX_FOLDER_CARDS} cards.`);
+  const t = now();
+  const steps = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    steps.push(q(env, `INSERT OR IGNORE INTO folder_cards (folder_id, card_id, created_at) SELECT ?1, value, ?2 FROM json_each(?3)`,
+      f.id, t, JSON.stringify(ids.slice(i, i + 50))));
+  }
+  await env.DB.batch(steps);
+  return json({ ok: true });
+}
+
+async function removeFolderCard(env, me, id, cardId) {
+  const f = await myFolder(env, me, id);
+  await q(env, `DELETE FROM folder_cards WHERE folder_id = ? AND card_id = ?`, f.id, String(cardId)).run();
   return json({ ok: true });
 }
 

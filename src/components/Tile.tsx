@@ -12,16 +12,18 @@ export function TileCard({ t, note }: { t: Tile; note?: string }) {
           <div className="grid size-full place-items-center text-xs text-subtle">No image yet</div>
         )}
       </div>
-      <div className="flex items-start justify-between gap-2 px-0.5 pb-0.5 pt-2.5">
-        <div className="min-w-0">
-          <b className="block truncate font-medium">{t.n}</b>
-          <small className="block truncate text-xs text-subtle">
-            <span className="num">{t.no}</span>
-            {t.t && <> · {t.t}</>}
-          </small>
-          {note && <small className="block truncate text-xs text-subtle" title={note}>{note}</small>}
+      <div className="px-0.5 pb-0.5 pt-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <b className="block min-w-0 truncate font-medium">{t.n}</b>
+          <span className="num shrink-0 text-[13px] font-medium">{t.k === null && !/\d/.test(t.p) ? "—" : t.p}</span>
         </div>
-        <span className="num shrink-0 text-[13px] font-medium">{t.k === null && !/\d/.test(t.p) ? "—" : t.p}</span>
+        {/* The lines under the name run the full width of the tile, so a longer one is not cut short by the population. */}
+        <small className="block truncate text-xs text-subtle">
+          <span className="num">{t.no}</span>
+          {t.t && <> · {t.t}</>}
+          {t.kd === "jumbo" && <> · <span className="font-medium text-muted-foreground">JUMBO CARD</span></>}
+        </small>
+        {note && <small className="block truncate text-xs text-subtle" title={note}>{note}</small>}
       </div>
     </>
   );

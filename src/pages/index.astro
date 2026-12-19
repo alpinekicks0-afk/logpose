@@ -1,99 +1,58 @@
 ---
 import { ArrowRight } from "lucide-react";
 import Base from "@/layouts/Base.astro";
-import CardTile from "@/components/CardTile.astro";
-import { allCards, byRarity, readPage, SERIES } from "@/lib/legacy";
+import Head from "@/components/home/Head.astro";
+import Fan from "@/components/home/Fan.astro";
+import Row from "@/components/home/Row.astro";
+import PointerHero from "@/components/home/PointerHero.astro";
+import RarestList from "@/components/home/RarestList.astro";
+import SeriesTiles from "@/components/home/SeriesTiles.astro";
+import Community from "@/components/home/Community.astro";
+import { readPage } from "@/lib/legacy";
+import { beyond, people } from "@/lib/home";
 
 const home = readPage("/");
-const cards = [...allCards()].sort(byRarity);
-
-const pointer = cards.find((c) => c.id === "fin23-epf-p-033")!;
-const pointerLore = [
-  "Luffy's first-ever appearance, from the 1997 cover of Weekly Shonen Jump #34: the image that began ONE PIECE. This textured print was made for the series' 25th anniversary and went only to finalists at the 2023 Championship Finals, the card game's first competitive season.",
-  "Earning one took three steps. A player had to qualify for the Finals as a top Regional competitor, finish in the Top 32 there to receive a Finalist pack, and then beat the odds: each pack had about a 1 in 5.5 chance of holding the Luffy.",
-];
-const seen = new Set<string>();
-// The five rarest, one per card number, then the silver World Final trophies from year 1 and year 3.
-const rarest = [
-  ...cards.filter((c) => c.image && !seen.has(c.number) && seen.add(c.number)).slice(0, 5),
-  ...["luffy-op05-119-silver-wf23", "wf2526-2nd"].map((id) => cards.find((c) => c.id === id)!),
-];
-// The three cards shown on a series tile are its rarest, unless picked by hand here.
-// World Finals: one trophy from each year, as 1st place 25-26, 2nd place 2023, 3rd place 2024.
-const FAN: Record<string, string[]> = {
-  worlds: ["wf2526-1st", "luffy-op05-119-silver-wf23", "luffy-op07-109-bronze-wf24"],
-  nationals: ["zoro-st21-015-1st-fin2526", "yamato-op04-112-1st-fin24", "op14-069-1st-fin2627"],
-  regionals: ["on24-ch-v3-op07-091", "luffy-st10-006-2024", "zoro-op09-076-regional-s1"],
-  treasure: ["luffy-op13-118-tc2026", "sanji-op10-005-tc2025", "zoro-op01-025-tc2023"],
-  special: ["luffy-prb02-005-textured-rb26", "ff-trophy-na", "luffy-op11-040-egb26"],
-  promos: ["pr-eb02-010-p2", "pr-nike-luffy", "pr-cn1-op01-016-07"],
-  mainsets: ["ms-st01-012-p3", "ms-op13-118-p3", "ms-op17-118-p2"],
-  storecs: ["preanniv4-p-110", "preanniv1-p-041", "preop16-p-135"],
-  serials: ["zoro-op12-020-serial", "nami-op08-106-serial-cs2627", "luffy-st01-001-serial-2023"],
-};
-const series = SERIES.map(([key, label, slug]) => {
-  const list = cards.filter((c) => c.series.includes(key));
-  const picked = (FAN[key] ?? []).map((id) => list.find((c) => c.id === id)).filter((c) => c?.image);
-  const fan = picked.length === 3 ? picked.map((c) => c!) : list.filter((c) => c.image).slice(0, 3);
-  return { label, slug, total: list.length, fan };
-});
-const shelf = (key: string, tier?: string) => cards.filter((c) => c.image && c.series.includes(key) && (!tier || c.tier === tier)).slice(0, 6);
-const shelves = [
-  { title: "National Finals champions", blurb: "The trophy cards from each Championship Finals season. One per region, so single digits per season.", href: "/s/national-finals/", cards: shelf("nationals", "Champion") },
-  { title: "Treasure Cup Top 8", blurb: "Awarded to the last eight players at each Treasure Cup, counted event by event.", href: "/s/treasure-cup/", cards: shelf("treasure", "Top 8") },
-  { title: "Serialized", blurb: "Numbered on the card itself, so the print run is known exactly.", href: "/s/serialized/", cards: shelf("serials") },
-];
-const box = "relative overflow-hidden rounded-[20px] border border-border bg-card";
-const link = "transition-colors hover:border-input hover:bg-card-2";
 ---
 <Base title={home.title} description={home.description} canonical="https://logpose.cards/" metas={home.metas} jsonld={home.jsonld}>
-  <div class="grid grid-cols-12 gap-3.5 pt-7">
-    <h1 class="sr-only">Log Pose: ONE PIECE Card Game prize card populations</h1>
+  <section class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-8">
+    <div>
+      <h1 class="text-[24px] font-semibold tracking-[-0.03em] sm:text-[28px]">Collect, Trade, and explore official data</h1>
+      <p class="mt-1.5 max-w-[66ch] text-muted-foreground">Fan made social &amp; data ecosystem for OPTCG.<br />All features for free, forever.</p>
+    </div>
+    <a href="/about/" class="flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">What is Log Pose? <ArrowRight className="size-3.5" /></a>
+  </section>
 
-    <a href={`/card/${pointer.slug}/`} class:list={[box, link, "group col-span-12 grid grid-cols-[1fr_120px] items-center gap-6 bg-[radial-gradient(90%_120%_at_100%_0%,#1d1d1d,#111_60%)] p-6 sm:grid-cols-[1fr_200px] sm:p-8 lg:col-span-7"]}>
-      <div>
-        <span class="label-caps">Featured</span>
-        <h2 class="mb-2 mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]">The Pointer</h2>
-        <div class="mb-6 max-w-[44ch] space-y-2.5 text-[14.5px] text-muted-foreground">{pointerLore.map((text) => <p>{text}</p>)}</div>
-        <div class="num text-[40px] font-semibold leading-none tracking-[-0.04em]">{pointer.pop}</div>
-        <small class="mt-1.5 block text-xs text-subtle">Expected copies of {pointer.number}</small>
-      </div>
-      <img src={`/${pointer.image}`} alt={`${pointer.name} ${pointer.number}`} class="w-full rotate-3 rounded-[5%/3.6%] shadow-[0_20px_40px_rgba(0,0,0,.6)] transition-transform duration-300 group-hover:rotate-0 group-hover:scale-[1.03]" />
-    </a>
+  <div class="grid grid-cols-12 gap-3.5 pt-6">
+    <PointerHero class="col-span-12 lg:col-span-7" />
+    <RarestList n={6} grow class="col-span-12 lg:col-span-5" />
+    <SeriesTiles class="col-span-12 grid grid-cols-2 gap-3.5 sm:grid-cols-3" />
+  </div>
 
-    <section class:list={[box, "col-span-12 px-3 pb-3 pt-6 lg:col-span-5"]}>
-      <div class="label-caps flex items-center justify-between px-3 pb-2.5">Rarest cards <a href="/rarest/" class="flex items-center gap-1 normal-case tracking-normal text-muted-foreground hover:text-foreground">View all <ArrowRight className="size-3.5" /></a></div>
-      {rarest.map((c, i) => (
-        <a href={`/card/${c.slug}/`} class="grid grid-cols-[22px_32px_1fr_auto] items-center gap-3 rounded-xl px-3 py-2 hover:bg-muted">
-          <i class="num text-xs not-italic text-subtle">{i + 1}</i>
-          <img src={`/${c.image}`} alt="" loading="lazy" class="h-[45px] w-8 rounded object-cover ring-1 ring-border" />
-          <div class="min-w-0"><b class="block truncate font-medium">{c.name}</b><small class="text-xs text-subtle"><span class="num">{c.number}</span> · {c.tier}</small></div>
-          <em class="num text-sm font-medium not-italic">{c.pop}</em>
-        </a>
-      ))}
-    </section>
-
-    <div class="col-span-12 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-      {series.map((s) => (
-        <a href={`/s/${s.slug}/`} class:list={[box, link, "group flex min-h-[124px] items-end justify-between gap-3 p-[18px]"]}>
-          <div class="self-start"><h3 class="text-[15px] font-semibold tracking-[-0.01em]">{s.label}</h3><small class="text-[12.5px] text-subtle">{s.total} cards</small></div>
-          <div class="flex h-[84px] shrink-0 justify-end pl-6">
-            {s.fan.map((c, i) => <img src={`/${c.image}`} alt="" loading="lazy" style={`z-index: ${3 - i}`} class="relative -ml-6 h-[84px] w-[60px] rounded-[5px] object-cover shadow-[6px_0_14px_rgba(0,0,0,.5)] ring-1 ring-border transition-transform group-hover:-translate-y-1" />)}
-          </div>
+  <section class="pt-14">
+    <Head title="Beyond the championships" text="The rest of the catalog, and other ways to browse it." />
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      {beyond.map((a) => (
+        <a href={a.href} class="group flex min-h-[200px] flex-col justify-between rounded-[20px] border border-border bg-card p-[18px] transition-colors hover:border-input hover:bg-card-2">
+          <div><h3 class="text-[15px] font-semibold tracking-[-0.01em]">{a.title}</h3><small class="text-[12.5px] text-subtle">{a.count}</small><p class="mt-2 text-[13px] text-muted-foreground">{a.text}</p></div>
+          <div class="mt-4 self-end"><Fan cards={a.fan} /></div>
         </a>
       ))}
     </div>
-  </div>
+  </section>
 
-  {shelves.map((s) => (
-    <section class="pt-14">
-      <div class="mb-4 flex items-end justify-between gap-6">
-        <div><h2 class="text-xl font-semibold tracking-[-0.02em]">{s.title}</h2><p class="mt-1 max-w-[60ch] text-muted-foreground">{s.blurb}</p></div>
-        <a href={s.href} class="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">View all <ArrowRight className="size-3.5" /></a>
-      </div>
-      <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">{s.cards.map((c) => <CardTile card={c} />)}</div>
-    </section>
-  ))}
+  <section class="pt-14">
+    <Head title="By character" href="/characters/" more="All characters" />
+    <Row>
+      {people.slice(0, 12).map((p) => (
+        <a href={p.href} class="group w-[120px] text-center">
+          <img src={`/${p.card.image}`} alt="" loading="lazy" class="mx-auto size-[104px] rounded-full object-cover object-top ring-1 ring-border transition-transform group-hover:scale-105" />
+          <b class="mt-2.5 block truncate text-[13.5px] font-medium">{p.name}</b><small class="num text-xs text-subtle">{p.total} cards</small>
+        </a>
+      ))}
+    </Row>
+  </section>
+
+  <Community />
 
   <script is:inline>
     // Old links pointed into the single-page app, as /#section/card-id. Send them to the card's own page.

@@ -1,0 +1,17 @@
+---
+// One tile per championship series, with three of its cards. Store Championship,
+// Main Sets and Iconic Promos are left out: they are not championship cards.
+import { series } from "@/lib/home";
+const championship = series.filter((s) => !["storecs", "mainsets", "promos"].includes(s.key));
+import Fan from "./Fan.astro";
+interface Props { class?: string; items?: typeof series }
+const { class: cls = "grid grid-cols-2 gap-3.5 sm:grid-cols-3", items = championship } = Astro.props;
+---
+<div class={cls}>
+  {items.map((s) => (
+    <a href={s.href} class="group relative flex min-h-[124px] items-end justify-between gap-3 overflow-hidden rounded-[20px] border border-border bg-card p-[18px] transition-colors hover:border-input hover:bg-card-2">
+      <div class="self-start"><h3 class="text-[15px] font-semibold tracking-[-0.01em]">{s.label}</h3><small class="text-[12.5px] text-subtle">{s.total} cards</small></div>
+      <Fan cards={s.fan} />
+    </a>
+  ))}
+</div>

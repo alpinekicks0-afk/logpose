@@ -167,7 +167,8 @@ export default function SectionView({ model }: { model: SectionModel }) {
             return (
               <React.Fragment key={f.name}>
                 {head && <h2 className="label-caps px-1 pb-1 pt-5">{head}</h2>}
-                <FolderBox name={f.name} count={f.cards.length} covers={covers(f.cards.length ? f.cards : f.extra?.cards ?? [])} open={open.has(f.name)} onToggle={(on) => toggle(f.name, on)} flash={flash === f.name}>
+                <FolderBox name={f.name} count={f.cards.length} covers={covers(f.cards.length ? f.cards : f.extra?.cards ?? [])} open={open.has(f.name)} onToggle={(on) => toggle(f.name, on)} flash={flash === f.name}
+                  preview={model.tab === "characters" || model.tab === "events" ? <TileGrid ids={(f.cards.length ? f.cards : f.extra?.cards ?? []).slice(0, 5)} tiles={tiles} ranked={f.cards.length ? f.ranked : true} className={PREVIEW_ROW} /> : undefined}>
                   {f.blurb && <p className="mb-4 max-w-[76ch] text-[13.5px] text-muted-foreground">{f.blurb}</p>}
                   {f.packs ? (
                     <div className="space-y-2.5">{f.packs.map((p) => pack(f.name, p))}</div>
@@ -177,6 +178,13 @@ export default function SectionView({ model }: { model: SectionModel }) {
                   {f.note && <p className={"rounded-2xl border border-dashed border-border px-4 py-3 text-[13.5px] text-muted-foreground" + (f.cards.length ? " mt-4" : "")}>{f.note}</p>}
                   {f.extra && <div className="mt-4">{pack(f.name, f.extra, true)}</div>}
                 </FolderBox>
+                {f.links && (
+                  <p className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 pb-2 pt-1">
+                    {f.links.map((l) => l.primary
+                      ? <a key={l.href} href={l.href} className="inline-flex h-10 items-center rounded-full bg-primary px-[18px] text-sm font-medium text-primary-foreground hover:bg-white">{l.label}</a>
+                      : <a key={l.href} href={l.href} className="text-sm text-muted-foreground underline decoration-white/25 underline-offset-4 hover:text-foreground">{l.label}</a>)}
+                  </p>
+                )}
               </React.Fragment>
             );
           })}
@@ -186,15 +194,20 @@ export default function SectionView({ model }: { model: SectionModel }) {
   );
 }
 
-function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, children }: {
-  name: string; meta?: string; count: number; covers: string[]; open: boolean; onToggle: (open: boolean) => void; flash?: boolean; nested?: boolean; children: React.ReactNode;
+// One row of the tile grid: as many of the first five cards as fit across at each width.
+const PREVIEW_ROW = TILE_GRID + " max-sm:[&>li:nth-child(n+3)]:hidden max-md:[&>li:nth-child(n+4)]:hidden max-lg:[&>li:nth-child(n+5)]:hidden";
+
+/** A folder that opens and closes. With `preview`, a closed folder still shows that content under its heading. */
+function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, preview, children }: {
+  name: string; meta?: string; count: number; covers: string[]; open: boolean; onToggle: (open: boolean) => void; flash?: boolean; nested?: boolean; preview?: React.ReactNode; children: React.ReactNode;
 }) {
-  return (
+  const box = "scroll-mt-20 border border-border transition-colors " + (nested ? "rounded-2xl bg-background" : "rounded-[20px] bg-card") + (flash ? " border-ring" : "");
+  const folder = (
     <details
       open={open}
       onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}
-      data-flash={flash ? "" : undefined}
-      className={"scroll-mt-20 border border-border transition-colors " + (nested ? "rounded-2xl bg-background" : "rounded-[20px] bg-card") + (flash ? " border-ring" : "")}
+      data-flash={!preview && flash ? "" : undefined}
+      className={preview ? undefined : box}
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden sm:px-5">
         <span className="hidden shrink-0 sm:flex">
@@ -209,5 +222,12 @@ function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, c
       </summary>
       <div className="border-t border-border p-4 sm:p-5">{children}</div>
     </details>
+  );
+  if (!preview) return folder;
+  return (
+    <div data-flash={flash ? "" : undefined} className={box}>
+      {folder}
+      {!open && <div className="border-t border-border p-4 sm:p-5">{preview}</div>}
+    </div>
   );
 }

@@ -1,0 +1,449 @@
+---
+import { ExternalLink } from "lucide-react";
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TileGrid } from "@/components/Tile";
+import { allPaths, readCard, readPage, type Crumb } from "@/lib/legacy";
+import {
+  CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, MS_TIER, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG,
+  artistNames, cardHref, played, popKey, popText, tabOf, tilesFor, totals,
+} from "@/lib/catalog";
+import { STORIES } from "@/lib/stories";
+
+// One card. Its main page shows the card, its story and its listings; the full
+// data (details, the count, every event, artwork credits, notes and sources)
+// is on a second page at /card/<slug>/data/.
+export function getStaticPaths() {
+  const pages = allPaths().filter((p) => p.startsWith("/card/")).map((p) => p.split("/")[2]);
+  // Uncut sheets have no page from the Python tools; theirs is built from the catalog alone.
+  const sheets = Object.keys(CARDS).filter((id) => CARDS[id].kind === "sheet" && !CARD_SLUGS[id]);
+  return [...pages, ...sheets].flatMap((s) => [{ params: { slug: s } }, { params: { slug: s + "/data" } }]);
+}
+
+const [slug, part] = Astro.params.slug!.split("/");
+const dataPage = part === "data";
+const idBySlug = Object.fromEntries(Object.entries(CARD_SLUGS).map(([id, s]) => [s, id]));
+const id = idBySlug[slug] ?? slug;
+const c = CARDS[id];
+const hasPage = !!idBySlug[slug];
+const page = hasPage ? readPage(`/card/${slug}/`) : null;
+const legacy = page ? readCard(page) : null;
+
+const tab = tabOf(id);
+const tabName = TAB_NAMES[tab] ?? "Cards";
+const crumbs: Crumb[] = page?.crumbs ?? [{ label: "Log Pose", href: "/" }, { label: tabName, href: `/s/${TAB_SLUG[tab]}/` }, { label: c.number }];
+const title = page?.title ?? `${c.name} ${c.place ?? ""} uncut sheet population | Log Pose`.replace(/\s+/g, " ");
+const description = page?.description ?? `${c.name}: ${c.variant ?? "uncut press sheet"}. Documented population ${popText(c)}, counted event by event from Bandai's official pages.`;
+const canonical = page?.canonical ?? `https://logpose.cards/card/${slug}/`;
+
+const t = totals(c);
+const isMS = id.startsWith("ms-");
+const sheet = c.kind === "sheet";
+const unpublished = popKey(c) === Infinity && !c.popOverride;
+const pop = popText(c);
+const popLabel = c.popOverride ? "Documented population" : unpublished ? (isMS ? "Print run" : "Population unpublished") : c.packs ? (t.ongoing ? "Expected copies so far" : "Expected copies") : t.ongoing ? "Documented so far" : "Documented population";
+const fmt = (n: number) => n.toLocaleString("en-US");
+const approx = c.packs ? "≈" : "";
+const releaseYear = (String(MS_RELEASE[c.mainset ?? ""] ?? "").match(/\d{4}/) ?? ["—"])[0];
+
+const facts: [string, string][] = isMS
+  ? [
+      ["Card number", c.number], ["Set", c.set ?? ""], ["Print year", releaseYear], ["Released", MS_RELEASE[c.mainset ?? ""] ?? "—"],
+      ["Rarity", MS_TIER[c.place ?? ""] ?? c.place ?? ""], ["How to get it", String(c.placement ?? "").replace(" (no published print run)", "")],
+      ["Illustrator", c.artist ?? ""],
+    ]
+  : [
+      ["Card number", c.number], ["Base set", c.set ?? ""], ["Rarity / tier", c.place ?? ""], ["Placement", c.placement ?? ""],
+      ["Distribution window", c.distributed ?? ""], ["Illustrator", c.artist ?? ""],
+    ];
+const countFacts: [string, string][] = isMS ? [] : [
+  ...(t.ongoing ? [["Projected end of season", `${approx}${fmt(t.all)}+`] as [string, string]] : []),
+  ...(c.packs ? [["Packs handed out", `${fmt(t.ongoing ? t.packsToDate : t.packsAll)} (${c.cardsPerPack} card${(c.cardsPerPack ?? 1) > 1 ? "s" : ""} per pack, ${c.types} types)`] as [string, string]] : []),
+  // A card pulled from a boxed product was never handed out at events: show the box counts instead.
+  ...(c.pulled ? [["Boxes made", fmt(c.pulled.boxes)], ["Boxes containing this card", fmt(c.pulled.withCard)]] as [string, string][] : []),
+  ...(c.pulled ? [] : [["Events distributing it", `${t.ongoing ? `${t.eventsToDate} played of ${t.events}` : t.events}${t.unknown ? " + channels with no published count" : ""}`] as [string, string]]),
+];
+
+// The event table: one block per event series, with a subtotal per region.
+const sources = (c.sources ?? []).filter((k) => SRC[k]);
+const srcNum = (key: string) => { const i = sources.indexOf(key); return i < 0 ? "" : `[${i + 1}]`; };
+const date = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+type Row = { kind: "head" | "event" | "sub" | "strong" | "note"; cells?: string[]; text?: string; copies?: string; src?: string; future?: boolean };
+const rows: Row[] = [];
+for (const d of isMS ? [] : c.dist ?? []) {
+  const s = SCHEDULES[d.schedule];
+  if (!s) continue;
+  rows.push({ kind: "head", text: `${s.season} — ${s.label} · ${d.placement ?? ""}`, src: srcNum(s.src) });
+  if (s.storeLevel) {
+    rows.push({ kind: "note", text: `Run by local stores worldwide (${s.period ?? ""}). Bandai does not publish how many stores ran one, so these copies cannot be counted.`, copies: `${d.perEvent} / store`, src: srcNum(s.src) });
+    continue;
+  }
+  if (!s.events.length && s.count) {
+    rows.push({ kind: "note", text: [s.type, s.region, s.countNote, s.period].filter(Boolean).join(" · "), copies: String(d.perEvent), src: srcNum(s.src) });
+    rows.push({ kind: "strong", text: `${s.label} — ${s.count} events × ${d.perEvent}`, copies: fmt(s.count * d.perEvent) });
+    continue;
+  }
+  for (const r of REGIONS) {
+    const evs = s.events.filter((e) => e.region === r);
+    if (!evs.length) continue;
+    for (const e of evs) {
+      const future = !played(e);
+      rows.push({ kind: "event", future, cells: [e.kind ?? s.type ?? "", r, e.org ?? "", e.city ?? "", date(e.date) + (future ? " (upcoming)" : "")], copies: d.perEvent ? String(d.perEvent) : "n/a", src: [s.src, ...(e.extra ?? [])].map(srcNum).join(" ") });
+    }
+    rows.push({ kind: "sub", text: `${r} subtotal — ${evs.length} event${evs.length === 1 ? "" : "s"} × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(evs.length * d.perEvent) : "n/a" });
+  }
+  rows.push({ kind: "strong", text: `${s.label} — ${s.events.length} events × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(s.events.length * d.perEvent) : "n/a" });
+}
+const noCount = c.uncountable || (t.unknown && !t.events);
+const totalRows: [string, string][] = isMS ? [] : noCount
+  ? [["Documented total — no published count (see notes)", "unpublished"]]
+  : t.ongoing
+    ? [[`${c.packs ? "Packs" : "Distributed"} to date — ${t.eventsToDate} of ${t.events} scheduled events played`, fmt(c.packs ? t.packsToDate : t.toDate)], [`Projected end of season — ${t.events} events`, fmt(c.packs ? t.packsAll : t.all) + (c.packs ? " packs" : "")]]
+    : [[`Documented ${c.packs ? "packs" : "total"} — ${t.events} events`, fmt(c.packs ? t.packsAll : t.all)]];
+if (c.packs && !noCount) totalRows.push([`Expected copies of this card — ${fmt(t.ongoing ? t.packsToDate : t.packsAll)} packs × ${c.cardsPerPack} card${(c.cardsPerPack ?? 1) > 1 ? "s" : ""} per pack ÷ ${c.types} card types`, `≈${fmt(t.ongoing ? t.toDate : t.all)}`]);
+
+// "[key]" tokens in a note point at this page's numbered sources.
+const cite = (text: string) => text.replace(/\[([a-z0-9]+)\]/g, (m, k) => (SRC[k] ? srcNum(k) || m : m));
+
+// Other cards by the same illustrator, rarest first.
+const names = artistNames(c);
+const byArtist = names.length
+  ? Object.keys(CARDS).filter((k) => k !== id && artistNames(CARDS[k]).some((n) => names.includes(n))).sort((a, b) => popKey(CARDS[a]) - popKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name))
+  : [];
+const manga = c.artist === "Eiichiro Oda";
+const iconic = ICONIC_ART[id] ?? ICONIC_ART["num:" + c.number];
+const artistTiles = tilesFor(byArtist);
+
+const box = "gap-0 rounded-[20px] py-0 shadow-none";
+const caps = "label-caps font-normal";
+const fold = "group rounded-[20px] border border-border bg-card";
+const foldHead = "flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 [&::-webkit-details-marker]:hidden";
+const link = "text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground";
+
+// ---- About text: at most two sentences up front, the rest behind "Read more" ----
+const ABBR = /(?:\b(?:No|Vol|vol|St|Mr|Ms|Dr|vs|ca|approx|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec))\.$/;
+const sentencesOf = (text: string) => {
+  const out: string[] = [];
+  for (const piece of text.split(/(?<=[.!?]["”)]?)\s+(?=[A-Z0-9“"(])/)) {
+    if (out.length && ABBR.test(out[out.length - 1])) out[out.length - 1] += " " + piece; else out.push(piece);
+  }
+  return out;
+};
+// Sentences picked by hand for a card, by position, where the first two are not the best two.
+const ABOUT_PICK: Record<string, number[]> = {};
+const aboutParas = [c.variant, ...(legacy?.lore ?? []).filter((p) => p !== c.variant), ...(STORIES[id] ?? [])].filter((p): p is string => !!p);
+const isProse = (p: string) => /[.!?]["”)]?$/.test(p.trim());
+const prose = aboutParas.filter(isProse).flatMap(sentencesOf);
+const factLines = aboutParas.filter((p) => !isProse(p));
+const pick = (ABOUT_PICK[id] ?? [0, 1]).filter((i) => i < prose.length);
+const aboutLead = prose.length ? pick.map((i) => prose[i]).join(" ") : factLines[0] ?? "";
+const aboutRest = prose.filter((_, i) => !pick.includes(i)).join(" ");
+const aboutFacts = prose.length ? factLines : factLines.slice(1);
+const aboutMore = !!aboutRest || aboutFacts.length > 0;
+
+const hasEvents = !isMS && !c.pulled && (c.dist ?? []).length > 0;
+const hasArt = names.length > 0 || !!c.lore;
+const hasSources = (!isMS && (c.gaps ?? []).length > 0) || sources.length > 0 || !isMS;
+const self = `/card/${slug}/`;
+const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-input px-4 text-[13.5px] font-medium transition-colors hover:bg-white/[0.08]";
+---
+<Base title={dataPage ? `${c.name} ${c.number}: full data | Log Pose` : title} description={description} canonical={canonical} noindex={dataPage} metas={dataPage ? [] : page?.metas} jsonld={dataPage ? [] : page?.jsonld}>
+  <PageHeader crumbs={dataPage ? [...crumbs.slice(0, -1), { label: c.number, href: self }, { label: "Full data" }] : crumbs} />
+
+  {dataPage ? (
+    <div class="flex items-center gap-4 pt-4">
+      {c.image && <img src={`/${c.image}`} alt="" width="56" height="78" class="h-[78px] w-14 rounded-md object-cover ring-1 ring-border" />}
+      <div class="min-w-0 flex-1">
+        <h1 class="text-[26px] font-semibold leading-tight tracking-[-0.03em]">{c.name}: full data</h1>
+        <p class="num text-muted-foreground">{c.number}{c.place && ` · ${c.place}`}</p>
+      </div>
+      <a href={self} class={pill}>← Back to the card</a>
+    </div>
+  ) : (
+  <div class="grid grid-cols-12 gap-3.5 pt-4" data-lp-card={id}>
+    <Card className={`${box} col-span-12 grid place-items-center bg-[radial-gradient(80%_60%_at_50%_40%,#232323,#101010)] p-6 md:col-span-4 md:row-span-2`}>
+      {c.image
+        ? <img src={`/${c.image}`} alt={`${c.name} ${c.number} ${c.place ?? ""}`.trim()} width="630" height={sheet ? 788 : 880} fetchpriority="high" class:list={["h-auto w-full max-w-[300px] shadow-[0_30px_60px_rgba(0,0,0,.7)] md:max-w-none", sheet ? "rounded-xl" : "rounded-[5%/3.6%]"]} />
+        : <div class="grid aspect-[63/88] w-full place-items-center rounded-xl bg-muted text-subtle">No image yet</div>}
+    </Card>
+
+    <Card className={`${box} col-span-12 p-6 md:col-span-5`}>
+      <div class="flex flex-wrap gap-1.5">
+        <Badge variant="outline" asChild><a href={`/s/${TAB_SLUG[tab]}/`}>{tabName}</a></Badge>
+        {c.place && <Badge variant="outline">{c.place}</Badge>}
+        <Badge variant="outline">{isMS ? "Booster pull" : c.serial ? "Serial number card" : sheet ? "Uncut sheet" : "Prize card"}</Badge>
+      </div>
+      <h1 class="mb-1 mt-3 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[38px]">{c.name}</h1>
+      {c.reprintOf && CARDS[c.reprintOf] && (
+        <p class="mb-2 mt-2 text-[14px] text-muted-foreground">
+          <span class="mr-2 rounded-full border border-white/25 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground">Reprint</span>
+          {c.mainset} reprint of the <a class="text-foreground underline underline-offset-4" href={cardHref(c.reprintOf)}>{CARDS[c.reprintOf].mainset} {CARDS[c.reprintOf].place}</a>, not the original printing.
+        </p>
+      )}
+      <p class="num text-muted-foreground">{c.number}{c.language && ` · ${c.language}`}</p>
+      {hasPage && <div class="lp-actions mt-5" data-card={id}></div>}
+    </Card>
+
+    <Card className={`${box} col-span-12 justify-between gap-6 p-6 md:col-span-3`}>
+      <span class={caps}>{popLabel}</span>
+      <div>
+        <div class:list={["num font-semibold leading-none tracking-[-0.04em]", unpublished ? "text-[26px] text-muted-foreground" : "text-[52px]"]}>{unpublished ? "Unpublished" : pop}</div>
+        <small class="mt-2 block text-xs text-subtle">{unpublished ? "The printing is confirmed, but no print run was published" : isMS ? "As stated for this printing" : "The “+” marks a floor: only copies Bandai's pages let us count"}</small>
+      </div>
+    </Card>
+
+    <Card className={`${box} col-span-12 p-6 md:col-span-8`}>
+      <span class={caps}>About this card</span>
+      <p class="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-neutral-300">{aboutLead}</p>
+      {aboutMore && (
+        <div data-more>
+          <div hidden>
+            {aboutRest && <p class="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-neutral-300">{aboutRest}</p>}
+            {aboutFacts.map((p) => <p class="mt-2 max-w-[72ch] text-[13.5px] text-muted-foreground">{p}</p>)}
+          </div>
+          <button type="button" aria-expanded="false" class="mt-3 inline-flex h-8 items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08]">Read more</button>
+        </div>
+      )}
+    </Card>
+
+  </div>
+  )}
+
+  {!dataPage && (
+  <div class="space-y-3.5 pt-3.5">
+    {iconic && (
+      <details class={fold} open>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Iconic Art</span><span class="text-xs text-subtle">the cover this artwork comes from</span></summary>
+        <div class="flex flex-wrap gap-6 border-t border-border p-6">
+          <img src={`/${iconic.img}`} alt={iconic.title} width="180" height="270" loading="lazy" decoding="async" class="h-auto w-[180px] rounded-lg ring-1 ring-border" />
+          <div class="min-w-0 flex-1 basis-[280px]">
+            <h3 class="text-[22px] font-semibold leading-tight tracking-[-0.02em]">{iconic.title}</h3>
+            <p class="mt-3 text-[17px] leading-relaxed text-neutral-300">{iconic.text}</p>
+            <p class="mt-4 text-[14px] text-muted-foreground">Source: <a class={link} href={iconic.url} target="_blank" rel="nofollow noopener">{SRC[iconic.src]?.title ?? iconic.url}</a></p>
+          </div>
+        </div>
+      </details>
+    )}
+    {hasPage && (
+      <Card className={`${box} p-6`}>
+        <span class={caps}>For sale</span>
+        <div class="lp-listings mt-2" data-card={id}><p class="text-muted-foreground">Looking to buy or sell this card? See the <a class={link} href="/marketplace/">Marketplace</a>.</p></div>
+      </Card>
+    )}
+  </div>
+  )}
+
+  {!dataPage ? (
+    <div class="mt-3.5 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[20px] border border-border bg-card p-6">
+      {facts.filter(([, v]) => v && v.length < 60).slice(0, 3).map(([k, v]) => (
+        <div class="min-w-0"><span class={caps}>{k}</span><p class="mt-1 truncate text-[14px] font-medium">{v}</p></div>
+      ))}
+      <span class="flex-1"></span>
+      <a href={`${self}data/`} class={pill + " bg-foreground text-background hover:bg-foreground/90"}>Full data and sources →</a>
+    </div>
+  ) : (
+  <div class="pt-3.5">
+    <div class="space-y-2.5">
+      <div data-panel="details" class="grid grid-cols-12 gap-3.5">
+    <Card className={`${box} col-span-12 ${countFacts.length ? "md:col-span-7" : ""}`}>
+      <CardHeader className="px-6 pb-2 pt-6"><CardTitle className={caps}>Card details</CardTitle></CardHeader>
+      <CardContent className="px-6 pb-4">
+        <dl>
+          {facts.filter(([, v]) => v).map(([k, v]) => (
+            <div class="flex justify-between gap-4 border-t border-border py-2.5 text-[13px] first:border-t-0">
+              <dt class="shrink-0 text-muted-foreground">{k}</dt><dd class="text-right font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+
+    {countFacts.length > 0 && (
+      <Card className={`${box} col-span-12 md:col-span-5`}>
+        <CardHeader className="px-6 pb-2 pt-6"><CardTitle className={caps}>The count</CardTitle></CardHeader>
+        <CardContent className="px-6 pb-4">
+          <dl>
+            <div class="flex justify-between gap-4 py-2.5 text-[13px]"><dt class="shrink-0 text-muted-foreground">{popLabel}</dt><dd class="num text-right font-medium">{unpublished ? "unpublished" : pop}</dd></div>
+            {countFacts.map(([k, v]) => (
+              <div class="flex justify-between gap-4 border-t border-border py-2.5 text-[13px]">
+                <dt class="shrink-0 text-muted-foreground">{k}</dt><dd class="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+    )}
+      </div>
+      {hasEvents && (
+      <div data-panel="events">
+    {!isMS && !c.pulled && (c.dist ?? []).length > 0 && (
+      <details class={fold} open>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Every event where this {c.fromSet ? "set" : sheet ? "sheet" : "card"} was awarded</span><span class="num text-xs text-subtle">{t.unknown && !t.events ? "no countable events" : `${t.events} events`}</span></summary>
+        <div class="overflow-x-auto border-t border-border">
+          <table class="w-full min-w-[720px] border-collapse text-[13px]">
+            <thead>
+              <tr class="text-left text-xs text-muted-foreground">
+                {["Type", "Region", "Organizer", "Venue", "Date"].map((h) => <th class="whitespace-nowrap px-6 py-2.5 font-medium first:pl-6">{h}</th>)}
+                <th class="whitespace-nowrap px-4 py-2.5 text-right font-medium">{c.packs ? "Packs" : "Copies"}</th>
+                <th class="whitespace-nowrap px-6 py-2.5 text-right font-medium">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) =>
+                r.kind === "head" ? (
+                  <tr class="border-t border-border bg-white/[0.03]"><td colspan="6" class="px-6 py-2.5 font-semibold">{r.text}</td><td class="num px-6 py-2.5 text-right text-subtle">{r.src}</td></tr>
+                ) : r.kind === "event" ? (
+                  <tr class:list={["border-t border-border", r.future && "text-subtle"]}>
+                    {r.cells!.map((cell) => <td class="px-6 py-2">{cell}</td>)}
+                    <td class="num px-4 py-2 text-right">{r.copies}</td><td class="num px-6 py-2 text-right text-subtle">{r.src}</td>
+                  </tr>
+                ) : r.kind === "note" ? (
+                  <tr class="border-t border-border text-muted-foreground"><td colspan="5" class="px-6 py-2 italic">{r.text}</td><td class="num px-4 py-2 text-right">{r.copies}</td><td class="num px-6 py-2 text-right text-subtle">{r.src}</td></tr>
+                ) : (
+                  <tr class:list={["border-t border-border", r.kind === "strong" ? "font-semibold" : "text-muted-foreground"]}><td colspan="5" class="px-6 py-2">{r.text}</td><td class="num px-4 py-2 text-right">{r.copies}</td><td></td></tr>
+                ),
+              )}
+              {totalRows.map(([label, value]) => (
+                <tr class="border-t border-border bg-white/[0.05] font-semibold"><td colspan="5" class="px-6 py-3">{label}</td><td class="num px-4 py-3 text-right">{value}</td><td></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )}
+      </div>
+      )}
+      {hasArt && (
+      <div data-panel="art" class="space-y-2.5">
+    {names.length > 0 && (
+      <details class={fold} open id="artist">
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Illustrator</span><span class="text-xs text-subtle">{names.join(" · ")}</span></summary>
+        <div class="border-t border-border p-6">
+          <p class="max-w-[80ch] text-[13.5px] text-muted-foreground">
+            {manga ? <>The artwork on this card is <strong class="text-foreground">Eiichiro Oda</strong>'s own drawing, taken from the original manga.</> : <>This printing was illustrated by <strong class="text-foreground">{names.join(" and ")}</strong>.</>}
+            {byArtist.length ? ` ${byArtist.length} other card${byArtist.length === 1 ? "" : "s"} on Log Pose ${byArtist.length === 1 ? "carries" : "carry"} the same credit.` : " It is the only card on Log Pose with this credit so far."}
+            {manga
+              ? <> Source: Bandai's <a class={link} href="https://en.onepiece-cardgame.com/cardlist/" target="_blank" rel="nofollow noopener">official card list</a> files this artwork under Illustration Type: Comic.</>
+              : <> Credit as listed by <a class={link} href="https://onepiece.limitlesstcg.com/cards" target="_blank" rel="nofollow noopener">Limitless TCG</a>.</>}
+          </p>
+          {byArtist.length > 0 && <div class="mt-4"><TileGrid ids={byArtist.slice(0, 10)} tiles={artistTiles} /></div>}
+          {byArtist.length > 10 && (
+            <details class="mt-3.5">
+              <summary class="inline-flex h-8 cursor-pointer list-none items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">Show all {byArtist.length} cards</summary>
+              <div class="mt-3.5"><TileGrid ids={byArtist.slice(10)} tiles={artistTiles} /></div>
+            </details>
+          )}
+          <p class="mt-4 flex flex-wrap gap-2">
+            {names.map((n) => <a href={`/s/illustrators/?open=${encodeURIComponent(n)}`} class="inline-flex h-8 items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08]">Open {n} in Illustrators</a>)}
+          </p>
+        </div>
+      </details>
+    )}
+
+    {c.lore && (
+      <details class={fold} open>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Manga lore</span><span class="text-xs text-subtle">the panels behind the art</span></summary>
+        <div class="border-t border-border p-6">
+          <p class="text-[13.5px] text-muted-foreground">Credit to <a class={link} href="https://www.instagram.com/opmerchnews/" target="_blank" rel="nofollow noopener">@opmerchnews</a>. Every manga panel on this parallel traced back to its chapter: the source pages Bandai's artists composited around the character.</p>
+          <img src={`/${c.lore}`} alt={`Manga panel sources for ${c.name}`} loading="lazy" decoding="async" class="mt-4 h-auto max-w-full rounded-xl ring-1 ring-border" />
+        </div>
+      </details>
+    )}
+      </div>
+      )}
+      {hasSources && (
+      <div data-panel="sources" class="space-y-2.5">
+    {!isMS && (c.gaps ?? []).length > 0 && (
+      <details class={fold}>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Where the count can't go</span><span class="num text-xs text-subtle">{c.gaps!.length} notes</span></summary>
+        <div class="grid gap-x-10 gap-y-5 border-t border-border p-6 md:grid-cols-2">
+          {c.gaps!.map((g) => (
+            <div>
+              <Badge variant="outline" className="rounded-full font-normal text-muted-foreground">{g.status === "ruled-out" ? "Checked · 0 copies" : "Adds copies · no number"}</Badge>
+              <h3 class="mt-2 font-medium">{g.title}</h3>
+              <p class="mt-1 text-[13.5px] text-muted-foreground">{cite(g.text)}</p>
+            </div>
+          ))}
+        </div>
+      </details>
+    )}
+
+    {sources.length > 0 && (
+      <details class={fold}>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Proof: every source used on this page</span><span class="num text-xs text-subtle">{sources.length} sources</span></summary>
+        <ol class="border-t border-border">
+          {sources.map((k, i) => (
+            <li class="flex gap-4 border-t border-border px-6 py-4 first:border-t-0">
+              <span class="num shrink-0 text-xs text-subtle">[{i + 1}]</span>
+              <div class="min-w-0">
+                <h3 class="font-medium">{SRC[k].title}</h3>
+                <a href={SRC[k].url} rel="nofollow noopener" target="_blank" class="mt-0.5 inline-flex items-start gap-1.5 break-all text-[13px] text-muted-foreground hover:text-foreground"><ExternalLink className="mt-[3px] size-3 shrink-0" />{SRC[k].url}</a>
+                {SRC[k].what && <p class="mt-1.5 max-w-[90ch] text-[13.5px] text-neutral-300">{SRC[k].what}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </details>
+    )}
+
+    {!isMS && (
+      <details class={fold}>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">How this number was built</span></summary>
+        {c.pulled ? (
+          <p class="max-w-[90ch] border-t border-border px-6 py-5 text-[13.5px] text-muted-foreground">This card was pulled from a boxed product, not awarded at an event. {fmt(c.pulled.boxes)} boxes were made and {fmt(c.pulled.withCard)} of them contain it, one {c.serial ? "serial-numbered " : ""}copy each, so the population is {fmt(c.pulled.withCard)}.</p>
+        ) : (
+        <ol class="max-w-[90ch] list-decimal space-y-2 border-t border-border py-5 pl-11 pr-6 text-[13.5px] text-muted-foreground marker:text-subtle">
+          <li>Open the official event page for every event series that lists the {c.fromSet ? "set" : "card"} as a prize, and record the placement and copies per player.</li>
+          <li>Count every tournament on the official schedule for that series. Copies per event = the number of players who reach that placement (Top 64 → 64, Top 16 → 16, Champion → 1).</li>
+          <li>Multiply, subtotal by region and by series, and add the series together.</li>
+          <li>Check every other official page from the same and later seasons (side-event prize walls, Finals, Store Championship) for the same {c.fromSet ? "set" : "card"}. List what adds copies without a number, and what was checked and ruled out.</li>
+        </ol>
+        )}
+      </details>
+    )}
+      </div>
+      )}
+    </div>
+  </div>
+  )}
+
+  {legacy && (legacy.groups.length > 0 || legacy.relatedLinks.length > 0) && (
+    <section class="pt-12">
+      <h2 class="text-xl font-semibold tracking-[-0.02em]">Related cards</h2>
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        {legacy.relatedLinks.map((l) => <Badge variant="outline" asChild><a href={l.href} class="rounded-full px-3 py-1 font-normal text-muted-foreground hover:text-foreground">{l.label}</a></Badge>)}
+      </div>
+      {legacy.groups.map((g) => (
+        <>
+          <h3 class="label-caps mb-3 mt-7">{g.label}</h3>
+          <ul class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {g.cards.map((r) => (
+              <li>
+                <a href={r.href} class="block rounded-2xl border border-border bg-card p-2.5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-input">
+                  <div class="aspect-[63/88] overflow-hidden rounded-[9px] bg-muted">{r.image && <img src={r.image} alt="" loading="lazy" decoding="async" class="size-full object-cover" />}</div>
+                  <b class="mt-2.5 block truncate px-0.5 font-medium">{r.name}</b>
+                  <small class="num block truncate px-0.5 pb-0.5 text-xs text-subtle">{r.meta}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ))}
+    </section>
+  )}
+  {hasPage && !dataPage && <script src="/assets/listings.js" defer is:inline></script>}
+</Base>
+
+<script>
+  // "Read more" under the About text.
+  for (const more of document.querySelectorAll<HTMLElement>("[data-more]")) {
+    const rest = more.querySelector<HTMLElement>("div")!, button = more.querySelector("button")!;
+    button.addEventListener("click", () => {
+      rest.hidden = !rest.hidden;
+      button.setAttribute("aria-expanded", String(!rest.hidden));
+      button.textContent = rest.hidden ? "Read more" : "Show less";
+    });
+  }
+</script>

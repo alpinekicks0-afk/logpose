@@ -17,13 +17,13 @@ the site's design. So `public/` is the content, and `dist/` (not committed) is
 the site that gets deployed.
 
 - `src/layouts/Base.astro` — the header, footer and page `<head>`
-- `src/pages/index.astro` — the home page
+- `src/pages/index.astro` — the home page; `src/lib/home.ts` picks what it shows, and `src/components/home/` holds its parts (Marketplace and Collections there are filled in by the browser from the accounts API)
 - `src/pages/cards/` — the filterable list of every card
 - `src/pages/s/[slug].astro` — a section (Regionals, Main Sets, Illustrators…) with its Season, CS Set and Browse views
 - `src/pages/featured/`, `src/pages/characters/`, `src/pages/citations/` — Featured, the Character Index and Citations
 - `src/lib/catalog.ts` — loads the full catalog at build time and counts populations as of the build date
-- `src/lib/sections.ts` — builds each section's folders; a card appears once per section
-- `src/pages/card/[slug].astro` — one card, built from components
+- `src/lib/sections.ts` — builds each section's folders; a card appears once per section, except the National Finals podium cards, which sit under every season that awarded them
+- `src/pages/card/[...slug].astro` — one card: its main page, and its full data page at `/card/<slug>/data/`
 - `src/pages/[...path].astro` — every other page (sets, events, tiers, characters, account, information pages)
 - `src/lib/legacy.ts` — reads the pages in `public/` and takes them apart
 - `src/components/ui/` — shadcn/ui components; add more with `npx shadcn@latest add <name>`

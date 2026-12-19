@@ -211,14 +211,14 @@
     var frame = shell(chat ? "chats" : listing || hash === "listings" ? "collection" : hash);
     if (chat) return viewChat(frame, Number(chat[1]));
     if (listing) return viewListing(frame, Number(listing[1]));
-    var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, listings: viewMyListings, alerts: viewAlerts,
+    var views = { wishlist: viewWishlist, buying: viewBuying, collection: viewCollection, sets: viewSets, listings: viewMyListings, alerts: viewAlerts,
       requests: viewRequests, chats: viewChats, friends: viewFriends, profile: viewSettings, reports: viewReports };
     (views[hash] || viewWishlist)(frame);
     refreshCounts();   // moving between tabs does not reload the page, so re-check what is waiting
   }
 
   function shell(active) {
-    var tabs = [["wishlist", "Wishlist"], ["buying", "Looking to buy"], ["collection", "Collection"], ["alerts", "Alerts", S.counts.alerts],
+    var tabs = [["wishlist", "Wishlist"], ["buying", "Looking to buy"], ["collection", "Collection"], ["sets", "Sets"], ["alerts", "Alerts", S.counts.alerts],
       ["requests", "Chat requests", S.counts.requests],
       ["chats", "Chats", S.counts.unread], ["friends", "Friends", S.counts.friendRequests], ["profile", "Profile"]];
     if (S.me.isAdmin) tabs.push(["reports", "Reports"]);
@@ -607,6 +607,169 @@
         ? "Cards you want to buy now. If a public collector or one of your friends owns one, you will both get a chat request."
         : "Cards you want to buy now. Your profile is private, so you only get a chat request when one of your friends owns one.",
     });
+  }
+
+  // ---- sets: tracked sets and your own folders, each a checklist ---------------
+  var SETS_INDEX = null;
+  function setsIndex() {
+    if (SETS_INDEX) return Promise.resolve(SETS_INDEX);
+    return fetch("/assets/sets-index.json").then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { SETS_INDEX = d || {}; return SETS_INDEX; }, function () { return {}; });
+  }
+  function viewSets(frame) {
+    var grid = h("div", { class: "lps-grid" });
+    var empty = h("p", { class: "muted" });
+    var name = h("input", { class: "lpa-input", type: "text", maxlength: "40", placeholder: "New folder name, for example Mangas", "aria-label": "New folder name", autocomplete: "off" });
+    var make = h("button", { class: "lpa-btn", type: "submit", text: "New folder" });
+    var form = h("form", { class: "lpa-row lps-new", novalidate: true }, name, make);
+    var open = {};   // folder id -> which panel is open ("add" or "all"), kept across reloads
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = name.value.trim();
+      if (!v) return flash(frame, "Give the folder a name first.");
+      busy(make, api("/api/folders", { method: "POST", body: { kind: "custom", name: v } }))
+        .then(function (r) { name.value = ""; open[r.id] = "add"; return load(); })
+        .catch(function (e) { flash(frame, e.message); });
+    });
+
+    function row(id, owned, action) {
+      var c = card(id);
+      return h("div", { class: "lps-row" + (owned ? " have" : "") }, cardImg(c),
+        h("div", { class: "tx" }, cardLink(c, "t"), h("span", { class: "m", text: c.no + (c.p ? " \u00b7 " + c.p : "") })),
+        owned ? h("span", { class: "lps-tick", title: "In your collection", text: "\u2713" }) : null, action);
+    }
+
+    function folderCard(f, sets, owned) {
+      var isSet = f.kind === "set";
+      var info = isSet ? sets[f.ref] : null;
+      var ids = isSet ? (info ? info.c : []) : f.cardIds;
+      var title = isSet ? (info ? info.n : "A set that is no longer listed") : f.name;
+      var have = ids.filter(function (id) { return owned[id]; });
+      var missing = ids.filter(function (id) { return !owned[id]; });
+      var pct = ids.length ? Math.round(have.length / ids.length * 100) : 0;
+      var box = h("section", { class: "lps-card", "data-folder": String(f.id) });
+      box.appendChild(h("div", { class: "lps-head" },
+        isSet && info ? h("a", { class: "lps-name", href: "/event/" + f.ref + "/", text: title }) : h("b", { class: "lps-name", text: title }),
+        h("span", { class: "lps-pct", text: pct + "%" })));
+      box.appendChild(h("p", { class: "lps-sub", text: have.length + " of " + ids.length + " \u00b7 " + (isSet ? "Set" : "Your folder") }));
+      box.appendChild(h("div", { class: "lps-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-label": title + " completion" },
+        h("i", { style: "width:" + pct + "%" })));
+
+      if (!ids.length) {
+        box.appendChild(h("p", { class: "lps-sub", text: isSet ? "This set has no cards listed." : "No cards yet. Use Add cards to fill it." }));
+      } else if (!missing.length) {
+        box.appendChild(h("p", { class: "lps-done", text: "Complete. You own every card." }));
+      } else {
+        box.appendChild(h("p", { class: "lps-label", text: "Missing " + missing.length }));
+        var list = h("div", { class: "lps-list" });
+        missing.slice(0, 4).forEach(function (id) { list.appendChild(row(id, false)); });
+        box.appendChild(list);
+        if (missing.length > 4) box.appendChild(h("p", { class: "lps-sub", text: "+" + (missing.length - 4) + " more missing" }));
+      }
+
+      var panel = h("div", { class: "lps-panel", hidden: true });
+      function show(which) {
+        open[f.id] = open[f.id] === which ? "" : which;
+        draw();
+      }
+      function draw() {
+        clear(panel);
+        var which = open[f.id];
+        panel.hidden = !which;
+        if (which === "all") {
+          ids.forEach(function (id) {
+            var rm = null;
+            if (!isSet) {
+              rm = h("button", { class: "lpa-btn ghost small", type: "button", text: "Remove" });
+              rm.addEventListener("click", function () {
+                busy(rm, api("/api/folders/" + f.id + "/cards/" + encodeURIComponent(id), { method: "DELETE" })).then(load)
+                  .catch(function (e) { flash(frame, e.message); });
+              });
+            }
+            panel.appendChild(row(id, !!owned[id], rm));
+          });
+        } else if (which === "add") {
+          var inFolder = {};
+          ids.forEach(function (id) { inFolder[id] = true; });
+          var input = h("input", { class: "lpa-input", type: "text", placeholder: "Search by name, number or tier (try: manga rare)", "aria-label": "Search cards to add", autocomplete: "off" });
+          var results = h("div", { class: "lpa-results", hidden: true });
+          var all = h("button", { class: "lpa-btn ghost small", type: "button", hidden: true });
+          var found = [];
+          function add(cardIds, btn) {
+            return busy(btn, api("/api/folders/" + f.id + "/cards", { method: "POST", body: { cardIds: cardIds } })).then(load)
+              .catch(function (e) { flash(frame, e.message); });
+          }
+          all.addEventListener("click", function () { add(found.slice(0, 1000), all); });
+          input.addEventListener("input", function () {
+            var term = input.value.trim().toLowerCase(), id;
+            clear(results); found = [];
+            if (term.length < 2) { results.hidden = true; all.hidden = true; return; }
+            for (id in S.index) {
+              var c = S.index[id];
+              if (!inFolder[id] && (c.n + " " + c.no + " " + c.p).toLowerCase().indexOf(term) >= 0) found.push(id);
+            }
+            results.hidden = false;
+            all.hidden = found.length < 2;
+            all.textContent = "Add all " + found.length + " matches";
+            if (!found.length) { results.appendChild(h("div", { class: "r muted", text: "No card matches that, or they are all in this folder." })); return; }
+            found.slice(0, 30).forEach(function (cid) {
+              var b = h("button", { class: "lpa-btn small", type: "button", text: "Add" });
+              b.addEventListener("click", function () { add([cid], b); });
+              results.appendChild(h("div", { class: "r", "data-card": cid }, mini(cid), b));
+            });
+            if (found.length > 30) results.appendChild(h("div", { class: "r muted", text: "Showing the first 30 of " + found.length + ". Keep typing to narrow it down." }));
+          });
+          panel.appendChild(input); panel.appendChild(all); panel.appendChild(results);
+        }
+      }
+
+      var acts = h("div", { class: "lpa-row lps-acts" });
+      if (!isSet) {
+        var addB = h("button", { class: "lpa-btn small", type: "button", text: "Add cards" });
+        addB.addEventListener("click", function () { show("add"); var i = panel.querySelector("input"); if (i) i.focus(); });
+        acts.appendChild(addB);
+      }
+      if (ids.length) {
+        var allB = h("button", { class: "lpa-btn ghost small", type: "button", text: "All " + ids.length + " cards" });
+        allB.addEventListener("click", function () { show("all"); });
+        acts.appendChild(allB);
+      }
+      if (!isSet) {
+        var ren = h("button", { class: "lpa-btn ghost small", type: "button", text: "Rename" });
+        ren.addEventListener("click", function () {
+          var v = window.prompt("Folder name", f.name);
+          if (v == null || !v.trim() || v.trim() === f.name) return;
+          busy(ren, api("/api/folders/" + f.id, { method: "PATCH", body: { name: v.trim() } })).then(load).catch(function (e) { flash(frame, e.message); });
+        });
+        acts.appendChild(ren);
+      }
+      var del = h("button", { class: "lpa-btn ghost small", type: "button", text: isSet ? "Stop tracking" : "Delete" });
+      del.addEventListener("click", function () {
+        if (!isSet && !window.confirm("Delete the folder \u201c" + f.name + "\u201d? The cards stay in your collection.")) return;
+        busy(del, api("/api/folders/" + f.id, { method: "DELETE" })).then(load).catch(function (e) { flash(frame, e.message); });
+      });
+      acts.appendChild(del);
+      box.appendChild(acts);
+      box.appendChild(panel);
+      draw();
+      return box;
+    }
+
+    function load() {
+      return Promise.all([api("/api/folders"), api("/api/collection"), setsIndex()]).then(function (r) {
+        var owned = {};
+        r[1].items.forEach(function (it) { owned[it.cardId] = true; });
+        clear(grid);
+        r[0].items.forEach(function (f) { grid.appendChild(folderCard(f, r[2], owned)); });
+        empty.textContent = r[0].items.length ? "" : "Nothing here yet. Open any set from Chase sets and press Track this set, or make a folder of your own above.";
+      });
+    }
+
+    frame.appendChild(h("h2", { text: "Sets" }));
+    frame.appendChild(h("p", { class: "muted" }, "Sets you are chasing and folders you made, each a checklist against your collection. A card counts once it is in your ",
+      h("a", { href: "/account/#collection", text: "collection" }), ". Find sets to track under ", h("a", { href: "/events/", text: "Chase sets" }), "."));
+    frame.appendChild(form); frame.appendChild(empty); frame.appendChild(grid);
+    load().catch(function (e) { flash(frame, e.message); });
   }
 
   // ---- collection ----------------------------------------------------------

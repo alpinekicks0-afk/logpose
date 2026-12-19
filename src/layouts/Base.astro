@@ -38,11 +38,11 @@ const active = navFor(Astro.url.pathname);
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
     <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur-xl">
       <div class="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-4 sm:px-6">
-        <a href="/" class="mr-4 flex items-center gap-2 text-[15px] font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
+        <a href="/" class="mr-4 flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
         <nav class="hidden flex-1 items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map((n) => (
             <a href={n.href} aria-current={active === n.href ? "page" : undefined}
-              class:list={["rounded-md px-2.5 py-1.5 text-[13.5px] transition-colors hover:text-foreground", active === n.href ? "bg-white/[0.08] text-foreground" : "text-muted-foreground"]}>{n.label}</a>
+              class:list={["whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13.5px] transition-colors hover:text-foreground", active === n.href ? "bg-white/[0.08] text-foreground" : "text-muted-foreground"]}>{n.label}</a>
           ))}
         </nav>
         <span class="flex-1 lg:hidden"></span>
@@ -60,6 +60,7 @@ const active = navFor(Astro.url.pathname);
         <div>
           <a href="/" class="flex items-center gap-2 font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
           <p class="mt-3 max-w-sm text-[13px] text-subtle">An unofficial fan project. Not affiliated with, endorsed by or connected to Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners. Population figures are our own research from the official sources cited on each page.</p>
+          <p class="mt-3 text-[13px] text-subtle">Contact: <a href="mailto:usersupport@logpose.cards" class="text-muted-foreground transition-colors hover:text-foreground">usersupport@logpose.cards</a></p>
         </div>
         {FOOTER.map(([heading, links]) => (
           <nav aria-label={heading}>

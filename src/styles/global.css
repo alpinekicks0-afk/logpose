@@ -147,6 +147,13 @@
   .prose-lp table.has-thumbs td a { display: inline-flex; align-items: center; gap: 12px; }
   .prose-lp .thumb { width: 30px; height: 42px; flex: none; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); background: var(--muted); }
 
+  /* A long table's remaining rows, opened by the button under it */
+  .prose-lp tbody.more-rows tr:first-child td { border-top: 1px solid var(--border); }
+  .prose-lp .more-rows-toggle { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--border); font-size: 13.5px; font-weight: 500; color: var(--muted-foreground); cursor: pointer; transition: color .15s, background-color .15s; }
+  .prose-lp .more-rows-toggle:hover { color: var(--foreground); background: rgb(255 255 255 / 0.03); }
+  .prose-lp .more-rows-toggle svg { transition: transform .15s; }
+  .prose-lp .more-rows-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
   /* Card grids */
   .prose-lp ul.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin: 1em 0; padding: 0; list-style: none; }
   .prose-lp ul.grid li { margin: 0; }

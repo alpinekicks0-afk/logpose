@@ -1,0 +1,36 @@
+---
+// The Pointer panel: the highlights up front, the full story behind "Read more".
+import { pointer, pointerHighlights, pointerLore } from "@/lib/home";
+interface Props { class?: string }
+const { class: cls = "" } = Astro.props;
+const href = `/card/${pointer.slug}/`;
+---
+<section data-pointer-panel class:list={["group relative grid grid-cols-[1fr_120px] items-center gap-6 overflow-hidden rounded-[20px] border border-border bg-[radial-gradient(90%_120%_at_100%_0%,#1d1d1d,#111_60%)] p-6 transition-colors hover:border-input sm:grid-cols-[1fr_200px] sm:p-8", cls]}>
+  <div>
+    <span class="label-caps">Featured</span>
+    <h2 class="mb-3 mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]"><a href={href} class="after:absolute after:inset-0 after:z-[1]">The Pointer</a></h2>
+    <ul class="max-w-[44ch] space-y-1.5 text-[14.5px] text-neutral-300">
+      {pointerHighlights.map((text) => <li class="flex gap-2.5"><span class="mt-[9px] size-1 shrink-0 rounded-full bg-subtle"></span><span>{text}</span></li>)}
+    </ul>
+    <div data-pointer-more class="pointer-events-none relative z-10">
+      <div hidden class="mt-3 max-w-[44ch] space-y-2.5 text-[14.5px] text-muted-foreground">{pointerLore.map((text) => <p>{text}</p>)}</div>
+      <button type="button" aria-expanded="false" class="pointer-events-auto mt-3 inline-flex h-8 items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08]">Read more</button>
+    </div>
+    <div class="num mt-6 text-[40px] font-semibold leading-none tracking-[-0.04em]">{pointer.pop}</div>
+    <small class="mt-1.5 block text-xs text-subtle">Expected copies of {pointer.number}</small>
+  </div>
+  <img src={`/${pointer.image}`} alt={`${pointer.name} ${pointer.number}`} class="w-full rotate-3 rounded-[5%/3.6%] shadow-[0_20px_40px_rgba(0,0,0,.6)] transition-transform duration-300 group-hover:rotate-0 group-hover:scale-[1.03]" />
+</section>
+
+<script>
+  const more = document.querySelector<HTMLElement>("[data-pointer-more]");
+  if (more) {
+    const rest = more.querySelector<HTMLElement>("div")!, button = more.querySelector("button")!;
+    button.addEventListener("click", () => {
+      rest.hidden = !rest.hidden;
+      button.setAttribute("aria-expanded", String(!rest.hidden));
+      button.textContent = rest.hidden ? "Read more" : "Show less";
+      document.dispatchEvent(new CustomEvent("pointer-toggle", { detail: !rest.hidden }));
+    });
+  }
+</script>

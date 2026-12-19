@@ -1,0 +1,11 @@
+---
+// A few cards overlapped like a hand.
+import type { CardLite } from "@/lib/legacy";
+interface Props { cards: CardLite[]; size?: "sm" | "md" | "lg" }
+const { cards, size = "md" } = Astro.props;
+const dim = { sm: "h-[64px] w-[46px] -ml-5", md: "h-[84px] w-[60px] -ml-6", lg: "h-[132px] w-[94px] -ml-9" }[size];
+const pad = { sm: "pl-5", md: "pl-6", lg: "pl-9" }[size];
+---
+<div class:list={["flex shrink-0 justify-end", pad]}>
+  {cards.map((c, i) => <img src={`/${c.image}`} alt="" loading="lazy" style={`z-index: ${cards.length - i}`} class:list={["relative rounded-[5px] object-cover shadow-[6px_0_14px_rgba(0,0,0,.5)] ring-1 ring-border transition-transform group-hover:-translate-y-1", dim]} />)}
+</div>

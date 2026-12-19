@@ -47,7 +47,7 @@ export const SERIES: [string, string, string][] = [
   ["serials", "Serialized", "serialized"],
   ["special", "Special Tournaments", "special-tournaments"],
   ["storecs", "Store Championship", "store-championship"],
-  ["mainsets", "Main Sets", "main-sets"],
+  ["mainsets", "Main Series", "main-sets"],
   ["promos", "Iconic Promos", "iconic-promos"],
 ];
 
@@ -78,7 +78,8 @@ const text = (el: HTMLElement | null | undefined) => (el ? el.text.replace(/\s+/
 
 function readFile(p: string) {
   const file = p === "/404/" ? path.join(ROOT, "404.html") : path.join(ROOT, p, "index.html");
-  return fs.readFileSync(file, "utf8");
+  // The section once called Main Sets is Main Series everywhere it is shown. Addresses (main-sets) are unchanged.
+  return fs.readFileSync(file, "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series");
 }
 
 const pageCache = new Map<string, Page>();
@@ -133,7 +134,11 @@ export function readPage(p: string): Page {
 }
 
 /** The page's content with its heading taken out, for pages laid out as prose. */
-export function proseBody(page: Page): string {
+/**
+ * The page's content as HTML. With `foldAfter`, a table longer than that keeps
+ * its first rows on show and puts the rest behind a "Show the other N" button.
+ */
+export function proseBody(page: Page, foldAfter?: number): string {
   const main = parse(page.main.outerHTML).querySelector("main")!;
   main.querySelector("h1")?.remove();
   // The old pages linked into the single-page app ("Browse in the dex"). That app is gone.
@@ -158,6 +163,15 @@ export function proseBody(page: Page): string {
     const wrap = table.previousElementSibling!;
     table.remove();
     wrap.appendChild(table);
+    const rows = table.querySelectorAll("tbody tr");
+    if (foldAfter && rows.length > foldAfter) {
+      // The rest go in a second, hidden body of the same table, so the columns stay lined up.
+      const rest = rows.slice(foldAfter);
+      for (const row of rest) row.remove();
+      table.insertAdjacentHTML("beforeend", `<tbody class="more-rows" hidden>${rest.map((r) => r.outerHTML).join("")}</tbody>`);
+      const label = `the other ${rest.length.toLocaleString("en-US")} cards`;
+      wrap.insertAdjacentHTML("beforeend", `<button type="button" class="more-rows-toggle" aria-expanded="false" data-label="${label}"><span>Show ${label}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`);
+    }
   }
   return main.innerHTML;
 }
@@ -175,7 +189,7 @@ let liteCache: CardLite[] | undefined;
 /** Every card with a page of its own, with the population printed on that page. */
 export function allCards(): CardLite[] {
   if (liteCache) return liteCache;
-  const index = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "cards-index.json"), "utf8")) as Record<
+  const index = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "cards-index.json"), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series")) as Record<
     string,
     { n: string; no: string; p: string; i: string; s: string; t?: string[]; a?: string }
   >;
@@ -197,7 +211,7 @@ export function allCards(): CardLite[] {
       series: (c.t ?? []).filter((t) => !(t === "promos" && NOT_PROMOS.has(id))),
       artist: c.a,
       pop,
-      popKey: popKeyOf(pop),
+      popKey: popKeyOf(pop) - (card.pin ? (50 - card.pin) / 100 : 0),
     });
   }
   return liteCache;
@@ -322,4 +336,89 @@ export function readCard(page: Page): CardPage {
     }
   }
   return card;
+}
+
+// ---- the Events index -------------------------------------------------------
+
+export type EventLink = { href: string; name: string; note: string };
+export type EventSection = { title: string; slug: string; more: string; items: EventLink[]; preview: EventLink; /** Card page slugs of the preview's cards, rarest first. */ slugs: string[] };
+
+// The set shown on the Events page for a section. Sections not named here get a fixed pick of their own.
+const EVENT_PREVIEW: Record<string, string> = {
+  "national-finals": "/event/cs-25-26-winner-card-set-1/",
+  "regionals": "/event/online-regional-champion-card-set-2024-vol-2/",
+  "world-finals": "/event/championship-2023-world-final-march-3-2024/",
+  "treasure-cups": "/event/treasure-cup-march-april-2026/",
+};
+// Sections of the tools' Events index that the site leaves out: there are no Store Championship sets.
+const EVENT_HIDDEN = new Set(["Store Championships and release events"]);
+const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/**
+ * The Events index as sections: every page of each, and one of them to show as a preview.
+ * The tools list the prize card sets in a section of their own; here each set sits with its
+ * event series instead, the Regional sets under Regionals and the rest under National Finals,
+ * and National Finals leads the page.
+ */
+export function eventSections(): { intro: string; sections: EventSection[] } {
+  const main = readPage("/events/").main;
+  const raw = new Map<string, EventLink[]>();
+  for (const h2 of main.querySelectorAll("h2")) {
+    const list = h2.nextElementSibling;
+    if (!list || list.tagName !== "UL") continue;
+    const title = text(h2).replace(/\s*\(\d+\)\s*$/, "");
+    const items: EventLink[] = list.querySelectorAll("li").map((li) => {
+      const a = li.querySelector("a")!;
+      return { href: a.getAttribute("href")!, name: text(a), note: text(li).slice(text(a).length).replace(/^\s*—\s*/, "") };
+    });
+    if (items.length && !EVENT_HIDDEN.has(title)) raw.set(title, items);
+  }
+  const sets = raw.get("Prize card sets") ?? [];
+  raw.delete("Prize card sets");
+  const regional = sets.filter((i) => /\bRegionals?\b/.test(i.name));
+  const national = sets.filter((i) => !regional.includes(i));
+  const waves = raw.get("Regional waves") ?? [];
+  raw.delete("Regional waves");
+  const finals = raw.get("National Finals") ?? [];
+  raw.delete("National Finals");
+  if (national.length || finals.length) raw.set("National Finals", [...national, ...finals]);
+  if (waves.length || regional.length) raw.set("Regionals", [...waves, ...regional]);
+  // The order on the page. A section not named here goes just above the promos.
+  const ORDER = ["World Finals", "National Finals", "Special tournaments", "Regionals", "Treasure Cups"];
+  const LAST = "Promos and product releases";
+  const rank = (t: string) => (t === LAST ? ORDER.length + 1 : ORDER.includes(t) ? ORDER.indexOf(t) : ORDER.length);
+  const ordered = [...raw].sort((a, b) => rank(a[0]) - rank(b[0]));
+
+  const sections: EventSection[] = ordered.map(([title, items]) => {
+    const slug = slugOf(title);
+    // Not truly random: the same page every build, so the site does not change between builds.
+    const seed = [...slug].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 9973, 7);
+    const preview = items.find((i) => i.href === EVENT_PREVIEW[slug]) ?? items[seed % items.length];
+    const slugs = readPage(preview.href).main.querySelectorAll("table tbody tr td a")
+      .map((a) => a.getAttribute("href")?.match(/^\/card\/([^/]+)\/$/)?.[1]).filter((x): x is string => !!x);
+    // "See more special tournaments", but "See more Treasure Cups": names keep their capitals.
+    const more = /^\S+ [A-Z]/.test(title) || title === "Regionals" ? title : title[0].toLowerCase() + title.slice(1);
+    return { title, slug, more, items, preview, slugs };
+  });
+  // The opening paragraph counts the tools' sections, so restate its counts for the ones shown here.
+  const total = sections.reduce((n, s) => n + s.items.length, 0);
+  const parts = sections.map((s) => `${s.items.length} ${s.more}`);
+  const index = parts.length > 1 ? `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}` : parts.join("");
+  const intro = (main.querySelector("p")?.outerHTML ?? "")
+    .replace(/\d+ pages\./, `${total} pages.`)
+    .replace(/The index is [^.]*\./, `The index is ${index}.`);
+  return { intro, sections };
+}
+
+export type EventCard = { href: string; image?: string; name: string; number: string; tier: string; pop: string };
+/** The cards an event or set page lists, in its order (rarest first). */
+export function eventCards(href: string): EventCard[] {
+  const images = slugImages();
+  return readPage(href).main.querySelectorAll("table tbody tr").flatMap((row) => {
+    const cells = row.querySelectorAll("td");
+    const link = cells[0]?.querySelector("a");
+    const slug = link?.getAttribute("href")?.match(/^\/card\/([^/]+)\/$/)?.[1];
+    if (!link || !slug) return [];
+    return [{ href: `/card/${slug}/`, image: images.get(slug), name: text(link), number: text(cells[1]), tier: text(cells[2]), pop: text(cells[3]) }];
+  });
 }

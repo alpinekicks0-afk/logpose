@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
-export type BrowseCard = { n: string; no: string; t: string; s: string; i: string; p: string; k: number | null; g: string[]; d: number | null; l: string; a: string; sn: string };
-type Option = { value: string; label: string; count: number };
+export type BrowseCard = { n: string; no: string; t: string; s: string; i: string; p: string; k: number | null; g: string[]; d: number | null; l: string; a: string; sn: string; al: string };
+type Option = { value: string; label: string; count: number; /** a small heading shown above the first option of each group */ group?: string };
 
 const PAGE = 60;
 type Sort = "rarest" | "common" | "new" | "old" | "name" | "number";
@@ -45,7 +45,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       if (pickLangs.length && !pickLangs.includes(c.l)) return false;
       if (counted && c.k === null) return false;
       if (!words.length) return true;
-      const hay = (c.n + " " + c.no + " " + c.t + " " + c.a + " " + c.no.replace(/-/g, "")).toLowerCase();
+      const hay = (c.n + " " + c.no + " " + c.t + " " + c.a + " " + c.al + " " + c.no.replace(/-/g, "")).toLowerCase();
       return words.every((w) => hay.includes(w));
     });
     if (sort === "name") out.sort((a, b) => a.n.localeCompare(b.n) || a.no.localeCompare(b.no));
@@ -73,12 +73,15 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
   const group = (title: string, options: Option[], picked: string[], set: React.Dispatch<React.SetStateAction<string[]>>) => (
     <fieldset>
       <legend className="label-caps mb-2.5">{title}</legend>
-      {options.map((o) => (
-        <label key={o.value} className="flex cursor-pointer items-center gap-2.5 py-[5px] text-[13.5px] text-neutral-300 hover:text-foreground">
-          <Checkbox checked={picked.includes(o.value)} onCheckedChange={() => toggle(set, o.value)} />
-          <span className="min-w-0 flex-1 truncate">{o.label}</span>
-          <span className="num text-xs text-subtle">{o.count}</span>
-        </label>
+      {options.map((o, i) => (
+        <React.Fragment key={o.value}>
+          {o.group && o.group !== options[i - 1]?.group && <p className={"pb-1 text-xs text-subtle" + (i ? " pt-3" : "")}>{o.group}</p>}
+          <label className="flex cursor-pointer items-center gap-2.5 py-[5px] text-[13.5px] text-neutral-300 hover:text-foreground">
+            <Checkbox checked={picked.includes(o.value)} onCheckedChange={() => toggle(set, o.value)} />
+            <span className="min-w-0 flex-1 truncate">{o.label}</span>
+            <span className="num text-xs text-subtle">{o.count}</span>
+          </label>
+        </React.Fragment>
       ))}
     </fieldset>
   );

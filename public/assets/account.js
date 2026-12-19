@@ -117,6 +117,43 @@
         slot.insertBefore(cancel, note); slot.insertBefore(ok, cancel); slot.insertBefore(sel, ok);
       });
       slot.appendChild(add);
+
+      // Your own folders on the account's Sets tab: put this card on one of those checklists.
+      var fold = el("button", "lp-b ghost", "\uff0b Folder");
+      fold.type = "button";
+      fold.title = "Add this card to one of your folders";
+      fold.addEventListener("click", function () {
+        fold.disabled = true;
+        api("/api/folders").then(function (d) {
+          var mine = (d.items || []).filter(function (f) { return f.kind === "custom"; });
+          fold.hidden = true;
+          if (!mine.length) {
+            note.textContent = "You have no folders yet. ";
+            var mk = el("a", null, "Make one on the Sets tab"); mk.href = "/account/#sets";
+            note.appendChild(mk); note.appendChild(document.createTextNode("."));
+            return;
+          }
+          var sel = el("select");
+          sel.setAttribute("aria-label", "Folder");
+          mine.forEach(function (f) {
+            var o = el("option", null, f.name + (f.cardIds.indexOf(cardId) >= 0 ? " (already in)" : ""));
+            o.value = String(f.id); sel.appendChild(o);
+          });
+          var ok = el("button", "lp-b", "Add to folder"); ok.type = "button";
+          var cancel = el("button", "lp-b ghost", "Cancel"); cancel.type = "button";
+          cancel.addEventListener("click", function () { draw(slot, cardId, s); });
+          ok.addEventListener("click", function () {
+            ok.disabled = true;
+            api("/api/folders/" + sel.value + "/cards", "POST", { cardIds: [cardId] }).then(function () {
+              draw(slot, cardId, s);
+              var n = slot.querySelector(".lp-note");
+              if (n && !n.textContent) { n.textContent = "Added to the folder. "; var a = el("a", null, "Open Sets"); a.href = "/account/#sets"; n.appendChild(a); n.appendChild(document.createTextNode(".")); }
+            }).catch(function (e) { ok.disabled = false; fail(e); });
+          });
+          slot.insertBefore(cancel, note); slot.insertBefore(ok, cancel); slot.insertBefore(sel, ok);
+        }).catch(function (e) { fold.disabled = false; fail(e); });
+      });
+      slot.appendChild(fold);
       slot.appendChild(note);
       if (s.owned.length) {
         note.appendChild(document.createTextNode("You own: " + s.owned.map(gradeLabel).join(", ") + ". Tap the button to add another copy, or "));
@@ -124,6 +161,34 @@
         note.appendChild(manage);
         note.appendChild(document.createTextNode("."));
       }
+    }
+
+    // ---- "Track this set": follow a set on the account's Sets tab ----------------
+    var trackButtons = document.querySelectorAll("[data-track-set]");
+    if (trackButtons.length) {
+      var tracked = {};   // set address -> folder id
+      var paint = function (b) {
+        var on = !!tracked[b.getAttribute("data-track-set")], short = b.hasAttribute("data-track-short");
+        b.setAttribute("aria-pressed", String(on));
+        b.textContent = on ? (short ? "\u2713 Tracking" : "\u2713 Tracking this set") : (short ? "\uff0b Track" : "\uff0b Track this set");
+        b.title = on ? "On your Sets tab. Press to stop tracking." : "Follow this set on your account's Sets tab and see how much of it you own";
+        if (b.classList.contains("lp-b")) { b.classList.toggle("on", on); b.classList.toggle("ghost", !on); }
+      };
+      Array.prototype.forEach.call(trackButtons, function (b) {
+        paint(b);
+        b.addEventListener("click", function () {
+          var ref = b.getAttribute("data-track-set");
+          if (!signedIn) { location.href = "/account/?next=" + encodeURIComponent(location.pathname); return; }
+          b.disabled = true;
+          var done = function () { b.disabled = false; Array.prototype.forEach.call(trackButtons, paint); };
+          if (tracked[ref]) api("/api/folders/" + tracked[ref], "DELETE").then(function () { delete tracked[ref]; }).then(done, done);
+          else api("/api/folders", "POST", { kind: "set", ref: ref }).then(function (r) { tracked[ref] = r.id; }).then(done, done);
+        });
+      });
+      if (signedIn) api("/api/folders").then(function (d) {
+        (d.items || []).forEach(function (f) { if (f.kind === "set") tracked[f.ref] = f.id; });
+        Array.prototype.forEach.call(trackButtons, paint);
+      }).catch(function () {});
     }
 
     // Static card pages carry an empty slot with the card id.

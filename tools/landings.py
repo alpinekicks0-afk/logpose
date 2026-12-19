@@ -28,13 +28,14 @@ MS_RELEASE = {
 MS_TIER = {
     "Crew Alt-Art": "Crew alternate art", "Special Manga": "Special Manga",
     "Gold SSP": "Gold SSP", "Silver SSP": "Silver SSP", "Oda Signature": "Oda Signature",
-    "Manga Rare": "Manga Rare", "Manga Leader": "Manga Leader", "Event Manga": "Event Manga",
+    "Manga Rare": "Manga Rare", "PRB-01 Manga Reprint": "PRB-01 Manga Rare reprint", "Manga Leader": "Manga Leader", "Event Manga": "Event Manga",
     "Special Alt-Art": "Special alternate art", "Demon Pack SSP": "Demon Pack SSP",
     "Wanted SP": "Wanted-poster SP", "SP Card": "SP Card",
     "Chinese TR": "Chinese-exclusive Treasure Rare",
     "French TR": "French-exclusive Treasure Rare",
     "Japanese TR": "Japanese-exclusive Treasure Rare",
     "Treasure Rare": "Treasure Rare", "Anime 25th parallel": "Anime 25th leader parallel",
+    "Alt-Art": "Alternate art", "Leader Alt-Art": "Leader alternate art", "Secret Rare": "Secret Rare",
     "Textured Finalist Pack": "Textured Finalist",
 }
 
@@ -43,10 +44,11 @@ MS_TIER = {
 TIER_PLACES = {
     "Champion", "Finalist", "Top 64", "Top 32", "Top 16", "Top 8", "Top 4",
     "Top Player Pack", "Textured Finalist Pack", "Store Winner", "Serial",
-    "Participation", "2nd Place", "3rd Place", "SP Card", "Manga Rare",
+    "Participation", "2nd Place", "3rd Place", "SP Card", "Manga Rare", "PRB-01 Manga Reprint",
     "Event Manga", "Manga Leader", "Treasure Rare", "Wanted SP", "Chinese TR",
     "French TR", "Japanese TR", "Gold SSP", "Silver SSP", "Demon Pack SSP",
     "Special Manga", "Special Alt-Art", "Crew Alt-Art", "Anime 25th parallel",
+    "Alt-Art", "Leader Alt-Art", "Secret Rare",
     "Oda Signature",
 }
 TIER_MIN = 4
@@ -311,7 +313,7 @@ def live_ids(ids, cards, card_slug):
 
 
 def sort_ids(ids, cards):
-    return sorted(ids, key=lambda i: (pop_key(cards[i].get("pop")), cards[i].get("name") or "", cards[i].get("number") or ""))
+    return sorted(ids, key=lambda i: (cards[i].get("pin") or 99, pop_key(cards[i].get("pop")), cards[i].get("name") or "", cards[i].get("number") or ""))
 
 
 def tier_label(place, ms_tier):
@@ -343,7 +345,7 @@ def rarest(ids, cards):
     ranked = [i for i in ids if pop_key(cards[i].get("pop"))[0] == 0]
     if not ranked:
         return None
-    return min(ranked, key=lambda i: (pop_key(cards[i].get("pop")), cards[i].get("name") or ""))
+    return min(ranked, key=lambda i: (cards[i].get("pin") or 99, pop_key(cards[i].get("pop")), cards[i].get("name") or ""))
 
 
 def tier_counts(ids, cards):
@@ -616,12 +618,14 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             out.by_path[path] = page
 
     # Drop a category page whose cards are entirely on a larger category page.
+    # Across sections this only applies to promo categories: a Treasure Cup
+    # whose cards were reused at a special tournament keeps its own page.
     drop = set()
     for i, (tab, name, page, idset) in enumerate(cat_pages):
         for j, (tab2, name2, page2, idset2) in enumerate(cat_pages):
             if i == j:
                 continue
-            if idset < idset2:
+            if (tab == tab2 and idset < idset2) or (tab == "promos" and tab2 != "promos" and idset <= idset2):
                 drop.add(i)
                 break
     kept_cats = []

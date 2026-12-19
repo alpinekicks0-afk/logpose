@@ -5,21 +5,84 @@
 // is styled here by the .prose-lp rules in global.css.
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
-import { allPaths, proseBody, readPage } from "@/lib/legacy";
+import { TileGrid } from "@/components/Tile.tsx";
+import { CARD_SLUGS, tilesFor } from "@/lib/catalog";
+import { allPaths, eventCards, proseBody, readPage } from "@/lib/legacy";
 
 export function getStaticPaths() {
   return allPaths()
-    .filter((p) => !p.startsWith("/card/") && !p.startsWith("/s/") && p !== "/cards/" && p !== "/characters/")
+    .filter((p) => !p.startsWith("/card/") && !p.startsWith("/s/") && p !== "/cards/" && p !== "/characters/" && p !== "/events/")
     .map((p) => ({ params: { path: p.replace(/^\/|\/$/g, "") } }));
 }
 const page = readPage(`/${Astro.params.path}/`);
-const body = proseBody(page);
+// The rarest list shows its top five; the rest open from a button under the table.
+let body = proseBody(page, Astro.params.path === "rarest" ? 5 : undefined);
+// The top-bar pages open with a few short points in place of the tools' paragraphs.
+const POINTS: Record<string, string[]> = {
+  rarest: [
+    "Every card with a documented population, ranked from fewest copies to most.",
+    "Counts come from Bandai's own event and product pages. Open a card to see the working behind its number.",
+    'Cards with no published print run are not ranked here. Find them under <a href="/cards/">all cards</a>.',
+  ],
+  marketplace: [
+    "Cards that members have listed for sale, each with the seller's own photo, the grade and an asking price.",
+    'Anyone can browse. To contact a seller, <a href="/account/">sign in</a> and send a chat request from the listing. A chat opens only if the seller accepts.',
+    "To sell, add the card to your collection and press <strong>List for sale</strong> on it.",
+  ],
+  collections: [
+    "Public collector profiles: who they are and what they collect.",
+    "Each profile shows a look at their cards.",
+    "Shuffle to meet someone new.",
+  ],
+};
+const points = POINTS[Astro.params.path!];
+if (points) {
+  // Drop the paragraphs the page opened with, up to its table or app.
+  const lead = /^(\s*(?:<nav\b[\s\S]*?<\/nav>\s*)?)<p\b[^>]*>[\s\S]*?<\/p>/;
+  while (lead.test(body)) body = body.replace(lead, "$1");
+  body = `<ul class="max-w-[76ch]">${points.map((t) => `<li>${t}</li>`).join("")}</ul>` + body;
+}
+// A set or event page shows its cards as large tiles, in the order of its table (rarest first), in place of the table.
+let before = body, after = "", ids: string[] = [], tiles = {};
+if (Astro.params.path!.startsWith("event/")) {
+  const tables = body.match(/<div class="table-wrap">[\s\S]*?<\/table>[\s\S]*?<\/div>/g) ?? [];
+  const bySlug = new Map(Object.entries(CARD_SLUGS).map(([id, slug]) => [slug, id]));
+  const found = eventCards(`/${Astro.params.path}/`).map((c) => bySlug.get(c.href.slice(6, -1)));
+  if (tables.length === 1 && found.length && found.every(Boolean)) {
+    ids = found as string[];
+    tiles = tilesFor(new Set(ids));
+    const at = body.indexOf(tables[0]);
+    before = body.slice(0, at);
+    after = body.slice(at + tables[0].length);
+  }
+}
 // Pages made mostly of card grids, tables or an app get the full width.
 const wide = /class="(grid|sortable)|<table|id="lp-/.test(body);
 ---
 <Base title={page.title} description={page.description} canonical={page.canonical} noindex={page.noindex} metas={page.metas} jsonld={page.jsonld}>
   <div class:list={[wide ? "" : "mx-auto max-w-3xl"]}>
     <PageHeader crumbs={page.crumbs} title={page.h1} />
-    <div class="prose-lp mt-4" set:html={body} />
+    <div class="prose-lp mt-4" set:html={before} />
+    {ids.length > 0 && (
+      <div class="lp-actions mt-4">
+        <button type="button" class="lp-b ghost" data-track-set={Astro.params.path!.slice(6)}>＋ Track this set</button>
+        <a class="lp-b ghost" href="/account/#sets">Your sets</a>
+      </div>
+    )}
+    {ids.length > 0 && <TileGrid ids={ids} tiles={tiles} className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" />}
+    {after && <div class="prose-lp mt-6" set:html={after} />}
   </div>
 </Base>
+
+<script>
+  // "Show the other N cards" under a long table: reveal or hide the rest of its rows.
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".more-rows-toggle")) {
+    button.addEventListener("click", () => {
+      const rest = button.parentElement?.querySelector<HTMLElement>("tbody.more-rows");
+      if (!rest) return;
+      rest.hidden = !rest.hidden;
+      button.setAttribute("aria-expanded", String(!rest.hidden));
+      button.querySelector("span")!.textContent = `${rest.hidden ? "Show" : "Hide"} ${button.dataset.label}`;
+    });
+  }
+</script>

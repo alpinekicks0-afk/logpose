@@ -1,0 +1,8 @@
+---
+// A row that scrolls sideways. Give each child its own width.
+---
+<div class="row -mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6"><slot /></div>
+<style>
+  .row { scrollbar-width: thin; scrollbar-color: #2a2a2a transparent; }
+  .row > :global(*) { flex-shrink: 0; scroll-snap-align: start; }
+</style>
