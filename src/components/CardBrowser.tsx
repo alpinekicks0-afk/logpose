@@ -15,7 +15,13 @@ const SORTS: [Sort, string][] = [["rarest", "Rarest"], ["common", "Most copies"]
 /** The filterable grid on /cards/. Every card is in the page's HTML; this only hides and sorts. */
 // A Championship card is one in any tournament section; everything else is a booster pull or a promo.
 const CHAMP = ["worlds", "nationals", "regionals", "treasure", "special", "storecs"];
-const isChamp = (c: BrowseCard) => CHAMP.some((s) => c.g.includes(s));
+// Serialized cards that were Championship prizes but sit in no tournament section of their own.
+// Named one by one on purpose: no other card moves with them.
+const CHAMP_ALSO = new Set([
+  "roronoa-zoro-op12-020-serial", "monkey-d-luffy-eb04-061", "monkey-d-luffy-op07-109-serial", "portgas-d-ace-op07-119",
+  "shanks-st01-120", "nami-op08-106-serial", "yamato-eb02-006",
+]);
+const isChamp = (c: BrowseCard) => CHAMP_ALSO.has(c.s) || CHAMP.some((s) => c.g.includes(s));
 
 export default function CardBrowser({ cards, series, seasons, tiers, languages }: { cards: BrowseCard[]; series: Option[]; seasons: Option[]; tiers: Option[]; languages: Option[] }) {
   const [query, setQuery] = React.useState("");
