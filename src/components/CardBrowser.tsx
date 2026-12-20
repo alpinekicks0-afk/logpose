@@ -13,12 +13,18 @@ type Sort = "rarest" | "common" | "new" | "old" | "name" | "number";
 const SORTS: [Sort, string][] = [["rarest", "Rarest"], ["common", "Most copies"], ["new", "Newest"], ["old", "Oldest"], ["name", "A to Z"], ["number", "Number"]];
 
 /** The filterable grid on /cards/. Every card is in the page's HTML; this only hides and sorts. */
+// A Championship card is one in any tournament section; everything else is a booster pull or a promo.
+const CHAMP = ["worlds", "nationals", "regionals", "treasure", "special", "storecs"];
+const isChamp = (c: BrowseCard) => CHAMP.some((s) => c.g.includes(s));
+
 export default function CardBrowser({ cards, series, seasons, tiers, languages }: { cards: BrowseCard[]; series: Option[]; seasons: Option[]; tiers: Option[]; languages: Option[] }) {
   const [query, setQuery] = React.useState("");
   const [pickSeries, setPickSeries] = React.useState<string[]>([]);
   const [pickTiers, setPickTiers] = React.useState<string[]>([]);
   const [pickSeasons, setPickSeasons] = React.useState<string[]>([]);
-  const [counted, setCounted] = React.useState(false);
+  // The two broad kinds of card: handed out at Championship tournaments, or a booster pull or promo.
+  const [champ, setChamp] = React.useState(false);
+  const [other, setOther] = React.useState(false);
   const [pickLangs, setPickLangs] = React.useState<string[]>([]);
   const [sort, setSort] = React.useState<Sort>("rarest");
   const [shown, setShown] = React.useState(PAGE);
@@ -34,7 +40,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     if (sn) setPickSeasons(sn.split(","));
     setReady(true);
   }, []);
-  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, counted, sort]);
+  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, champ, other, sort]);
 
   const list = React.useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -43,7 +49,8 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       if (pickSeasons.length && !pickSeasons.includes(c.sn)) return false;
       if (pickTiers.length && !pickTiers.includes(c.t)) return false;
       if (pickLangs.length && !pickLangs.includes(c.l)) return false;
-      if (counted && c.k === null) return false;
+      // With both ticked, or neither, every card shows.
+      if (champ !== other && isChamp(c) !== champ) return false;
       if (!words.length) return true;
       const hay = (c.n + " " + c.no + " " + c.t + " " + c.a + " " + c.al + " " + c.no.replace(/-/g, "")).toLowerCase();
       return words.every((w) => hay.includes(w));
@@ -57,8 +64,9 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       out.sort((a, b) => (a.d === null ? (b.d === null ? 0 : 1) : b.d === null ? -1 : (a.d - b.d) * dir) || a.n.localeCompare(b.n));
     }
     return out;
-  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, counted, sort]);
+  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, champ, other, sort]);
 
+  const champCount = React.useMemo(() => cards.filter(isChamp).length, [cards]);
   const toggle = (set: React.Dispatch<React.SetStateAction<string[]>>, v: string) =>
     set((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
   const active = [
@@ -94,8 +102,14 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, number or illustrator" aria-label="Filter cards" className="rounded-full pl-9" />
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-neutral-300">
-          <Checkbox checked={counted} onCheckedChange={(v) => setCounted(v === true)} />
-          With a documented population
+          <Checkbox checked={champ} onCheckedChange={(v) => setChamp(v === true)} />
+          <span className="flex-1">Championship cards</span>
+          <span className="num text-xs text-subtle">{champCount}</span>
+        </label>
+        <label className="!mt-3 flex cursor-pointer items-center gap-2.5 text-[13.5px] text-neutral-300">
+          <Checkbox checked={other} onCheckedChange={(v) => setOther(v === true)} />
+          <span className="flex-1">Main series and promos</span>
+          <span className="num text-xs text-subtle">{cards.length - champCount}</span>
         </label>
         <Button variant="outline" size="sm" className="w-full rounded-full lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
           {filtersOpen ? "Hide filters" : "Filter by series and tier"}
