@@ -7,10 +7,10 @@ interface Props { class?: string; n?: number; bare?: boolean; grow?: boolean }
 const { class: cls = "", n = 7, bare = false, grow = false } = Astro.props;
 const rows = (grow ? rarestMore : rarest.slice(0, n)).map((c, i) => ({ c, i, extra: i >= n }));
 ---
-<section data-rarest-list={grow ? "" : undefined} class:list={[bare ? "" : "overflow-hidden rounded-[20px] border border-border bg-card px-3 pb-3 pt-6", cls]}>
+<section data-rarest-list={grow ? "" : undefined} class:list={[bare ? "" : "overflow-hidden rounded-[20px] border border-border bg-card px-2 pb-2 pt-4 sm:px-3 sm:pb-3 sm:pt-6", cls]}>
   {!bare && <div class="label-caps flex items-center justify-between px-3 pb-2.5">Rarest cards <a href="/rarest/" class="flex items-center gap-1 normal-case tracking-normal text-muted-foreground hover:text-foreground">View all <ArrowRight className="size-3.5" /></a></div>}
   {rows.map(({ c, i, extra }) => (
-    <a href={`/card/${c.slug}/`} hidden={extra} data-rarest-extra={extra ? "" : undefined} class="grid grid-cols-[22px_32px_1fr_auto] items-center gap-3 rounded-xl px-3 py-2 hover:bg-muted">
+    <a href={`/card/${c.slug}/`} hidden={extra} data-rarest-extra={extra ? "" : undefined} class:list={["grid grid-cols-[22px_32px_1fr_auto] items-center gap-3 rounded-xl px-3 py-2 hover:bg-muted", !extra && i >= 3 && "max-sm:hidden"]}>
       <i class="num text-xs not-italic text-subtle">{i + 1}</i>
       <img src={`/${c.image}`} alt="" loading="lazy" class="h-[45px] w-8 rounded object-cover ring-1 ring-border" />
       <div class="min-w-0"><b class="block truncate font-medium">{c.name}</b><small class="text-xs text-subtle"><span class="num">{c.number}</span> · {c.tier}</small></div>
