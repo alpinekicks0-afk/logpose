@@ -138,6 +138,8 @@ export function readPage(p: string): Page {
  * The page's content as HTML. With `foldAfter`, a table longer than that keeps
  * its first rows on show and puts the rest behind a "Show the other N" button.
  */
+const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 export function proseBody(page: Page, foldAfter?: number): string {
   const main = parse(page.main.outerHTML).querySelector("main")!;
   main.querySelector("h1")?.remove();
@@ -149,16 +151,29 @@ export function proseBody(page: Page, foldAfter?: number): string {
   // Give each table row that names a card a small picture of it.
   for (const table of main.querySelectorAll("table")) {
     let any = false;
+    // On a phone there is no room for the Number and Tier columns: they fold away and
+    // their text shows under the card's name instead, so the population stays in view.
+    const heads = table.querySelectorAll("thead th");
+    const fold = heads.map((th, i) => (/^(Number|Tier)$/.test(th.text.trim()) ? i : -1)).filter((i) => i >= 0);
     for (const row of table.querySelectorAll("tbody tr")) {
       const link = row.querySelector("td a");
       const m = link?.getAttribute("href")?.match(/^\/card\/([^/]+)\/$/);
       const img = m && slugImage.get(m[1]);
       if (link && img) {
+        const cells = row.querySelectorAll("td");
+        const under = fold.map((i) => cells[i]?.text.trim()).filter(Boolean).join(" · ");
+        if (under && cells.length === heads.length) {
+          link.innerHTML = `<span class="row-name">${link.innerHTML}<small class="row-sub">${escapeHtml(under)}</small></span>`;
+          for (const i of fold) cells[i].classList.add("fold");
+        }
         link.insertAdjacentHTML("afterbegin", `<img class="thumb" src="/${img}" alt="" loading="lazy" width="30" height="42">`);
         any = true;
       }
     }
-    if (any) table.classList.add("has-thumbs");
+    if (any) {
+      table.classList.add("has-thumbs");
+      if (table.querySelector("td.fold")) for (const i of fold) heads[i].classList.add("fold");
+    }
     table.insertAdjacentHTML("beforebegin", '<div class="table-wrap"></div>');
     const wrap = table.previousElementSibling!;
     table.remove();

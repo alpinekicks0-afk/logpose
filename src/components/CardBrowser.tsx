@@ -1,9 +1,10 @@
 import * as React from "react";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export type BrowseCard = { n: string; no: string; t: string; s: string; i: string; p: string; k: number | null; g: string[]; d: number | null; l: string; a: string; sn: string; al: string };
 type Option = { value: string; label: string; count: number; /** a small heading shown above the first option of each group */ group?: string };
@@ -36,6 +37,8 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
   const [shown, setShown] = React.useState(PAGE);
   const [ready, setReady] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [drag, setDrag] = React.useState(0);
+  const dragFrom = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -90,7 +93,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       {options.map((o, i) => (
         <React.Fragment key={o.value}>
           {o.group && o.group !== options[i - 1]?.group && <p className={"pb-1 text-xs text-subtle" + (i ? " pt-3" : "")}>{o.group}</p>}
-          <label className="flex cursor-pointer items-center gap-2.5 py-[5px] text-[13.5px] text-neutral-300 hover:text-foreground">
+          <label className="flex cursor-pointer items-center gap-2.5 py-2.5 text-[15px] text-neutral-300 hover:text-foreground lg:py-[5px] lg:text-[13.5px]">
             <Checkbox checked={picked.includes(o.value)} onCheckedChange={() => toggle(set, o.value)} />
             <span className="min-w-0 flex-1 truncate">{o.label}</span>
             <span className="num text-xs text-subtle">{o.count}</span>
@@ -100,33 +103,80 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     </fieldset>
   );
 
+  const search = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
+      <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, number or illustrator" aria-label="Filter cards" className="h-11 rounded-full pl-9 lg:h-9" />
+    </div>
+  );
+  const kindRow = (label: string, on: boolean, set: (v: boolean) => void, count: number) => (
+    <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[15px] text-neutral-300 lg:py-0 lg:text-[13.5px]">
+      <Checkbox checked={on} onCheckedChange={(v) => set(v === true)} />
+      <span className="flex-1">{label}</span>
+      <span className="num text-xs text-subtle">{count}</span>
+    </label>
+  );
+  const kinds = (
+    <div className="space-y-3">
+      {kindRow("Championship cards", champ, setChamp, champCount)}
+      {kindRow("Main series and promos", other, setOther, cards.length - champCount)}
+    </div>
+  );
+  const groups = (
+    <>
+      {group("Series", series, pickSeries, setPickSeries)}
+      {group("Season handed out", seasons, pickSeasons, setPickSeasons)}
+      {group("Tier", tiers, pickTiers, setPickTiers)}
+      {group("Language", languages, pickLangs, setPickLangs)}
+    </>
+  );
+  const picked = active.length + (champ ? 1 : 0) + (other ? 1 : 0);
+  const clearAll = () => { setPickSeries([]); setPickSeasons([]); setPickTiers([]); setPickLangs([]); setChamp(false); setOther(false); };
+  // Pull the drawer down by its handle to close it.
+  const dragStart = (e: React.TouchEvent) => { dragFrom.current = e.touches[0].clientY; };
+  const dragMove = (e: React.TouchEvent) => { if (dragFrom.current !== null) setDrag(Math.max(0, e.touches[0].clientY - dragFrom.current)); };
+  const dragEnd = () => { if (drag > 90) setFiltersOpen(false); dragFrom.current = null; setDrag(0); };
+
   return (
-    <div className="grid items-start gap-[18px] pt-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="space-y-6 rounded-[20px] border border-border bg-card p-[18px] lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, number or illustrator" aria-label="Filter cards" className="rounded-full pl-9" />
-        </div>
-        <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-neutral-300">
-          <Checkbox checked={champ} onCheckedChange={(v) => setChamp(v === true)} />
-          <span className="flex-1">Championship cards</span>
-          <span className="num text-xs text-subtle">{champCount}</span>
-        </label>
-        <label className="!mt-3 flex cursor-pointer items-center gap-2.5 text-[13.5px] text-neutral-300">
-          <Checkbox checked={other} onCheckedChange={(v) => setOther(v === true)} />
-          <span className="flex-1">Main series and promos</span>
-          <span className="num text-xs text-subtle">{cards.length - champCount}</span>
-        </label>
-        <Button variant="outline" size="sm" className="w-full rounded-full lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
-          {filtersOpen ? "Hide filters" : "Filter by series and tier"}
-        </Button>
-        <div className={(filtersOpen ? "" : "hidden ") + "space-y-6 lg:block"}>
-          {group("Series", series, pickSeries, setPickSeries)}
-          {group("Season handed out", seasons, pickSeasons, setPickSeasons)}
-          {group("Tier", tiers, pickTiers, setPickTiers)}
-          {group("Language", languages, pickLangs, setPickLangs)}
-        </div>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] pb-20 pt-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-0">
+      {/* Wide screens: the filters sit in a panel beside the cards. */}
+      <aside className="hidden space-y-6 rounded-[20px] border border-border bg-card p-[18px] lg:sticky lg:top-[76px] lg:block lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        {search}
+        {kinds}
+        {groups}
       </aside>
+
+      {/* Phones and tablets: the search stays on the page, the filters open in a drawer from the bottom edge. */}
+      <div className="lg:hidden">{search}</div>
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetTrigger asChild>
+          <button type="button" className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-semibold text-background shadow-[0_8px_30px_rgba(0,0,0,.6)] ring-1 ring-black/10 active:scale-[0.97] lg:hidden">
+            <SlidersHorizontal className="size-4" />
+            Filters
+            {picked > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-background px-1.5 text-[11px] font-semibold text-foreground">{picked}</span>}
+          </button>
+        </SheetTrigger>
+        <SheetContent side="bottom" showCloseButton={false} aria-describedby={undefined}
+          style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? "none" : undefined }}
+          className="max-h-[86dvh] gap-0 rounded-t-[28px] border-t border-border bg-card p-0 sm:mx-auto sm:max-w-xl sm:border-x lg:hidden">
+          <div className="shrink-0 touch-none" onTouchStart={dragStart} onTouchMove={dragMove} onTouchEnd={dragEnd}>
+            <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-white/25" />
+            <div className="flex items-center justify-between px-5 pb-3 pt-3">
+              <SheetTitle className="text-lg font-semibold tracking-[-0.02em]">Filters</SheetTitle>
+              <button type="button" onClick={clearAll} disabled={!picked} className="text-[13px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">Clear all</button>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain border-t border-border px-5 py-5">
+            {kinds}
+            {groups}
+          </div>
+          <div className="shrink-0 border-t border-border px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5">
+            <button type="button" onClick={() => setFiltersOpen(false)} className="h-12 w-full rounded-full bg-foreground text-[15px] font-semibold text-background active:scale-[0.99]">
+              Show {list.length.toLocaleString("en-US")} {list.length === 1 ? "card" : "cards"}
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <div>
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -140,10 +190,10 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
             </Badge>
           ))}
           <span className="flex-1" />
-          <div className="inline-flex flex-wrap rounded-full bg-muted p-[3px]">
+          <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full bg-muted p-[3px]">
             {SORTS.map(([k, text]) => (
               <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}
-                className={"h-7 rounded-full px-3 text-[13px] font-medium transition-colors " + (sort === k ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
+                className={"h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors lg:h-7 " + (sort === k ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
                 {text}
               </button>
             ))}
@@ -153,7 +203,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
         {list.length === 0 ? (
           <p className="py-20 text-center text-subtle">No cards match those filters.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-4 2xl:grid-cols-5">
             {visible.map((c) => (
               <li key={c.s}>
                 <a href={`/card/${c.s}/`} className="block rounded-2xl border border-border bg-card p-2.5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-input">

@@ -35,7 +35,7 @@ export function TileCard({ t, note }: { t: Tile; note?: string }) {
   );
 }
 
-export const TILE_GRID = "grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
+export const TILE_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6";
 
 /** A grid of cards. Cards that would look identical get a line saying which set each came from. */
 export function TileGrid({ ids, tiles, ranked, className }: { ids: string[]; tiles: Record<string, Tile>; ranked?: boolean; className?: string }) {
@@ -63,12 +63,13 @@ export function TileGrid({ ids, tiles, ranked, className }: { ids: string[]; til
 /** A row of pill buttons where one is selected. */
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="label-caps">{label}</span>
-      <div className="inline-flex flex-wrap rounded-full bg-muted p-[3px]" role="group" aria-label={label}>
+    <div className="flex min-w-0 max-w-full items-center gap-2">
+      <span className="label-caps shrink-0">{label}</span>
+      {/* One line at every width: on a narrow screen the options scroll sideways instead of wrapping. */}
+      <div className="no-scrollbar inline-flex min-w-0 overflow-x-auto rounded-full bg-muted p-[3px]" role="group" aria-label={label}>
         {options.map(([v, text]) => (
           <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-            className={"h-7 rounded-full px-3 text-[13px] font-medium transition-colors " + (value === v ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
+            className={"h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors sm:h-7 " + (value === v ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
             {text}
           </button>
         ))}

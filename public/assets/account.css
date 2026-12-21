@@ -172,3 +172,11 @@ a.lps-name:hover{text-decoration:underline}
 .lps-acts{margin-top:14px}
 .lps-panel{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px;max-height:420px;overflow:auto}
 .lps-panel .lpa-input{width:100%;max-width:none;margin:0 0 8px}
+
+/* Phones: the account tabs stay on one line and scroll sideways instead of stacking into rows. */
+@media (max-width:640px){
+  .lpa-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .lpa-tabs::-webkit-scrollbar{display:none}
+  .lpa-tabs a{flex:none;white-space:nowrap;padding:10px 14px}
+  .lps-grid{grid-template-columns:1fr}
+}

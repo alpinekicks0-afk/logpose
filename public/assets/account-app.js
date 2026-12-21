@@ -233,6 +233,9 @@
       h("h1", { text: "Your account" }),
       whoLine(h("p", { class: "muted" })),
       nav, frame));
+    // On a phone the tabs are one scrolling row: bring the open tab into view.
+    var on = nav.querySelector("a.on");
+    if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2 - nav.offsetLeft;
     return frame;
   }
 

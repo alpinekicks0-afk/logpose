@@ -37,7 +37,7 @@ const active = navFor(Astro.url.pathname);
   <body class="min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
     <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur-xl">
-      <div class="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-4 sm:px-6">
+      <div class="mx-auto flex h-14 max-w-6xl 2xl:max-w-[1400px] items-center gap-1.5 px-4 sm:px-6">
         <a href="/" class="mr-4 flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
         <nav class="hidden flex-1 items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map((n) => (
@@ -51,11 +51,11 @@ const active = navFor(Astro.url.pathname);
       </div>
     </header>
 
-    <main id="main" class:list={["mx-auto px-4 sm:px-6", wide ? "max-w-6xl" : "max-w-3xl"]}>
+    <main id="main" class:list={["mx-auto px-4 sm:px-6", wide ? "max-w-6xl 2xl:max-w-[1400px]" : "max-w-3xl"]}>
       <slot />
     </main>
 
-    <footer class="mx-auto mt-24 max-w-6xl px-4 pb-12 sm:px-6">
+    <footer class="mx-auto mt-24 max-w-6xl 2xl:max-w-[1400px] px-4 pb-12 sm:px-6">
       <div class="grid gap-10 border-t border-border pt-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <a href="/" class="flex items-center gap-2 font-semibold tracking-tight"><Logo size={20} />Log Pose</a>

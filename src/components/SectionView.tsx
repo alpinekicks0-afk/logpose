@@ -214,7 +214,7 @@ function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, p
           {covers.map((src, i) => <img key={i} src={"/" + src} alt="" width={24} height={34} loading="lazy" decoding="async" className="-ml-2 h-[34px] w-6 rounded-[3px] object-cover ring-1 ring-border first:ml-0" />)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]">{name}</span>
+          <span className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] max-sm:line-clamp-2 sm:truncate">{name}</span>
           {meta && <span className="block truncate text-xs text-subtle">{meta}</span>}
         </span>
         <span className="num shrink-0 text-xs text-subtle">{count} {count === 1 ? "card" : "cards"}</span>
