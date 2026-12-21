@@ -45,6 +45,10 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     setQuery(params.get("q") ?? "");
     const s = params.get("series");
     if (s) setPickSeries(s.split(","));
+    // A link from a championship section (World Finals, Regionals...) also ticks Championship cards.
+    const kind = params.get("kind");
+    if (kind === "champ" || (s && !kind && s.split(",").every((v) => CHAMP.includes(v)))) setChamp(true);
+    if (kind === "other") setOther(true);
     const sn = params.get("season");
     if (sn) setPickSeasons(sn.split(","));
     setReady(true);

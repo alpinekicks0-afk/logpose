@@ -132,3 +132,17 @@
 /card/urouge-op07-021-3/ /card/urouge-op07-021-finalist-online-25-26-s1/ 301
 /card/usopp-st01-002-2 /card/usopp-st01-002-top-16-straw-hat-crew-st-01-promo/ 301
 /card/usopp-st01-002-2/ /card/usopp-st01-002-top-16-straw-hat-crew-st-01-promo/ 301
+
+# Six sections no longer have a page of their own: they open the Cards page with that series ticked.
+/s/world-finals /cards/?series=worlds 301
+/s/world-finals/ /cards/?series=worlds 301
+/s/national-finals /cards/?series=nationals 301
+/s/national-finals/ /cards/?series=nationals 301
+/s/regionals /cards/?series=regionals 301
+/s/regionals/ /cards/?series=regionals 301
+/s/treasure-cup /cards/?series=treasure 301
+/s/treasure-cup/ /cards/?series=treasure 301
+/s/serialized /cards/?series=serials 301
+/s/serialized/ /cards/?series=serials 301
+/s/special-tournaments /cards/?series=special 301
+/s/special-tournaments/ /cards/?series=special 301

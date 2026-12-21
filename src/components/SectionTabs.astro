@@ -1,10 +1,10 @@
 ---
 // The row of sections, the same set the live site shows as tabs.
-import { TAB_NAMES, TAB_SLUG } from "@/lib/catalog";
+import { TAB_NAMES, sectionHref } from "@/lib/catalog";
 interface Props { current: string }
 const { current } = Astro.props;
 const order = ["featured", "characters", "treasure", "regionals", "nationals", "worlds", "storecs", "special", "mainsets", "promos", "serials", "illustrators", "citations"];
-const href = (k: string) => (k === "featured" ? "/featured/" : k === "characters" ? "/characters/" : k === "citations" ? "/citations/" : `/s/${TAB_SLUG[k]}/`);
+const href = (k: string) => (k === "featured" ? "/featured/" : k === "characters" ? "/characters/" : k === "citations" ? "/citations/" : sectionHref(k));
 ---
 <nav aria-label="Sections" class="-mx-4 mt-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
   <ul class="flex w-max gap-1.5 sm:w-auto sm:flex-wrap">

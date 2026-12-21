@@ -4,12 +4,12 @@ import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import SectionTabs from "@/components/SectionTabs.astro";
 import SectionView from "@/components/SectionView.tsx";
-import { SLUG_TAB, TAB_SLUG, notPromosText } from "@/lib/catalog";
+import { RETIRED_TABS, SLUG_TAB, TAB_SLUG, notPromosText } from "@/lib/catalog";
 import { sectionModel } from "@/lib/sections";
 import { readPage } from "@/lib/legacy";
 
 export function getStaticPaths() {
-  return Object.values(TAB_SLUG).map((slug) => ({ params: { slug } }));
+  return Object.entries(TAB_SLUG).filter(([tab]) => !RETIRED_TABS.has(tab)).map(([, slug]) => ({ params: { slug } }));
 }
 const tab = SLUG_TAB[Astro.params.slug!];
 const read = readPage(`/s/${Astro.params.slug}/`);

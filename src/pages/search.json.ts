@@ -1,7 +1,7 @@
 // Everything the search palette can find: cards, characters, illustrators and folders.
 // Loaded the first time the palette is opened.
 import {
-  CARDS, CS_GROUPS, CSSET_TABS, SCHEDULES, SECTIONS, SETS, TAB_ALIASES, TAB_NAMES, TAB_SLUG,
+  CARDS, CS_GROUPS, CSSET_TABS, SCHEDULES, SECTIONS, SETS, TAB_ALIASES, TAB_NAMES, TAB_SLUG, RETIRED_TABS, sectionHref,
   cardHref, characters, popKey, popText, tabOf,
 } from "@/lib/catalog";
 
@@ -48,5 +48,7 @@ export function GET() {
       }
     }
   }
+  // Folders of a section that has no page of its own any more open the Cards page with that series ticked.
+  for (const f of folders) for (const tab of RETIRED_TABS) if (f.href.startsWith(`/s/${TAB_SLUG[tab]}/`)) f.href = sectionHref(tab);
   return new Response(JSON.stringify({ cards, chars, ills, folders }), { headers: { "Content-Type": "application/json" } });
 }

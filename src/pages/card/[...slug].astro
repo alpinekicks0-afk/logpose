@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TileGrid } from "@/components/Tile";
 import { allPaths, readCard, readPage, type Crumb } from "@/lib/legacy";
 import {
-  CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, MS_TIER, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG,
+  CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, MS_TIER, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG, sectionHref,
   artistNames, cardHref, played, popKey, popText, tabOf, tilesFor, totals,
 } from "@/lib/catalog";
 import { STORIES } from "@/lib/stories";
@@ -33,7 +33,7 @@ const legacy = page ? readCard(page) : null;
 
 const tab = tabOf(id);
 const tabName = TAB_NAMES[tab] ?? "Cards";
-const crumbs: Crumb[] = page?.crumbs ?? [{ label: "Log Pose", href: "/" }, { label: tabName, href: `/s/${TAB_SLUG[tab]}/` }, { label: c.number }];
+const crumbs: Crumb[] = page?.crumbs ?? [{ label: "Log Pose", href: "/" }, { label: tabName, href: sectionHref(tab) }, { label: c.number }];
 const title = page?.title ?? `${c.name} ${c.place ?? ""} uncut sheet population | Log Pose`.replace(/\s+/g, " ");
 const description = page?.description ?? `${c.name}: ${c.variant ?? "uncut press sheet"}. Documented population ${popText(c)}, counted event by event from Bandai's official pages.`;
 const canonical = page?.canonical ?? `https://logpose.cards/card/${slug}/`;
@@ -171,7 +171,7 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
 
     <Card className={`${box} col-span-12 p-6 md:col-span-5`}>
       <div class="flex flex-wrap gap-1.5">
-        <Badge variant="outline" asChild><a href={`/s/${TAB_SLUG[tab]}/`}>{tabName}</a></Badge>
+        <Badge variant="outline" asChild><a href={sectionHref(tab)}>{tabName}</a></Badge>
         {c.place && <Badge variant="outline">{c.place}</Badge>}
         <Badge variant="outline">{isMS ? "Booster pull" : c.serial ? "Serial number card" : sheet ? "Uncut sheet" : "Prize card"}</Badge>
       </div>

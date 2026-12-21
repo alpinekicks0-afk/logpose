@@ -156,6 +156,10 @@ export const TAB_SLUG: Record<string, string> = {
   storecs: "store-championship", special: "special-tournaments", mainsets: "main-sets", serials: "serialized",
   promos: "iconic-promos", illustrators: "illustrators",
 };
+/** Sections that no longer have a page of their own: they open the Cards page with that series ticked. */
+export const RETIRED_TABS = new Set(["worlds", "nationals", "regionals", "treasure", "serials", "special"]);
+/** Where a section's name links to. */
+export const sectionHref = (tab: string) => (RETIRED_TABS.has(tab) ? `/cards/?series=${tab}` : `/s/${TAB_SLUG[tab]}/`);
 export const SLUG_TAB: Record<string, string> = Object.fromEntries(Object.entries(TAB_SLUG).map(([k, v]) => [v, k]));
 export const VIEW_TABS = new Set(["regionals", "treasure", "nationals", "worlds", "storecs", "special", "serials", "mainsets", "promos"]);
 export const CSSET_TABS = new Set(["regionals", "treasure", "nationals", "worlds"]);

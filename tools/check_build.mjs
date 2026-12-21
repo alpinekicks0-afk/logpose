@@ -41,7 +41,10 @@ let problems = 0;
 const report = (msg) => { problems++; if (problems <= 40) console.log("  " + msg); };
 
 const before = pages(SRC), after = new Set(pages(OUT));
-for (const p of before) if (!after.has(p)) report(`missing from the build: /${p}/`);
+// Six sections are no longer built as pages: their addresses redirect to the Cards page with that series ticked.
+const retired = new Set(["world-finals", "national-finals", "regionals", "treasure-cup", "serialized", "special-tournaments"].map((s) => "s/" + s));
+for (const p of before) if (!after.has(p) && !retired.has(p)) report(`missing from the build: /${p}/`);
+for (const p of retired) if (after.has(p)) report(`still built, should redirect: /${p}/`);
 // Pages the build adds on its own: Featured, Citations, one page per uncut sheet,
 // each card's full data page (/card/<slug>/data/), and one page per Events section (/events/<section>/).
 const added = (p) => p === "featured" || p === "citations" || /^card\/sheet-/.test(p) || /^card\/[^/]+\/data$/.test(p) || /^events\/[^/]+$/.test(p);

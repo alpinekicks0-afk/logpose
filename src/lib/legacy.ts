@@ -76,10 +76,16 @@ export function allPaths(): string[] {
 
 const text = (el: HTMLElement | null | undefined) => (el ? el.text.replace(/\s+/g, " ").trim() : "");
 
+const RETIRED_SLUGS: Record<string, string> = {
+  "world-finals": "worlds", "national-finals": "nationals", regionals: "regionals", "treasure-cup": "treasure", serialized: "serials", "special-tournaments": "special",
+};
+
 function readFile(p: string) {
   const file = p === "/404/" ? path.join(ROOT, "404.html") : path.join(ROOT, p, "index.html");
   // The section once called Main Sets is Main Series everywhere it is shown. Addresses (main-sets) are unchanged.
-  return fs.readFileSync(file, "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series");
+  return fs.readFileSync(file, "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series")
+    // Six sections have no page of their own any more: their links open the Cards page with that series ticked.
+    .replace(/href=(["'])\/s\/(world-finals|national-finals|regionals|treasure-cup|serialized|special-tournaments)\/\1/g, (_m, q, slug) => `href=${q}/cards/?series=${RETIRED_SLUGS[slug]}${q}`);
 }
 
 const pageCache = new Map<string, Page>();

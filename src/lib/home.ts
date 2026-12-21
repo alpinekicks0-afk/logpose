@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { allCards, byRarity, SERIES, type CardLite } from "@/lib/legacy";
-import { characters } from "@/lib/catalog";
+import { characters, sectionHref } from "@/lib/catalog";
 import { HIGHLIGHTS, STORIES } from "@/lib/stories";
 
 export const cards = [...allCards()].sort(byRarity);
@@ -34,7 +34,7 @@ const FAN: Record<string, string[]> = {
 export const series = SERIES.map(([key, label, slug]) => {
   const list = cards.filter((c) => c.series.includes(key));
   const picked = pick(...(FAN[key] ?? []));
-  return { key, label, slug, href: `/s/${slug}/`, total: list.length, fan: picked.length === 3 ? picked : list.filter((c) => c.image).slice(0, 3) };
+  return { key, label, slug, href: sectionHref(key), total: list.length, fan: picked.length === 3 ? picked : list.filter((c) => c.image).slice(0, 3) };
 });
 const seriesOf = (key: string) => series.find((s) => s.key === key)!;
 
