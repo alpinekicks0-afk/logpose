@@ -2,7 +2,6 @@
 // Featured: the chase cards, with their stories.
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
-import SectionTabs from "@/components/SectionTabs.astro";
 import Spotlight, { type SpotCard } from "@/components/Spotlight.tsx";
 import { TileGrid } from "@/components/Tile";
 import { CARDS, FEATURED, SPOTLIGHT, cardHref, popText, tilesFor } from "@/lib/catalog";
@@ -34,9 +33,15 @@ const title = "Featured One Piece TCG chase cards | Log Pose";
 ---
 <Base title={title} description={intro.slice(0, 155)} canonical="https://logpose.cards/featured/">
   <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Featured" }]} title="Featured">
-    <p class="mt-2 max-w-[76ch] text-muted-foreground">{intro}</p>
+    <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">
+      <li>The cards collectors chase hardest, each with its documented population.</li>
+      <li>The textured finalist Luffy and his crewmates, every World and National champion's trophy card, the Red Bull prints, and every Top 8 from Regionals and Treasure Cups.</li>
+      <li>Open any card for the full event-by-event count.</li>
+    </ul>
   </PageHeader>
-  <SectionTabs current="featured" />
+  <a href="/cards/" class="mt-5 inline-flex h-10 items-center gap-2 rounded-full border border-input px-5 text-sm font-medium transition-colors hover:bg-white/[0.08]">
+    <span aria-hidden="true">←</span> Back to all cards
+  </a>
   <Spotlight client:load pool={pool} />
   {groups.map((g) => (
     <section class="pt-12">

@@ -1,5 +1,6 @@
 export const NAV = [
   { label: "Cards", href: "/cards/" },
+  { label: "Featured", href: "/featured/" },
   { label: "Chase sets", href: "/events/" },
   { label: "Characters", href: "/characters/" },
   { label: "Rarest", href: "/rarest/" },
@@ -16,7 +17,7 @@ export const FOOTER = [
 /** Which top-level nav item a page address belongs under. */
 export function navFor(path: string): string | undefined {
   // Main Series and the set pages sit behind Cards now: they have no entry of their own in the top bar.
-  if (/^\/(cards?|sets?|s|tiers?|featured|citations)\//.test(path)) return "/cards/";
+  if (/^\/(cards?|sets?|s|tiers?|citations)\//.test(path)) return "/cards/";
   if (/^\/events?\//.test(path)) return "/events/";
   if (/^\/characters?\//.test(path)) return "/characters/";
   for (const n of NAV) if (path.startsWith(n.href)) return n.href;
