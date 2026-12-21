@@ -1,6 +1,6 @@
 export const NAV = [
-  { label: "Cards", href: "/cards/" },
   { label: "Featured", href: "/featured/" },
+  { label: "Cards", href: "/cards/" },
   { label: "Chase sets", href: "/events/" },
   { label: "Characters", href: "/characters/" },
   { label: "Rarest", href: "/rarest/" },
