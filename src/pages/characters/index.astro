@@ -2,7 +2,6 @@
 // The Character Index: every card of each character, rarest first.
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
-import SectionTabs from "@/components/SectionTabs.astro";
 import SectionView from "@/components/SectionView.tsx";
 import { characterModel } from "@/lib/sections";
 import { readPage } from "@/lib/legacy";
@@ -18,6 +17,5 @@ const model = characterModel();
       <li>Booster pulls and promos with no published count sit in a "Main Series and Iconic Promos" folder underneath.</li>
     </ul>
   </PageHeader>
-  <SectionTabs current="characters" />
   <SectionView client:load model={model} />
 </Base>

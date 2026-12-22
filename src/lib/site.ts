@@ -9,7 +9,7 @@ export const NAV = [
 ];
 
 export const FOOTER = [
-  ["Browse", [["All cards", "/cards/"], ["Main series", "/s/main-sets/"], ["Chase sets", "/events/"], ["Tiers", "/tiers/"], ["Characters", "/characters/"], ["Rarest", "/rarest/"], ["Illustrators", "/s/illustrators/"]]],
+  ["Browse", [["All cards", "/cards/"], ["Main series", "/cards/?kind=main"], ["Chase sets", "/events/"], ["Tiers", "/tiers/"], ["Characters", "/characters/"], ["Rarest", "/rarest/"], ["Illustrators", "/s/illustrators/"], ["Citations", "/citations/"]]],
   ["Community", [["Marketplace", "/marketplace/"], ["Collections", "/collections/"], ["Account", "/account/"], ["Socials", "/socials/"]]],
   ["About", [["About", "/about/"], ["Methodology", "/methodology/"], ["Questions", "/questions/"], ["Support", "/support/"], ["Privacy", "/privacy/"], ["Terms", "/terms/"]]],
 ] as const;

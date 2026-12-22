@@ -23,15 +23,17 @@ const CHAMP_ALSO = new Set([
   "shanks-st01-120", "nami-op08-106-serial", "yamato-eb02-006",
 ]);
 const isChamp = (c: BrowseCard) => CHAMP_ALSO.has(c.s) || CHAMP.some((s) => c.g.includes(s));
+// The three broad kinds: a Championship prize, a booster pull from the main series, or a promo.
+type Kind = "champ" | "main" | "promos";
+const kindOf = (c: BrowseCard): Kind => (isChamp(c) ? "champ" : c.g.includes("mainsets") ? "main" : "promos");
+const KINDS: [Kind, string][] = [["champ", "Championship cards"], ["promos", "Iconic promos"], ["main", "Main series"]];
 
 export default function CardBrowser({ cards, series, seasons, tiers, languages }: { cards: BrowseCard[]; series: Option[]; seasons: Option[]; tiers: Option[]; languages: Option[] }) {
   const [query, setQuery] = React.useState("");
   const [pickSeries, setPickSeries] = React.useState<string[]>([]);
   const [pickTiers, setPickTiers] = React.useState<string[]>([]);
   const [pickSeasons, setPickSeasons] = React.useState<string[]>([]);
-  // The two broad kinds of card: handed out at Championship tournaments, or a booster pull or promo.
-  const [champ, setChamp] = React.useState(false);
-  const [other, setOther] = React.useState(false);
+  const [pickKinds, setPickKinds] = React.useState<string[]>([]);
   const [pickLangs, setPickLangs] = React.useState<string[]>([]);
   const [sort, setSort] = React.useState<Sort>("rarest");
   const [shown, setShown] = React.useState(PAGE);
@@ -47,13 +49,15 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     if (s) setPickSeries(s.split(","));
     // A link from a championship section (World Finals, Regionals...) also ticks Championship cards.
     const kind = params.get("kind");
-    if (kind === "champ" || (s && !kind && s.split(",").every((v) => CHAMP.includes(v)))) setChamp(true);
-    if (kind === "other") setOther(true);
+    if (kind === "champ" || (s && !kind && s.split(",").every((v) => CHAMP.includes(v)))) setPickKinds(["champ"]);
+    // Main Series and Iconic Promos links tick their own kind.
+    else if (kind === "other") setPickKinds(["main", "promos"]);
+    else if (kind) setPickKinds(kind.split(",").filter((k) => k === "main" || k === "promos" || k === "champ"));
     const sn = params.get("season");
     if (sn) setPickSeasons(sn.split(","));
     setReady(true);
   }, []);
-  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, champ, other, sort]);
+  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, sort]);
 
   const list = React.useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -62,8 +66,8 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       if (pickSeasons.length && !pickSeasons.includes(c.sn)) return false;
       if (pickTiers.length && !pickTiers.includes(c.t)) return false;
       if (pickLangs.length && !pickLangs.includes(c.l)) return false;
-      // With both ticked, or neither, every card shows.
-      if (champ !== other && isChamp(c) !== champ) return false;
+      // With none ticked, every card shows.
+      if (pickKinds.length && !pickKinds.includes(kindOf(c))) return false;
       if (!words.length) return true;
       const hay = (c.n + " " + c.no + " " + c.t + " " + c.a + " " + c.al + " " + c.no.replace(/-/g, "")).toLowerCase();
       return words.every((w) => hay.includes(w));
@@ -77,9 +81,9 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       out.sort((a, b) => (a.d === null ? (b.d === null ? 0 : 1) : b.d === null ? -1 : (a.d - b.d) * dir) || a.n.localeCompare(b.n));
     }
     return out;
-  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, champ, other, sort]);
+  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, sort]);
 
-  const champCount = React.useMemo(() => cards.filter(isChamp).length, [cards]);
+  const kindCount = React.useMemo(() => { const n = { champ: 0, main: 0, promos: 0 }; for (const c of cards) n[kindOf(c)]++; return n; }, [cards]);
   const toggle = (set: React.Dispatch<React.SetStateAction<string[]>>, v: string) =>
     set((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
   const active = [
@@ -113,17 +117,16 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, number or illustrator" aria-label="Filter cards" className="h-11 rounded-full pl-9 lg:h-9" />
     </div>
   );
-  const kindRow = (label: string, on: boolean, set: (v: boolean) => void, count: number) => (
-    <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[15px] text-neutral-300 lg:py-0 lg:text-[13.5px]">
-      <Checkbox checked={on} onCheckedChange={(v) => set(v === true)} />
+  const kindRow = (kind: Kind, label: string) => (
+    <label key={kind} className="flex cursor-pointer items-center gap-2.5 py-1 text-[15px] text-neutral-300 lg:py-0 lg:text-[13.5px]">
+      <Checkbox checked={pickKinds.includes(kind)} onCheckedChange={() => toggle(setPickKinds, kind)} />
       <span className="flex-1">{label}</span>
-      <span className="num text-xs text-subtle">{count}</span>
+      <span className="num text-xs text-subtle">{kindCount[kind]}</span>
     </label>
   );
   const kinds = (
     <div className="space-y-3">
-      {kindRow("Championship cards", champ, setChamp, champCount)}
-      {kindRow("Main series and promos", other, setOther, cards.length - champCount)}
+      {KINDS.map(([kind, label]) => kindRow(kind, label))}
     </div>
   );
   const groups = (
@@ -134,8 +137,8 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       {group("Language", languages, pickLangs, setPickLangs)}
     </>
   );
-  const picked = active.length + (champ ? 1 : 0) + (other ? 1 : 0);
-  const clearAll = () => { setPickSeries([]); setPickSeasons([]); setPickTiers([]); setPickLangs([]); setChamp(false); setOther(false); };
+  const picked = active.length + pickKinds.length;
+  const clearAll = () => { setPickSeries([]); setPickSeasons([]); setPickTiers([]); setPickLangs([]); setPickKinds([]); };
   // Pull the drawer down by its handle to close it.
   const dragStart = (e: React.TouchEvent) => { dragFrom.current = e.touches[0].clientY; };
   const dragMove = (e: React.TouchEvent) => { if (dragFrom.current !== null) setDrag(Math.max(0, e.touches[0].clientY - dragFrom.current)); };

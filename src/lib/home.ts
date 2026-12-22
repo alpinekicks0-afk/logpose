@@ -54,8 +54,8 @@ const artists = [...artistMap].map(([name, list]) => ({ name, total: list.length
 
 /** The parts of the catalog that are not championship prize cards, and other ways to browse it. */
 export const beyond = [
-  { title: "Main Series", href: "/s/main-sets/", count: `${seriesOf("mainsets").total} cards`, text: "The chase cards of every booster: SPs, manga rares and treasure rares, set by set.", fan: seriesOf("mainsets").fan },
-  { title: "Iconic Promos", href: "/s/iconic-promos/", count: `${seriesOf("promos").total} cards`, text: "The promos collectors talk about, from anniversary cards to brand collaborations.", fan: seriesOf("promos").fan },
+  { title: "Main Series", href: sectionHref("mainsets"), count: `${seriesOf("mainsets").total} cards`, text: "The chase cards of every booster: SPs, manga rares and treasure rares, set by set.", fan: seriesOf("mainsets").fan },
+  { title: "Iconic Promos", href: sectionHref("promos"), count: `${seriesOf("promos").total} cards`, text: "The promos collectors talk about, from anniversary cards to brand collaborations.", fan: seriesOf("promos").fan },
   { title: "Characters", href: "/characters/", count: `${people.length} characters`, text: "Every tracked card of a character in one place, from Luffy down.", fan: people.slice(0, 3).map((p) => p.card) },
   { title: "Illustrators", href: "/s/illustrators/", count: `${artists.length} illustrators`, text: "Cards grouped by the artist credited for the exact printing.", fan: artists[0]?.fan ?? [] },
 ];

@@ -3,7 +3,6 @@
 import { ExternalLink } from "lucide-react";
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
-import SectionTabs from "@/components/SectionTabs.astro";
 import { CARDS, SRC, cardHref } from "@/lib/catalog";
 
 type Cited = { title: string; url: string; what?: string; cards: { href: string; label: string }[] };
@@ -26,7 +25,6 @@ const intro = "Every source behind every population number on this site.";
   <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Citations" }]} title="Citations">
     <p class="mt-2 max-w-[76ch] text-muted-foreground">{intro}</p>
   </PageHeader>
-  <SectionTabs current="citations" />
   {groups.map(([heading, list]) => (
     <section class="pt-10">
       <h2 class="text-xl font-semibold tracking-[-0.02em]">{heading} <span class="num ml-1 text-sm font-normal text-subtle">{list.length}</span></h2>

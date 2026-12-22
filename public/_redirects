@@ -146,3 +146,10 @@
 /s/serialized/ /cards/?series=serials 301
 /s/special-tournaments /cards/?series=special 301
 /s/special-tournaments/ /cards/?series=special 301
+# Three more: Store Championship ticks its series, Main Series and Iconic Promos tick their kind.
+/s/store-championship /cards/?series=storecs 301
+/s/store-championship/ /cards/?series=storecs 301
+/s/main-sets /cards/?kind=main 301
+/s/main-sets/ /cards/?kind=main 301
+/s/iconic-promos /cards/?kind=promos 301
+/s/iconic-promos/ /cards/?kind=promos 301

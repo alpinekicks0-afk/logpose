@@ -156,10 +156,12 @@ export const TAB_SLUG: Record<string, string> = {
   storecs: "store-championship", special: "special-tournaments", mainsets: "main-sets", serials: "serialized",
   promos: "iconic-promos", illustrators: "illustrators",
 };
-/** Sections that no longer have a page of their own: they open the Cards page with that series ticked. */
-export const RETIRED_TABS = new Set(["worlds", "nationals", "regionals", "treasure", "serials", "special"]);
+/** Sections that no longer have a page of their own: they open the Cards page with the matching filter ticked. */
+export const RETIRED_TABS = new Set(["worlds", "nationals", "regionals", "treasure", "serials", "special", "storecs", "mainsets", "promos"]);
+/** Main Series and Iconic Promos are one of the three kinds at the top of the Cards filters, not a series. */
+const KIND_TABS: Record<string, string> = { mainsets: "main", promos: "promos" };
 /** Where a section's name links to. */
-export const sectionHref = (tab: string) => (RETIRED_TABS.has(tab) ? `/cards/?series=${tab}` : `/s/${TAB_SLUG[tab]}/`);
+export const sectionHref = (tab: string) => (KIND_TABS[tab] ? `/cards/?kind=${KIND_TABS[tab]}` : RETIRED_TABS.has(tab) ? `/cards/?series=${tab}` : `/s/${TAB_SLUG[tab]}/`);
 export const SLUG_TAB: Record<string, string> = Object.fromEntries(Object.entries(TAB_SLUG).map(([k, v]) => [v, k]));
 export const VIEW_TABS = new Set(["regionals", "treasure", "nationals", "worlds", "storecs", "special", "serials", "mainsets", "promos"]);
 export const CSSET_TABS = new Set(["regionals", "treasure", "nationals", "worlds"]);

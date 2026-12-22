@@ -2,7 +2,6 @@
 // One section of the catalog: Regionals, National Finals, Main Sets, Illustrators and so on.
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
-import SectionTabs from "@/components/SectionTabs.astro";
 import SectionView from "@/components/SectionView.tsx";
 import { RETIRED_TABS, SLUG_TAB, TAB_SLUG, notPromosText } from "@/lib/catalog";
 import { sectionModel } from "@/lib/sections";
@@ -30,6 +29,5 @@ const points = tab === "mainsets" ? [
       ? <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">{points.map((t) => <li>{t}</li>)}</ul>
       : <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>}
   </PageHeader>
-  <SectionTabs current={tab} />
   <SectionView client:load model={model} />
 </Base>
