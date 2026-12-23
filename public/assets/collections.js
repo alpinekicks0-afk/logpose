@@ -51,10 +51,15 @@
     root.textContent = "";
     if (!signedIn) {
       root.appendChild(el("p", null, "Collections shows the public profiles of Log Pose collectors: who they are, what they say about themselves, and the cards they own."));
+      // While sign-in is switched off, say so plainly; a sign-in button would lead nowhere.
+      if (document.documentElement.getAttribute("data-signin") === "off") {
+        root.appendChild(el("p", "lpc-muted", "Collections will open when accounts are switched on."));
+      } else {
       var p = el("p");
       p.appendChild(link("lpc-b", "Sign in to browse collections", "/account/?next=" + encodeURIComponent(location.pathname)));
       root.appendChild(p);
       root.appendChild(el("p", "lpc-muted", "Profiles are shown to signed-in members only. An account is free and takes a minute."));
+      }
       return;
     }
 

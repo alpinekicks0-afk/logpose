@@ -5,8 +5,9 @@ import { proseBody, readPage } from "@/lib/legacy";
 const page = readPage("/404/");
 ---
 <Base title={page.title} description={page.description} noindex metas={page.metas}>
-  <div class="mx-auto max-w-3xl pt-10">
+  <div class="pt-10">
     <PageHeader crumbs={[]} title={page.h1} />
-    <div class="prose-lp mt-4" set:html={proseBody(page)} />
+    <div class="prose-lp prose-text mt-4" set:html={proseBody(page)} />
+    <button type="button" data-open-search class="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-semibold text-background hover:bg-foreground/85">Search the site</button>
   </div>
 </Base>

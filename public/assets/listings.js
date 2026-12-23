@@ -54,7 +54,9 @@
       ".lpl-chip{font:600 13px/1 var(--font-sans,system-ui,sans-serif);padding:7px 11px;border-radius:999px;border:1px solid var(--rule);background:#111;color:var(--ink);cursor:pointer}" +
       ".lpl-chip .n{margin-left:6px;font-weight:500;opacity:.65}" +
       ".lpl-chip.on{background:var(--sea);color:#000;border-color:var(--sea)}" +
-      ".lpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:16px 0}" +
+      ".lpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,200px));gap:14px;margin:16px 0}" +
+      ".lpl-tools select{appearance:none;-webkit-appearance:none;border-radius:999px;padding:9px 34px 9px 14px;font-size:14px;font-weight:500;background:#000 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23aaa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\") no-repeat right 12px center}" +
+      ".lpl-tools input{border-radius:999px;padding-left:16px}" +
       ".lpl-tile{display:flex;flex-direction:column;gap:6px;background:#111;border:1px solid var(--rule);border-radius:16px;padding:10px}" +
       ".lpl-tile .lpl-ph{width:100%}" +
       ".lpl-tile .t{font:600 15px/1.25 var(--font-sans,system-ui,sans-serif);color:var(--ink);text-decoration:none}" +
@@ -167,6 +169,8 @@
         return box;
       }
       if (!ctx.viewer) {
+        // While sign-in is switched off there is nothing to sign in to, so no prompt is shown.
+        if (document.documentElement.getAttribute("data-signin") === "off") return box;
         var s = link("lpl-b", "Sign in to contact", signInHref());
         s.title = "Sign in to send the seller a chat request";
         box.appendChild(s);
@@ -302,7 +306,8 @@
         if (spare.length) {
           add(foot, "You own this card. ", link(null, "List yours for sale", "/account/#list/" + spare[0].id), ".");
         } else if (!d.viewer) {
-          add(foot, "Own this card? ", link(null, "Sign in", signInHref()), " to list yours for sale.");
+          if (document.documentElement.getAttribute("data-signin") === "off") { /* no sign-in prompt while sign-in is off */ }
+          else add(foot, "Own this card? ", link(null, "Sign in", signInHref()), " to list yours for sale.");
         } else if (!d.viewer.owned || !d.viewer.owned.length) {
           add(foot, "Own this card? Add it to your collection, then list it for sale from there.");
         }
@@ -369,7 +374,7 @@
         var op = el("option", null, o[1]); op.value = o[0]; only.appendChild(op);
       });
       var tools = add(el("div", "lpl-tools"), search, sort, only);
-      var chips = el("div", "lpl-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter by island");
+      var chips = el("div", "lpl-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter by series");
       var status = el("p", "lpl-muted");
       var grid = el("div", "lpl-grid");
       var more = button("lpl-b ghost", "Show more listings");
@@ -431,6 +436,7 @@
         more.hidden = list.length <= M.shown;
         sell.textContent = "";
         if (M.viewer) add(sell, "Selling a card? Open ", link(null, "your collection", "/account/#collection"), " and press List for sale on it.");
+        else if (document.documentElement.getAttribute("data-signin") === "off") { /* no sign-in prompt while sign-in is off */ }
         else add(sell, "Selling a card? ", link(null, "Sign in", signInHref()), ", add it to your collection and press List for sale.");
       };
       var load = function () {

@@ -1,7 +1,8 @@
 import type { Tile } from "@/lib/catalog";
+import { popHint } from "@/lib/site";
 
 /** One card in a grid: the art, its name, number and tier, and its population. */
-export function TileCard({ t, note }: { t: Tile; note?: string }) {
+export function TileCard({ t, note, hidePop }: { t: Tile; note?: string; hidePop?: boolean }) {
   const sheet = t.kd === "sheet";
   const body = (
     <>
@@ -14,16 +15,19 @@ export function TileCard({ t, note }: { t: Tile; note?: string }) {
       </div>
       <div className="px-0.5 pb-0.5 pt-2.5">
         <div className="flex items-start justify-between gap-2">
-          <b className="block min-w-0 truncate font-medium">{t.n}</b>
-          <span className="num shrink-0 text-[13px] font-medium">{t.k === null && !/\d/.test(t.p) ? "—" : t.p}</span>
+          {/* Up to two lines, so a long name is not cut off. */}
+          <b className="line-clamp-2 block min-w-0 font-medium leading-snug">{t.n}</b>
+          {!hidePop && <span className="num shrink-0 text-[13px] font-medium" title={popHint(t.p)}>{t.k === null && !/\d/.test(t.p) ? "—" : t.p}</span>}
         </div>
-        {/* The lines under the name run the full width of the tile, so a longer one is not cut short by the population. */}
-        <small className="block truncate text-xs text-subtle">
-          <span className="num">{t.no}</span>
-          {t.t && <> · {t.t}</>}
-          {t.kd === "jumbo" && <> · <span className="font-medium text-muted-foreground">JUMBO CARD</span></>}
-        </small>
-        {note && <small className="block truncate text-xs text-subtle" title={note}>{note}</small>}
+        {/* The number and the tier each get a line of their own, the full width of the tile. */}
+        <small className="num mt-0.5 block truncate text-[12.5px] text-muted-foreground">{t.no}</small>
+        {(t.t || t.kd === "jumbo") && (
+          <small className="line-clamp-2 block text-[12.5px] leading-snug text-muted-foreground">
+            {t.t}
+            {t.kd === "jumbo" && <>{t.t && " · "}<span className="font-medium text-foreground">JUMBO CARD</span></>}
+          </small>
+        )}
+        {note && <small className="line-clamp-2 block text-xs leading-snug text-subtle" title={note}>{note}</small>}
       </div>
     </>
   );
@@ -38,7 +42,7 @@ export function TileCard({ t, note }: { t: Tile; note?: string }) {
 export const TILE_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6";
 
 /** A grid of cards. Cards that would look identical get a line saying which set each came from. */
-export function TileGrid({ ids, tiles, ranked, className }: { ids: string[]; tiles: Record<string, Tile>; ranked?: boolean; className?: string }) {
+export function TileGrid({ ids, tiles, ranked, className, hidePop, brief }: { ids: string[]; tiles: Record<string, Tile>; ranked?: boolean; className?: string; hidePop?: boolean; /** Under each card show only its season, not the long variant line. */ brief?: boolean }) {
   const count = new Map<string, number>();
   for (const id of ids) {
     const t = tiles[id];
@@ -52,7 +56,7 @@ export function TileGrid({ ids, tiles, ranked, className }: { ids: string[]; til
         const twin = (count.get(t.n + "|" + t.no + "|" + t.t) ?? 0) > 1;
         return (
           <li key={id}>
-            <TileCard t={t} note={ranked ? t.v : twin ? t.fs : undefined} />
+            <TileCard t={t} hidePop={hidePop} note={brief ? (t.sn ? t.sn + " season" : undefined) : ranked ? t.v : twin ? t.fs : undefined} />
           </li>
         );
       })}

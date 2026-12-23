@@ -41,13 +41,13 @@ let problems = 0;
 const report = (msg) => { problems++; if (problems <= 40) console.log("  " + msg); };
 
 const before = pages(SRC), after = new Set(pages(OUT));
-// Nine sections are no longer built as pages: their addresses redirect to the Cards page with the matching filter ticked.
-const retired = new Set(["world-finals", "national-finals", "regionals", "treasure-cup", "serialized", "special-tournaments", "store-championship", "main-sets", "iconic-promos"].map((s) => "s/" + s));
+// Ten sections are no longer built as pages (Illustrators moved to /illustrators/): their addresses redirect to the Cards page with the matching filter ticked.
+const retired = new Set(["world-finals", "national-finals", "regionals", "treasure-cup", "serialized", "special-tournaments", "store-championship", "main-sets", "iconic-promos", "illustrators"].map((s) => "s/" + s));
 for (const p of before) if (!after.has(p) && !retired.has(p)) report(`missing from the build: /${p}/`);
 for (const p of retired) if (after.has(p)) report(`still built, should redirect: /${p}/`);
 // Pages the build adds on its own: Featured, Citations, one page per uncut sheet,
 // each card's full data page (/card/<slug>/data/), and one page per Events section (/events/<section>/).
-const added = (p) => p === "featured" || p === "citations" || /^card\/sheet-/.test(p) || /^card\/[^/]+\/data$/.test(p) || /^events\/[^/]+$/.test(p);
+const added = (p) => p === "featured" || p === "citations" || p === "glossary" || p === "illustrators" || /^card\/sheet-/.test(p) || /^card\/[^/]+\/data$/.test(p) || /^events\/[^/]+$/.test(p);
 console.log(`pages: ${before.length} written by the tools, ${after.size} built (${[...after].filter(added).length} added by the build)`);
 for (const p of after) if (!before.includes(p) && !added(p)) report(`built but not in ./public: /${p}/`);
 
@@ -61,7 +61,8 @@ for (const p of ["", ...before]) {
     // Red Bull is filed under Special Tournaments only, so Iconic Promos no longer names it.
     if (p === "s/iconic-promos" && x[k].replaceAll("Nike, Red Bull and PSA", "Nike and PSA") === y[k]) continue;
     // The build shows the Main Sets section as Main Series.
-    if (x[k].replaceAll("Main Sets", "Main Series").replaceAll("Main sets", "Main series") === y[k]) continue;
+    // The build shows Main Sets as "Main series" and Iconic Promos as "Iconic promos", and links Illustrators at /illustrators/.
+    if (x[k].replace(/Main Sets/gi, "Main series").replaceAll("Iconic Promos", "Iconic promos") === y[k]) continue;
     if (x[k] !== y[k]) report(`/${p ? p + "/" : ""} ${k} differs`);
   }
 }

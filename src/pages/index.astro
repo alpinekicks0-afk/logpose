@@ -11,19 +11,22 @@ import SeriesTiles from "@/components/home/SeriesTiles.astro";
 import Community from "@/components/home/Community.astro";
 import { readPage } from "@/lib/legacy";
 import { beyond, people } from "@/lib/home";
+import { SIGN_IN_LIVE } from "@/lib/site";
 
 const home = readPage("/");
 const steps = [
   ["Browse", "Pick a tile below, or search for any card by name or number."],
   ["Check the count", "Open a card to see how many copies exist and the sources behind it."],
-  ["Track and trade", "Sign in to save your cards, track sets and list cards for sale."],
+  // Shown only once members can sign in; until then the third panel explains the symbols instead.
+  ...(SIGN_IN_LIVE ? [["Track and trade", "Sign in to save your cards, track sets and list cards for sale."]] : []),
 ];
+const legend: [string, string][] = [["36+", "at least 36"], ["≈52+", "an estimate"], ["1/1", "the only copy"], ["—", "no count"]];
 ---
 <Base title={home.title} description={home.description} canonical="https://logpose.cards/" metas={home.metas} jsonld={home.jsonld}>
   <section class="flex flex-wrap items-end justify-between gap-x-10 gap-y-2.5 pt-6 sm:gap-y-4 sm:pt-8">
     <div>
-      <h1 class="flex items-center gap-[0.3em] text-[clamp(30px,4.2vw,42px)] font-bold leading-[1.1] tracking-[-0.03em] [&>svg]:size-[0.95em]"><Logo />LogPose.Cards</h1>
-      <p class="mt-2.5 max-w-[66ch] text-[17px] text-muted-foreground">Learn to trade and collect One Piece TCG like a professional</p>
+      <h1 class="flex items-center gap-[0.3em] text-[clamp(30px,4.2vw,42px)] font-bold leading-[1.1] tracking-[-0.03em] [&>svg]:size-[0.95em]"><Logo />Log Pose</h1>
+      <p class="mt-2.5 max-w-[66ch] text-[17px] text-muted-foreground">See how many copies of each One Piece TCG prize card exist, with sources.</p>
     </div>
     <a href="/about/" class="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-600 px-[18px] text-[14.5px] font-semibold transition-colors hover:border-neutral-400 hover:bg-white/[0.06]">What is Log Pose? <ArrowRight className="size-3.5" /></a>
   </section>
@@ -36,6 +39,18 @@ const steps = [
         <div><b class="text-[19px] font-bold tracking-[-0.01em]">{title}</b><p class="mt-0.5 text-sm leading-[1.45] text-muted-foreground">{text}</p></div>
       </li>
     ))}
+    {!SIGN_IN_LIVE && (
+      <li class="flex items-start gap-3.5 rounded-[20px] border border-border bg-card p-3.5 sm:p-[18px]">
+        <span class="grid size-[30px] shrink-0 place-items-center rounded-full bg-foreground text-sm font-bold text-background">3</span>
+        <div>
+          <b class="text-[19px] font-bold tracking-[-0.01em]">Read the numbers</b>
+          <p class="mt-0.5 text-sm leading-[1.6] text-muted-foreground">
+            {legend.map(([sign, text], i) => <>{i > 0 && " · "}<span class="whitespace-nowrap"><b class="num font-semibold text-foreground">{sign}</b> {text}</span></>)}.
+            {" "}<a href="/glossary/" class="whitespace-nowrap text-foreground underline underline-offset-4 hover:no-underline">Full glossary</a>
+          </p>
+        </div>
+      </li>
+    )}
   </ol>
 
   <div class="grid grid-cols-12 gap-3 pt-6 sm:gap-3.5 sm:pt-7">
@@ -66,7 +81,7 @@ const steps = [
       {people.slice(0, 12).map((p) => (
         <a href={p.href} class="group w-[120px] text-center">
           <img src={`/${p.card.image}`} alt="" loading="lazy" class="mx-auto size-[104px] rounded-full object-cover object-top ring-1 ring-border transition-transform group-hover:scale-105" />
-          <b class="mt-2.5 block truncate text-[13.5px] font-medium">{p.name}</b><small class="num text-xs text-subtle">{p.total} cards</small>
+          <b class="mt-2.5 block truncate text-[13.5px] font-medium">{p.name}</b><small class="num block text-xs text-muted-foreground">{p.total} cards</small>{p.champ > 0 && p.champ !== p.total && <small class="num block text-[11.5px] text-subtle">{p.champ} championship</small>}
         </a>
       ))}
     </Row>

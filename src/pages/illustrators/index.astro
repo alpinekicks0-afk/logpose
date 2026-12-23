@@ -1,0 +1,20 @@
+---
+// Illustrators: every card grouped by the artist credited for the exact printing.
+// The Python tools still write this page at /s/illustrators/; it is published at /illustrators/, and the old address redirects.
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import SectionView from "@/components/SectionView.tsx";
+import { sectionModel } from "@/lib/sections";
+import { readPage } from "@/lib/legacy";
+
+const read = readPage("/s/illustrators/");
+const moved = (text: string) => text.replaceAll("https://logpose.cards/s/illustrators/", "https://logpose.cards/illustrators/");
+const metas = read.metas.map((m) => ({ ...m, content: moved(m.content) }));
+const model = sectionModel("illustrators");
+---
+<Base title={read.title} description={read.description} canonical="https://logpose.cards/illustrators/" metas={metas} jsonld={read.jsonld.map(moved)}>
+  <PageHeader crumbs={read.crumbs} title={model.title}>
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">{model.blurb}</p>
+  </PageHeader>
+  <SectionView client:load model={model} />
+</Base>

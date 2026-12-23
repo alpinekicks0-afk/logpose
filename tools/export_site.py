@@ -54,7 +54,15 @@ function totals(c){
 }
 const NOT_OUT_YET = 1e9;
 // A card with pin:N sorts ahead of the other cards that share its count, in pin order.
-function popKey(c){ const k = popKeyRaw(c); return (k !== null && c.pin) ? k - (50 - c.pin) / 100 : k; }
+// An exact count ranks ahead of a floor ("1" before "1+"); then pins, in pin order.
+function exact(c){
+  if (c.popOverride) return /^\d+\/\d+$/.test(String(c.popOverride));
+  const m = /\((\d+) in the world/.exec(c.placement || "");
+  if (!m || !c.dist) return false;
+  const t = totals(c);
+  return !t.unknown && !t.ongoing && !c.packs && t.all === Number(m[1]);
+}
+function popKey(c){ const k = popKeyRaw(c); if (k === null) return k; return c.pin ? k - (50 - c.pin) / 100 : exact(c) ? k - 0.001 : k; }
 function popKeyRaw(c){
   if (!c.dist && !c.popOverride) return null;
   if (c.popOverride){
@@ -75,7 +83,8 @@ function popText(c){
   const pre = c.packs ? "≈" : "";
   if (c.uncountable || (t.unknown && !t.events)) return "unpublished";
   const n = t.ongoing ? t.toDate : t.all;
-  return pre + n.toLocaleString("en-US") + "+";
+  // The card's own placement says how many exist ("1 in the world"): an exact count, with no plus sign.
+  return pre + n.toLocaleString("en-US") + (exact(c) ? "" : "+");
 }
 const tabOf = {};
 for (const [tab, s] of Object.entries(ctx.SECTIONS)){
@@ -107,7 +116,9 @@ if (dyn){
     const re = new RegExp(cat.match, "i");
     const ex = cat.exclude ? new RegExp(cat.exclude, "i") : null;
     const ids = Object.keys(cards).filter(id => !id.startsWith("ms-") && re.test(cards[id].name) && !(ex && ex.test(cards[id].name)) && pk(id) !== Infinity);
-    ids.sort((a, b) => pk(a) - pk(b) || cards[a].name.localeCompare(cards[b].name));
+    // Rarest first by the number shown on the card (copies documented to date). Ties run A to Z, then by card number.
+    const shown = id => (cards[id].popDoc === undefined ? Infinity : cards[id].popDoc);
+    ids.sort((a, b) => shown(a) - shown(b) || cards[a].name.localeCompare(cards[b].name) || String(cards[a].number).localeCompare(String(cards[b].number)));
     const seen = new Set(ids);
     const rest = Object.keys(cards).filter(id => !seen.has(id) && re.test(cards[id].name) && cards[id].kind !== "sheet" && !(ex && ex.test(cards[id].name)));
     const msRest = rest.filter(id => id.startsWith("ms-"));

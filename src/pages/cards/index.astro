@@ -3,7 +3,7 @@ import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import CardBrowser, { type BrowseCard } from "@/components/CardBrowser.tsx";
 import { allCards, byRarity, readPage, SERIES } from "@/lib/legacy";
-import { CARDS, MS_RELEASE, cardDate, seasonOf } from "@/lib/catalog";
+import { CARDS, CARD_SLUGS, MS_RELEASE, cardDate, popKey, popText, seasonOf } from "@/lib/catalog";
 
 const page = readPage("/cards/");
 const sorted = [...allCards()].sort(byRarity);
@@ -14,7 +14,15 @@ const cards: BrowseCard[] = sorted.map((c) => {
     k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "", al: full.alias ?? "", m: full.mainset ?? "",
   };
 });
-const series = SERIES.map(([value, label]) => ({ value, label, count: sorted.filter((c) => c.series.includes(value)).length }));
+// Uncut sheets have pages of their own but come from the catalog alone, so they join the list here.
+for (const id of Object.keys(CARDS).filter((k) => CARDS[k].kind === "sheet" && !CARD_SLUGS[k])) {
+  const full = CARDS[id], key = popKey(full);
+  cards.push({ n: full.name, no: full.number, t: "Uncut sheet", s: id, i: full.image ?? "", p: popText(full), k: Number.isFinite(key) ? key : null, g: [], d: cardDate(full), l: full.language ?? "", a: "", sn: seasonOf(full) ?? "", al: "", m: "", sh: true });
+}
+// Back into rarest-first order with the sheets in their places (cards with no count stay last, in the order they had).
+cards.sort((a, b) => (a.k ?? Infinity) - (b.k ?? Infinity));
+// Card type is its own group above, so this list holds the championship series only.
+const series = SERIES.filter(([value]) => value !== "mainsets" && value !== "promos").map(([value, label]) => ({ value, label, count: sorted.filter((c) => c.series.includes(value)).length }));
 // One filter per main series booster, in number order: OP sets, then Extra Boosters, then Premium Boosters.
 // EB-04 was released in two halves alongside OP-14 and OP-15, so it is part of those two rows.
 const setLabel = (k: string) => k.replace(/^OP(\d+)-EB(\d+)$/, "OP-$1 · EB-$2");
@@ -50,12 +58,12 @@ const languages = [...langCount].sort((a, b) => b[1] - a[1]).map(([value, count]
   <PageHeader crumbs={page.crumbs} title="All cards">
     <ul class="mt-2 max-w-[76ch] list-disc space-y-1 pl-5 text-muted-foreground marker:text-subtle">
       <li>All {cards.length.toLocaleString("en-US")} cards on the site, each with its documented population.</li>
-      <li>Open a card for the event-by-event count and the official sources behind it.</li>
-      <li>Browse the same cards by <a class="text-foreground underline underline-offset-4" href="/sets/">set</a>, <a class="text-foreground underline underline-offset-4" href="/events/">chase set</a> or <a class="text-foreground underline underline-offset-4" href="/tiers/">tier</a>.</li>
+      <li class="max-sm:hidden">Open a card for the event-by-event count and the official sources behind it.</li>
+      <li class="max-sm:hidden">Browse the same cards by <a class="text-foreground underline underline-offset-4" href="/sets/">set</a>, <a class="text-foreground underline underline-offset-4" href="/events/">chase set</a> or <a class="text-foreground underline underline-offset-4" href="/tiers/">tier</a>.</li>
     </ul>
   </PageHeader>
   {/* The section bubbles are gone from this page: the filters in the side panel cover them. Featured keeps its own button. */}
-  <a href="/featured/" class="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-semibold text-background transition-colors hover:bg-foreground/85">
+  <a href="/featured/" class="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-[14px] font-semibold sm:mt-5 sm:h-11 sm:px-6 sm:text-[15px] text-background transition-colors hover:bg-foreground/85">
     <span aria-hidden="true">★</span> Featured cards <span aria-hidden="true">→</span>
   </a>
   <CardBrowser client:load cards={cards} series={series} mainSets={mainSets} seasons={seasons} tiers={tiers} languages={languages} />

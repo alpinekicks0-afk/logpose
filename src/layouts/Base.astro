@@ -4,7 +4,7 @@ import "@fontsource-variable/geist-mono";
 import "@/styles/global.css";
 import Logo from "@/components/Logo.astro";
 import HeaderTools from "@/components/HeaderTools.tsx";
-import { NAV, FOOTER, navFor } from "@/lib/site";
+import { NAV, MOBILE_NAV, FOOTER, SIGN_IN_LIVE, navFor, isCurrent } from "@/lib/site";
 import type { Meta } from "@/lib/legacy";
 
 interface Props {
@@ -18,9 +18,27 @@ interface Props {
 }
 const { title, description, canonical, noindex = false, metas = [], jsonld = [], wide = true } = Astro.props;
 const active = navFor(Astro.url.pathname);
+const here = Astro.url.pathname;
+// A page with no share tags of its own gets the site's: without them a shared link shows no preview.
+const share: Meta[] = metas.length || noindex ? metas : [
+  { key: "og:title", attr: "property", content: title },
+  { key: "og:description", attr: "property", content: description },
+  { key: "og:type", attr: "property", content: "website" },
+  ...(canonical ? [{ key: "og:url", attr: "property", content: canonical } as Meta] : []),
+  { key: "og:site_name", attr: "property", content: "Log Pose" },
+  { key: "og:image", attr: "property", content: "https://logpose.cards/og-v4.png" },
+  { key: "og:image:width", attr: "property", content: "1200" },
+  { key: "og:image:height", attr: "property", content: "630" },
+  { key: "twitter:card", attr: "name", content: "summary_large_image" },
+  { key: "twitter:title", attr: "name", content: title },
+  { key: "twitter:description", attr: "name", content: description },
+  { key: "twitter:image", attr: "name", content: "https://logpose.cards/og-v4.png" },
+];
+const tab = "inline-flex h-[38px] items-center whitespace-nowrap rounded-full px-2 text-[15.5px] font-bold tracking-[-0.01em] transition-colors 2xl:h-10 2xl:px-3.5 2xl:text-[17px]";
+const tabOn = "bg-foreground text-background", tabOff = "bg-white/[0.08] text-white hover:bg-white/[0.16]";
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-signin={SIGN_IN_LIVE ? undefined : "off"}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -28,9 +46,10 @@ const active = navFor(Astro.url.pathname);
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : canonical && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#080808" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    {metas.map((m) => (m.attr === "property" ? <meta property={m.key} content={m.content} /> : <meta name={m.key} content={m.content} />))}
+    {share.map((m) => (m.attr === "property" ? <meta property={m.key} content={m.content} /> : <meta name={m.key} content={m.content} />))}
     {jsonld.map((j) => <script type="application/ld+json" set:html={j} />)}
     <slot name="head" />
   </head>
@@ -40,13 +59,21 @@ const active = navFor(Astro.url.pathname);
       <div class="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-4 sm:px-6 2xl:h-16 2xl:max-w-[1400px]">
         <a href="/" class="mr-2.5 flex shrink-0 items-center gap-2 whitespace-nowrap text-[18px] font-bold tracking-tight 2xl:mr-4 2xl:text-[20px]"><Logo size={24} />Log Pose</a>
         <nav class="hidden flex-1 items-center gap-1 lg:flex xl:flex-none 2xl:gap-1.5" aria-label="Main">
-          {NAV.map((n) => (
-            <a href={n.href} aria-current={active === n.href ? "page" : undefined}
-              class:list={["inline-flex h-[38px] items-center whitespace-nowrap rounded-full px-2 text-[15.5px] font-bold tracking-[-0.01em] transition-colors 2xl:h-10 2xl:px-3.5 2xl:text-[17px]", active === n.href ? "bg-foreground text-background" : "bg-white/[0.08] text-white hover:bg-white/[0.16]"]}>{n.label}</a>
+          {NAV.map((n) => n.menu ? (
+            <div class="group relative">
+              <button type="button" aria-haspopup="true" class:list={[tab, "gap-1", active === n.href ? tabOn : tabOff]}>{n.label}<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                <div class="min-w-[190px] rounded-2xl border border-border bg-[#141414] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,.6)]">
+                  {n.menu.map(([label, href]) => <a href={href} aria-current={isCurrent(here, href) ? "page" : undefined} class:list={["block rounded-xl px-3 py-2 text-[14.5px] font-semibold transition-colors hover:bg-white/[0.08]", isCurrent(here, href) ? "bg-white/[0.08] text-foreground" : "text-neutral-300"]}>{label}</a>)}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <a href={n.href} aria-current={active === n.href ? "page" : undefined} class:list={[tab, active === n.href ? tabOn : tabOff]}>{n.label}</a>
           ))}
         </nav>
         <span class="flex-1 lg:hidden"></span>
-        <HeaderTools client:idle nav={NAV} />
+        <HeaderTools client:idle nav={MOBILE_NAV} current={MOBILE_NAV.find((n) => isCurrent(here, n.href))?.href} />
         <a href="/account/" class="lp-acct ml-1.5 inline-flex h-[34px] items-center rounded-lg bg-primary px-3.5 text-[13.5px] font-medium text-primary-foreground transition-colors hover:bg-white">Account</a>
       </div>
     </header>

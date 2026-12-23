@@ -2,6 +2,7 @@
 // each view, the order for the Browse view, and the tiles for every card.
 import { CARDS, CARD_SLUGS, CS_GROUPS, CSSET_TABS, SECTIONS, SETS, VIEW_TABS, cardDate, characters, groupRank, popKey, tilesFor, type Tile } from "./catalog";
 import { eventSections } from "./legacy";
+import { eventGroups } from "./eventGroups";
 
 export type Pack = { name: string; meta: string; cards: string[] };
 export type Folder = {
@@ -19,6 +20,8 @@ export type Folder = {
   extra?: Pack;
   /** Show the variant line under each card. */
   ranked?: boolean;
+  /** Shown in place of "N cards" on the folder's heading. */
+  countLabel?: string;
   /** Links shown under the folder: the folder's own page, and the page listing the rest of its group. */
   links?: { href: string; label: string; primary?: boolean }[];
 };
@@ -177,8 +180,10 @@ export function characterModel(): SectionModel {
     ch.extra.forEach((id) => ids.add(id));
     return {
       name: ch.name, blurb: ch.blurb || undefined, cards: ch.ranked, date: null, ranked: true,
+      // The same two numbers the home page shows: every card of the character, and how many are championship cards.
+      countLabel: ch.extra.length ? `${ch.ranked.length + ch.extra.length} cards · ${ch.ranked.length} championship` : undefined,
       note: !ch.ranked.length ? "No championship cards with a documented population yet." : undefined,
-      extra: ch.extra.length ? { name: "Main Series and Iconic Promos", meta: "Booster pulls and handed-out promos, rarest tier first. Bandai publishes no count for these.", cards: ch.extra } : undefined,
+      extra: ch.extra.length ? { name: "Main series and Iconic promos", meta: "Booster pulls and handed-out promos, rarest tier first. Bandai publishes no count for these.", cards: ch.extra } : undefined,
     };
   });
   return {
@@ -208,10 +213,10 @@ export function eventModel(): SectionModel {
     const cards = slugs.map((slug) => bySlug.get(slug)).filter((id): id is string => !!id && !!CARDS[id] && (!only || only.includes(CARDS[id].place ?? "")));
     cards.forEach((id) => ids.add(id));
     return {
-      name: s.preview.name, group: `${s.title} (${s.items.length})`, cards, date: null,
+      name: s.preview.name, group: `${s.title} (${eventGroups(s).total})`, cards, date: null,
       links: [
-        ...(s.items.length > 1 ? [{ href: `/events/${s.slug}/`, label: `See more ${s.more}`, primary: true }] : []),
-        { href: s.preview.href, label: "Open this set's page" },
+        ...(eventGroups(s).total > 1 ? [{ href: `/events/${s.slug}/`, label: `All ${s.title} sets`, primary: true }] : []),
+        { href: s.preview.href, label: "View this set" },
       ],
     };
   });

@@ -15,12 +15,12 @@ export function GET() {
     const hay = [c.name, c.alias, c.artist, num, c.place, c.variant, c.fromSet, c.placement, c.kind, seasons.join(" "), labels.join(" "), TAB_NAMES[tab], num.replace(/-/g, ""), num.replace(/-/g, " ")]
       .filter(Boolean).join(" ").toLowerCase();
     const k = popKey(c);
-    return { n: c.name, no: num, t: c.place ?? "", h: cardHref(id), i: c.image ?? "", p: popText(c), k: Number.isFinite(k) ? k : null, fs: c.fromSet ?? "", se: seasons[0] ?? "", hay };
+    return { n: c.name, no: num, t: c.place ?? "", h: cardHref(id), i: c.image ?? "", p: popText(c), k: Number.isFinite(k) ? k : null, fs: c.fromSet ?? "", se: seasons[0] ?? "", st: c.fromSet || seasons[0] ? "" : String(c.set ?? "").split(" — ")[0], hay };
   }).filter((c) => c.h).sort((a, b) => (a.k ?? Infinity) - (b.k ?? Infinity) || a.n.localeCompare(b.n));
 
   const chars = characters().map((ch) => {
     const cat = SECTIONS.characters.categories.find((c) => c.name === ch.name);
-    return { name: ch.name, count: ch.ranked.length, cover: CARDS[ch.ranked.find((id) => CARDS[id].image) ?? ""]?.image ?? "", alias: (cat?.match ?? "").toLowerCase().replace(/[\^$\\()?|]/g, " ") };
+    return { name: ch.name, count: ch.ranked.length, total: ch.ranked.length + ch.extra.length, cover: CARDS[[...ch.ranked, ...ch.extra].find((id) => CARDS[id].image) ?? ""]?.image ?? "", alias: (cat?.match ?? "").toLowerCase().replace(/[\^$\\()?|]/g, " ") };
   });
   const ills = (SECTIONS.illustrators?.categories ?? []).map((c) => ({ name: c.name, count: c.cards.length, cover: CARDS[c.cards.find((id) => CARDS[id]?.image) ?? ""]?.image ?? "" }));
 
@@ -30,7 +30,7 @@ export function GET() {
     const s = SECTIONS[tab];
     if (s.dynamic || !TAB_SLUG[tab]) continue;
     const tabName = TAB_NAMES[tab] ?? tab;
-    const base = `/s/${TAB_SLUG[tab]}/`;
+    const base = tab === "illustrators" ? "/illustrators/" : `/s/${TAB_SLUG[tab]}/`;
     const alias = TAB_ALIASES[tab] ?? "";
     for (const cat of s.categories) {
       folders.push({ kind: "season", key: "", title: cat.name, count: cat.cards.length, cover: cover(cat.cards), hay: `${tabName} ${alias} ${cat.name}`.toLowerCase(), sub: `${tabName} · season folder`, href: `${base}?view=season&open=${encodeURIComponent(cat.name)}` });

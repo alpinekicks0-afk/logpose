@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { rarest, rarestMore } from "@/lib/home";
 import { CARDS, cardDate } from "@/lib/catalog";
+import { popHint } from "@/lib/site";
 // The year the card was handed out, shown beside its name.
 const year = (id: string) => { const d = cardDate(CARDS[id]); return d === null ? "" : String(new Date(d).getUTCFullYear()); };
 // World Finals cards say so in full: "WF" in a card number is spelled out, and the others get it added.
@@ -20,8 +21,8 @@ const rows = (grow ? rarestMore : rarest.slice(0, n)).map((c, i) => ({ c, i, ext
     <a href={`/card/${c.slug}/`} hidden={extra} data-rarest-extra={extra ? "" : undefined} class:list={["grid grid-cols-[22px_32px_1fr_auto] items-center gap-3 rounded-xl px-3 py-2 hover:bg-muted", !extra && i >= 3 && "max-sm:hidden"]}>
       <i class="num text-xs not-italic text-subtle">{i + 1}</i>
       <img src={`/${c.image}`} alt="" loading="lazy" class="h-[45px] w-8 rounded object-cover ring-1 ring-border" />
-      <div class="min-w-0"><b class="block truncate font-medium">{c.name}{year(c.id) && ` · ${year(c.id)}`}</b><small class="text-xs text-subtle"><span class="num">{number(c)}</span>{addWorld(c) && " · World Final"} · {c.tier}</small></div>
-      <em class="num text-sm font-medium not-italic">{c.pop}</em>
+      <div class="min-w-0"><b class="block truncate font-medium">{c.name}{year(c.id) && ` · ${year(c.id)}`}</b><small class="text-[12.5px] text-muted-foreground"><span class="num">{number(c)}</span>{addWorld(c) && " · World Final"} · {c.tier}</small></div>
+      <em class="num text-sm font-medium not-italic" title={popHint(c.pop)}>{c.pop}</em>
     </a>
   ))}
 </section>

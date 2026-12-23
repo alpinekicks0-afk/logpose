@@ -356,7 +356,7 @@
   //       artists (optional): true adds the "Illustrator" dropdown, listing every credited illustrator.
   function cardList(opts) {
     var st = { items: [], filter: "", artist: "", editing: false, dirty: false, stacking: !!(opts.stack && opts.stack.on), open: {} };
-    var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by island" });
+    var chips = h("div", { class: "lpa-chips", role: "group", "aria-label": "Filter by series" });
     var artistSel = h("select", { id: "lpa-artist", "aria-label": "Filter by illustrator" });
     var artistRow = h("label", { class: "lpa-artist", hidden: true }, h("span", { text: "Illustrator" }), artistSel);
     artistSel.addEventListener("change", function () { st.artist = artistSel.value; drawGrid(); });

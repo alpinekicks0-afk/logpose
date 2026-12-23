@@ -1,8 +1,37 @@
 ---
 // A row that scrolls sideways. Give each child its own width.
+// The edges fade where there is more to see, and arrow buttons step through it; no scrollbar is drawn.
+const arrow = "absolute top-[52px] z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-input bg-[#141414] text-foreground shadow-[0_6px_18px_rgba(0,0,0,.6)] transition-opacity hover:bg-[#1f1f1f] disabled:pointer-events-none disabled:opacity-0 sm:grid";
 ---
-<div class="row -mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6"><slot /></div>
+<div class="row-wrap relative -mx-4 sm:-mx-6" data-row>
+  <div class="row no-scrollbar flex snap-x gap-3.5 overflow-x-auto px-4 pb-1 sm:px-6"><slot /></div>
+  <button type="button" class:list={[arrow, "left-2"]} data-row-prev aria-label="Scroll back" disabled><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  <button type="button" class:list={[arrow, "right-2"]} data-row-next aria-label="Scroll forward"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
 <style>
-  .row { scrollbar-width: thin; scrollbar-color: #2a2a2a transparent; }
   .row > :global(*) { flex-shrink: 0; scroll-snap-align: start; }
+  .row { scroll-padding-inline: 24px; }
+  .row-wrap::before, .row-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; width: 44px; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .15s; }
+  .row-wrap::before { left: 0; background: linear-gradient(to right, var(--background), transparent); }
+  .row-wrap::after { right: 0; background: linear-gradient(to left, var(--background), transparent); }
+  .row-wrap[data-more-left]::before, .row-wrap[data-more-right]::after { opacity: 1; }
 </style>
+<script>
+  for (const wrap of document.querySelectorAll<HTMLElement>("[data-row]")) {
+    const row = wrap.querySelector<HTMLElement>(".row")!;
+    const prev = wrap.querySelector<HTMLButtonElement>("[data-row-prev]")!, next = wrap.querySelector<HTMLButtonElement>("[data-row-next]")!;
+    const update = () => {
+      const left = row.scrollLeft > 4, right = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+      wrap.toggleAttribute("data-more-left", left);
+      wrap.toggleAttribute("data-more-right", right);
+      prev.disabled = !left;
+      next.disabled = !right;
+    };
+    const step = (dir: number) => row.scrollBy({ left: dir * Math.max(240, row.clientWidth * 0.8), behavior: "smooth" });
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    row.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  }
+</script>

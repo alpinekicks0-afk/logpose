@@ -4,112 +4,48 @@
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import { eventCards, eventSections } from "@/lib/legacy";
+import { eventGroups } from "@/lib/eventGroups";
 
 export function getStaticPaths() {
   return eventSections().sections.map((s) => ({ params: { section: s.slug }, props: { s } }));
 }
 const { s } = Astro.props;
-const description = `${s.title} on Log Pose: all ${s.items.length} pages, each with its cards and their documented population.`;
-type SetRow = { name: string; note: string; href?: string; cards: ReturnType<typeof eventCards> };
-let sets: SetRow[] = s.items.map((i) => ({ ...i, cards: eventCards(i.href) }));
-// Oldest first on every page, so the first sets stay at the top as new ones are added below.
-const year = (x: SetRow) => Number(x.name.match(/\b20\d\d\b/)?.[0] ?? 9999);
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const month = (x: SetRow) => Math.min(99, ...(x.name.toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g) ?? []).map((m) => MONTHS.indexOf(m)));
-if (s.slug === "treasure-cups" || s.slug === "world-finals") sets.reverse();
-if (s.slug === "special-tournaments") sets = sets.map((x, i) => ({ x, i })).sort((a, b) => year(a.x) - year(b.x) || month(a.x) - month(b.x) || a.i - b.i).map((o) => o.x);
-if (s.slug === "regionals") {
-  // The season and wave pages arrive newest first; the card sets after them are already oldest first.
-  const waves = sets.filter((x) => x.name.startsWith("Championship"));
-  sets = [...waves.reverse(), ...sets.filter((x) => !x.name.startsWith("Championship"))];
-}
-const PODIUM = ["Champion", "2nd Place", "3rd Place"];
-const count = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
-type Group = { title?: string; sets: SetRow[] };
-let groups: Group[] = [{ sets }];
-if (s.slug === "world-finals") {
-  // Each World Final's three podium trophies are a set of their own; the DON!! cards from all of them make one more.
-  const dons = sets.flatMap((x) => x.cards.filter((c) => !PODIUM.includes(c.tier)));
-  sets = sets.map((x) => {
-    const cards = x.cards.filter((c) => PODIUM.includes(c.tier));
-    return { ...x, cards, note: count(cards.length) };
-  });
-  if (dons.length) sets.push({ name: "World Final DON!! cards", note: count(dons.length), cards: dons });
-  groups = [{ sets }];
-}
-if (s.slug === "national-finals") {
-  // A page that mixes tiers is a whole Finals event: only its trophy cards are shown, as that event's podium set.
-  // Every other page is one prize pack, filed by the tier of its cards.
-  const PACKS: [string, string][] = [
-    ["Champion", "Champion packs"],
-    ["Textured Finalist Pack", "Textured finalist packs"],
-    ["Top 16", "Top player finalist packs"],
-    ["Top Player Pack", "Top player packs"],
-  ];
-  const TROPHY = PODIUM;
-  const isEvent = (x: SetRow) => new Set(x.cards.map((c) => c.tier)).size > 1;
-  const inPacks = new Set(sets.filter((x) => !isEvent(x)).flatMap((x) => x.cards.map((c) => c.href)));
-  const events = sets.filter(isEvent).reverse();
-  const podium = events.map((x) => {
-    const cards = x.cards
-      .filter((c) => TROPHY.includes(c.tier) && !inPacks.has(c.href))
-      .sort((a, b) => TROPHY.indexOf(a.tier) - TROPHY.indexOf(b.tier));
-    return { ...x, cards, note: count(cards.length) };
-  });
-  // Two Finals seasons that gave out the very same trophies are one podium set, named for the whole period.
-  const PERIOD: Record<string, string> = {
-    "Championship 25-26": "August 2025–February 2026",
-    "Championship 2024": "September 2024–January 2025",
-  };
-  const merged: SetRow[] = [];
-  for (const x of podium) {
-    const key = x.cards.map((c) => c.href).join("|");
-    const same = merged.find((m) => m.cards.map((c) => c.href).join("|") === key);
-    if (!same) { merged.push({ ...x }); continue; }
-    const season = x.name.split(" · ")[0];
-    same.name = PERIOD[season] ? `${season} · Finals (${PERIOD[season]})` : `${season} · Finals, all seasons`;
-    same.href = undefined;
-  }
-  groups = [
-    { title: "Podium cards", sets: merged },
-    ...PACKS.map(([tier, title]) => ({ title, sets: sets.filter((x) => !isEvent(x) && x.cards[0]?.tier === tier) })),
-  ].filter((g) => g.sets.length);
-  // The Top 8 jumbo cards are not podium trophies: they sit together in a section of their own, last.
-  const jumbos = events.flatMap((x) => x.cards.filter((c) => /\(Jumbo Card/.test(c.name)));
-  if (jumbos.length) groups.push({ title: "Jumbo cards", sets: [{ name: "National Finals jumbo cards", note: count(jumbos.length), cards: jumbos }] });
-  const rest = sets.filter((x) => !isEvent(x) && !PACKS.some(([tier]) => x.cards[0]?.tier === tier));
-  if (rest.length) groups.push({ title: "Other sets", sets: rest });
-}
-if (s.slug === "regionals") {
-  // The season and wave pages mix every prize. Their champion and finalist cards already have card-set pages of
-  // their own, so a wave shows only what is left: its main prizing (Top 8 / 16 / 32 / 64).
-  const isWave = (x: SetRow) => x.name.startsWith("Championship");
-  const inSets = new Set(sets.filter((x) => !isWave(x)).flatMap((x) => x.cards.map((c) => c.href)));
-  const main = sets.filter(isWave).map((x) => {
-    const cards = x.cards.filter((c) => !inSets.has(c.href));
-    return { ...x, cards, note: count(cards.length) };
-  }).filter((x) => x.cards.length);
-  const of = (tier: string) => sets.filter((x) => !isWave(x) && x.cards[0]?.tier === tier);
-  const rest = sets.filter((x) => !isWave(x) && !["Champion", "Finalist"].includes(x.cards[0]?.tier ?? ""));
-  groups = [
-    { title: "Regional champion card sets", sets: of("Champion") },
-    { title: "Regional finalist card sets", sets: of("Finalist") },
-    { title: "Main prizing (Top 8 / 16 / 64)", sets: main },
-    { title: "Other sets", sets: rest },
-  ].filter((g) => g.sets.length);
-}
-const total = groups.reduce((n, g) => n + g.sets.length, 0);
+const { groups, total } = eventGroups(s);
+// Filters offered above the list: the year in a set's name, and whether it was an online or offline event.
+const yearOf = (name: string) => name.match(/\b20\d\d\b/)?.[0] ?? (name.match(/\b(\d\d)-\d\d\b/) ? "20" + name.match(/\b(\d\d)-\d\d\b/)![1] : "");
+const modeOf = (name: string) => (/\bonline\b/i.test(name) ? "online" : /\boffline\b/i.test(name) ? "offline" : "");
+const allSets = groups.flatMap((g) => g.sets);
+const years = [...new Set(allSets.map((x) => yearOf(x.name)).filter(Boolean))].sort();
+const modes = [...new Set(allSets.map((x) => modeOf(x.name)).filter(Boolean))].sort().reverse();
+const chip = "h-8 rounded-full border border-input px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
 ---
-<Base title={`${s.title} | Log Pose`} description={description} canonical={`https://logpose.cards/events/${s.slug}/`}>
-  <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Events", href: "/events/" }, { label: s.title }]} title={s.title}>
+<Base title={`${s.title} chase sets | Log Pose`} description={`${s.title} on Log Pose: all ${total} sets, each with its cards and their documented population.`} canonical={`https://logpose.cards/events/${s.slug}/`}>
+  <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Chase sets", href: "/events/" }, { label: s.title }]} title={s.title}>
     <p class="mt-2 max-w-[76ch] text-muted-foreground">All {total} sets in this section, each with its cards. Open a set or a card for the documented population.</p>
   </PageHeader>
+  {(years.length > 1 || modes.length > 1) && (
+    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5" data-set-filters>
+      {years.length > 1 && (
+        <div class="flex flex-wrap items-center gap-1.5"><span class="label-caps mr-1">Year</span>
+          <button type="button" class={chip} data-filter="year" data-value="" aria-pressed="true">All</button>
+          {years.map((y) => <button type="button" class={chip} data-filter="year" data-value={y} aria-pressed="false">{y}</button>)}
+        </div>
+      )}
+      {modes.length > 1 && (
+        <div class="flex flex-wrap items-center gap-1.5"><span class="label-caps mr-1">Event</span>
+          <button type="button" class={chip} data-filter="mode" data-value="" aria-pressed="true">All</button>
+          {modes.map((m) => <button type="button" class={chip} data-filter="mode" data-value={m} aria-pressed="false">{m === "online" ? "Online" : "Offline"}</button>)}
+        </div>
+      )}
+      <span class="num text-[13px] text-subtle" data-set-count></span>
+    </div>
+  )}
   {groups.map((g) => (
-  <section class={g.title ? "mt-8" : "mt-6"}>
+  <section class={g.title ? "mt-8" : "mt-6"} data-set-group>
   {g.title && <h2 class="label-caps mb-3">{g.title} ({g.sets.length})</h2>}
   <ul class="grid gap-2.5 sm:grid-cols-2">
     {g.sets.map((set) => (
-      <li class="min-w-0 rounded-2xl border border-border bg-card">
+      <li class="min-w-0 rounded-2xl border border-border bg-card" data-set data-year={yearOf(set.name)} data-mode={modeOf(set.name)}>
         {set.href ? (
           <div class="flex items-center gap-3 px-4 pt-3">
             <a href={set.href} class="min-w-0 flex-1 text-sm font-semibold leading-snug tracking-[-0.01em] hover:underline line-clamp-2">{set.name}</a>
@@ -127,10 +63,10 @@ const total = groups.reduce((n, g) => n + g.sets.length, 0);
           <ul class="flex gap-1.5 overflow-x-auto px-4 pb-3 pt-2">
             {set.cards.map((c) => (
               <li class="shrink-0">
-                <a href={c.href} class="block transition-opacity hover:opacity-80" title={`${c.name} ${c.number} · ${c.tier} · ${c.pop}`}>
+                <a href={c.href} class="block transition-opacity hover:opacity-80" title={`${c.name} ${c.number} · ${c.tier} · ${c.pop}`} data-preview={c.image ? `/${c.image}` : undefined}>
                   {c.image
-                    ? <img src={`/${c.image}`} alt={`${c.name} ${c.number}`} width="36" height="50" loading="lazy" decoding="async" class="h-[50px] w-9 rounded-[3px] object-cover ring-1 ring-border" />
-                    : <span class="block h-[50px] w-9 rounded-[3px] bg-white/[0.04] ring-1 ring-border"></span>}
+                    ? <img src={`/${c.image}`} alt={`${c.name} ${c.number}`} width="46" height="64" loading="lazy" decoding="async" class="h-16 w-[46px] rounded-[4px] object-cover ring-1 ring-border" />
+                    : <span class="block h-16 w-[46px] rounded-[4px] bg-white/[0.04] ring-1 ring-border"></span>}
                 </a>
               </li>
             ))}
@@ -142,3 +78,45 @@ const total = groups.reduce((n, g) => n + g.sets.length, 0);
   </section>
   ))}
 </Base>
+
+<script>
+  // Year and online/offline filters: hide the sets that do not match, and any heading left with none.
+  const bar = document.querySelector<HTMLElement>("[data-set-filters]");
+  if (bar) {
+    const pick: Record<string, string> = { year: "", mode: "" };
+    const apply = () => {
+      let shown = 0;
+      for (const li of document.querySelectorAll<HTMLElement>("[data-set]")) {
+        const ok = (!pick.year || li.dataset.year === pick.year) && (!pick.mode || li.dataset.mode === pick.mode);
+        li.hidden = !ok;
+        if (ok) shown++;
+      }
+      for (const g of document.querySelectorAll<HTMLElement>("[data-set-group]")) g.hidden = !g.querySelector("[data-set]:not([hidden])");
+      const count = bar.querySelector("[data-set-count]");
+      if (count) count.textContent = pick.year || pick.mode ? `${shown} ${shown === 1 ? "set" : "sets"}` : "";
+    };
+    bar.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
+      if (!b) return;
+      pick[b.dataset.filter!] = b.dataset.value ?? "";
+      for (const o of bar.querySelectorAll<HTMLElement>(`[data-filter="${b.dataset.filter}"]`)) o.setAttribute("aria-pressed", String(o === b));
+      apply();
+    });
+  }
+  // A larger look at a card while the pointer rests on its small picture.
+  if (window.matchMedia("(hover: hover)").matches) {
+    const big = document.createElement("img");
+    big.alt = "";
+    big.className = "pointer-events-none fixed z-50 hidden w-[200px] rounded-[10px] shadow-[0_20px_50px_rgba(0,0,0,.8)] ring-1 ring-border";
+    document.body.append(big);
+    document.addEventListener("mouseover", (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>("[data-preview]");
+      if (!a) { big.classList.add("hidden"); return; }
+      const r = a.getBoundingClientRect();
+      big.src = a.dataset.preview!;
+      big.style.left = Math.max(8, Math.min(window.innerWidth - 208, r.left + r.width / 2 - 100)) + "px";
+      big.style.top = (r.top > 300 ? r.top - 288 : r.bottom + 8) + "px";
+      big.classList.remove("hidden");
+    });
+  }
+</script>

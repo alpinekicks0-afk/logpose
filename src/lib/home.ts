@@ -44,7 +44,7 @@ const characterPage = (name: string) => {
   return fs.existsSync(path.resolve("public", "character", slug, "index.html")) ? `/character/${slug}/` : "/characters/";
 };
 export const people = characters()
-  .map((ch) => ({ name: ch.name, href: characterPage(ch.name), total: ch.ranked.length + ch.extra.length, card: [...ch.ranked, ...ch.extra].map((id) => byId.get(id)).find((c) => c?.image) }))
+  .map((ch) => ({ name: ch.name, href: characterPage(ch.name), total: ch.ranked.length + ch.extra.length, champ: ch.ranked.length, card: [...ch.ranked, ...ch.extra].map((id) => byId.get(id)).find((c) => c?.image) }))
   .filter((p): p is typeof p & { card: CardLite } => !!p.card)
   .sort((a, b) => b.total - a.total);
 
@@ -54,8 +54,8 @@ const artists = [...artistMap].map(([name, list]) => ({ name, total: list.length
 
 /** The parts of the catalog that are not championship prize cards, and other ways to browse it. */
 export const beyond = [
-  { title: "Main Series", href: sectionHref("mainsets"), count: `${seriesOf("mainsets").total} cards`, text: "The chase cards of every booster: SPs, manga rares and treasure rares, set by set.", fan: seriesOf("mainsets").fan },
-  { title: "Iconic Promos", href: sectionHref("promos"), count: `${seriesOf("promos").total} cards`, text: "The promos collectors talk about, from anniversary cards to brand collaborations.", fan: seriesOf("promos").fan },
+  { title: "Main series", href: sectionHref("mainsets"), count: `${seriesOf("mainsets").total} cards`, text: "The chase cards of every booster: SPs, manga rares and treasure rares, set by set.", fan: seriesOf("mainsets").fan },
+  { title: "Iconic promos", href: sectionHref("promos"), count: `${seriesOf("promos").total} cards`, text: "The promos collectors talk about, from anniversary cards to brand collaborations.", fan: seriesOf("promos").fan },
   { title: "Characters", href: "/characters/", count: `${people.length} characters`, text: "Every tracked card of a character in one place, from Luffy down.", fan: people.slice(0, 3).map((p) => p.card) },
-  { title: "Illustrators", href: "/s/illustrators/", count: `${artists.length} illustrators`, text: "Cards grouped by the artist credited for the exact printing.", fan: artists[0]?.fan ?? [] },
+  { title: "Illustrators", href: "/illustrators/", count: `${artists.length} illustrators`, text: "Cards grouped by the artist credited for the exact printing.", fan: artists[0]?.fan ?? [] },
 ];

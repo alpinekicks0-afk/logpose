@@ -7,9 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TileGrid } from "@/components/Tile";
 import { allPaths, readCard, readPage, type Crumb } from "@/lib/legacy";
 import {
-  CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, MS_TIER, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG, sectionHref,
-  artistNames, cardHref, played, popKey, popText, tabOf, tilesFor, totals,
+  CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG, sectionHref,
+  SECTIONS, artistNames, cardHref, isExact, played, popKey, popText, tabOf, tilesFor, totals,
 } from "@/lib/catalog";
+import { popHint } from "@/lib/site";
 import { STORIES } from "@/lib/stories";
 
 // One card. Its main page shows the card, its story and its listings; the full
@@ -43,7 +44,13 @@ const isMS = id.startsWith("ms-");
 const sheet = c.kind === "sheet";
 const unpublished = popKey(c) === Infinity && !c.popOverride;
 const pop = popText(c);
-const popLabel = c.popOverride ? "Documented population" : unpublished ? (isMS ? "Print run" : "Population unpublished") : c.packs ? (t.ongoing ? "Expected copies so far" : "Expected copies") : t.ongoing ? "Documented so far" : "Documented population";
+// One name for the figure everywhere: documented copies. An estimate and an unfinished season say so beside it.
+const popLabel = c.popOverride ? "Documented copies" : unpublished ? (isMS ? "Print run" : "No published count") : c.packs ? (t.ongoing ? "Documented copies so far (estimate)" : "Documented copies (estimate)") : t.ongoing ? "Documented copies so far" : "Documented copies";
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+// The cards before and after this one in its section, in the section's own order.
+const order = [...new Set((SECTIONS[tab]?.categories ?? []).flatMap((x) => x.cards ?? []).filter((k) => CARDS[k] && (CARD_SLUGS[k] || CARDS[k].kind === "sheet")))];
+const at = order.indexOf(id);
+const prev = at > 0 ? order[at - 1] : null, next = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
 const fmt = (n: number) => n.toLocaleString("en-US");
 const approx = c.packs ? "≈" : "";
 const releaseYear = (String(MS_RELEASE[c.mainset ?? ""] ?? "").match(/\d{4}/) ?? ["—"])[0];
@@ -51,7 +58,7 @@ const releaseYear = (String(MS_RELEASE[c.mainset ?? ""] ?? "").match(/\d{4}/) ??
 const facts: [string, string][] = isMS
   ? [
       ["Card number", c.number], ["Set", c.set ?? ""], ["Print year", releaseYear], ["Released", MS_RELEASE[c.mainset ?? ""] ?? "—"],
-      ["Rarity", MS_TIER[c.place ?? ""] ?? c.place ?? ""], ["How to get it", String(c.placement ?? "").replace(" (no published print run)", "")],
+      ["Rarity", c.place ?? ""], ["How to get it", String(c.placement ?? "").replace(" (no published print run)", "")],
       ["Illustrator", c.artist ?? ""],
     ]
   : [
@@ -63,7 +70,7 @@ const countFacts: [string, string][] = isMS ? [] : [
   ...(c.packs ? [["Packs handed out", `${fmt(t.ongoing ? t.packsToDate : t.packsAll)} (${c.cardsPerPack} card${(c.cardsPerPack ?? 1) > 1 ? "s" : ""} per pack, ${c.types} types)`] as [string, string]] : []),
   // A card pulled from a boxed product was never handed out at events: show the box counts instead.
   ...(c.pulled ? [["Boxes made", fmt(c.pulled.boxes)], ["Boxes containing this card", fmt(c.pulled.withCard)]] as [string, string][] : []),
-  ...(c.pulled ? [] : [["Events distributing it", `${t.ongoing ? `${t.eventsToDate} played of ${t.events}` : t.events}${t.unknown ? " + channels with no published count" : ""}`] as [string, string]]),
+  ...(c.pulled ? [] : [["Events distributing it", (t.events ? `${t.ongoing ? `${t.eventsToDate} played of ${t.events}` : t.events}${t.unknown ? " + channels with no published count" : ""}` : t.unknown ? "Channels with no published count" : "0")] as [string, string]]),
 ];
 
 // The event table: one block per event series, with a subtotal per region.
@@ -82,7 +89,7 @@ for (const d of isMS ? [] : c.dist ?? []) {
   }
   if (!s.events.length && s.count) {
     rows.push({ kind: "note", text: [s.type, s.region, s.countNote, s.period].filter(Boolean).join(" · "), copies: String(d.perEvent), src: srcNum(s.src) });
-    rows.push({ kind: "strong", text: `${s.label} — ${s.count} events × ${d.perEvent}`, copies: fmt(s.count * d.perEvent) });
+    rows.push({ kind: "strong", text: `${s.label} — ${s.count} event${s.count === 1 ? "" : "s"} × ${d.perEvent}`, copies: fmt(s.count * d.perEvent) });
     continue;
   }
   for (const r of REGIONS) {
@@ -94,15 +101,26 @@ for (const d of isMS ? [] : c.dist ?? []) {
     }
     rows.push({ kind: "sub", text: `${r} subtotal — ${evs.length} event${evs.length === 1 ? "" : "s"} × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(evs.length * d.perEvent) : "n/a" });
   }
-  rows.push({ kind: "strong", text: `${s.label} — ${s.events.length} events × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(s.events.length * d.perEvent) : "n/a" });
+  rows.push({ kind: "strong", text: `${s.label} — ${s.events.length} event${s.events.length === 1 ? "" : "s"} × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(s.events.length * d.perEvent) : "n/a" });
 }
 const noCount = c.uncountable || (t.unknown && !t.events);
 const totalRows: [string, string][] = isMS ? [] : noCount
   ? [["Documented total — no published count (see notes)", "unpublished"]]
   : t.ongoing
-    ? [[`${c.packs ? "Packs" : "Distributed"} to date — ${t.eventsToDate} of ${t.events} scheduled events played`, fmt(c.packs ? t.packsToDate : t.toDate)], [`Projected end of season — ${t.events} events`, fmt(c.packs ? t.packsAll : t.all) + (c.packs ? " packs" : "")]]
-    : [[`Documented ${c.packs ? "packs" : "total"} — ${t.events} events`, fmt(c.packs ? t.packsAll : t.all)]];
+    ? [[`${c.packs ? "Packs" : "Distributed"} to date — ${t.eventsToDate} of ${plural(t.events, "scheduled event")} played`, fmt(c.packs ? t.packsToDate : t.toDate)], [`Projected end of season — ${plural(t.events, "event")}`, fmt(c.packs ? t.packsAll : t.all) + (c.packs ? " packs" : "")]]
+    : [[`Documented ${c.packs ? "packs" : "total"} — ${plural(t.events, "event")}`, fmt(c.packs ? t.packsAll : t.all)]];
 if (c.packs && !noCount) totalRows.push([`Expected copies of this card — ${fmt(t.ongoing ? t.packsToDate : t.packsAll)} packs × ${c.cardsPerPack} card${(c.cardsPerPack ?? 1) > 1 ? "s" : ""} per pack ÷ ${c.types} card types`, `≈${fmt(t.ongoing ? t.toDate : t.all)}`]);
+
+// A card whose count is one line (no dated events to list) gets a short summary, not a table of empty columns.
+const head = rows.find((r) => r.kind === "head"), noteRow = rows.find((r) => r.kind === "note");
+const simple: [string, string][] | null = !rows.some((r) => r.kind === "event") && rows.filter((r) => r.kind === "head").length === 1 && head
+  ? [
+      ["Awarded at", `${head.text ?? ""} ${head.src ?? ""}`.trim()],
+      ...(noteRow?.text ? [["Details", noteRow.text] as [string, string]] : []),
+      ...(noteRow?.copies ? [[c.packs ? "Packs per event" : "Copies per event", noteRow.copies] as [string, string]] : []),
+      ...totalRows.map(([k, v]) => [k, v] as [string, string]),
+    ]
+  : null;
 
 // "[key]" tokens in a note point at this page's numbered sources.
 const cite = (text: string) => text.replace(/\[([a-z0-9]+)\]/g, (m, k) => (SRC[k] ? srcNum(k) || m : m));
@@ -149,7 +167,7 @@ const hasSources = (!isMS && (c.gaps ?? []).length > 0) || sources.length > 0 ||
 const self = `/card/${slug}/`;
 const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-input px-4 text-[13.5px] font-medium transition-colors hover:bg-white/[0.08]";
 ---
-<Base title={dataPage ? `${c.name} ${c.number}: full data | Log Pose` : title} description={description} canonical={canonical} noindex={dataPage} metas={dataPage ? [] : page?.metas} jsonld={dataPage ? [] : page?.jsonld}>
+<Base title={dataPage ? `${title.replace(/ \| Log Pose$/, "")}: full data | Log Pose` : title} description={description} canonical={canonical} noindex={dataPage} metas={dataPage ? [] : page?.metas} jsonld={dataPage ? [] : page?.jsonld}>
   <PageHeader crumbs={dataPage ? [...crumbs.slice(0, -1), { label: c.number, href: self }, { label: "Full data" }] : crumbs} />
 
   {dataPage ? (
@@ -163,10 +181,10 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
     </div>
   ) : (
   <div class="grid grid-cols-12 gap-3.5 pt-4" data-lp-card={id}>
-    <Card className={`${box} col-span-12 grid place-items-center bg-[radial-gradient(80%_60%_at_50%_40%,#232323,#101010)] p-6 md:col-span-4 md:row-span-2`}>
+    <Card className={`${box} col-span-12 grid place-items-center bg-[radial-gradient(80%_60%_at_50%_40%,#232323,#101010)] p-6 md:col-span-4 ${c.image ? "md:row-span-2" : "md:self-start"}`}>
       {c.image
         ? <img src={`/${c.image}`} alt={`${c.name} ${c.number} ${c.place ?? ""}`.trim()} width="630" height={sheet ? 788 : 880} fetchpriority="high" class:list={["h-auto w-full max-w-[300px] shadow-[0_30px_60px_rgba(0,0,0,.7)] md:max-w-none", sheet ? "rounded-xl" : "rounded-[5%/3.6%]"]} />
-        : <div class="grid aspect-[63/88] w-full place-items-center rounded-xl bg-muted text-subtle">No image yet</div>}
+        : <div class="grid h-40 w-full place-items-center rounded-xl border border-dashed border-border text-[13px] text-subtle">No image yet</div>}
     </Card>
 
     <Card className={`${box} col-span-12 p-6 md:col-span-5`}>
@@ -189,13 +207,14 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
     <Card className={`${box} col-span-12 justify-between gap-6 p-6 md:col-span-3`}>
       <span class={caps}>{popLabel}</span>
       <div>
-        <div class:list={["num font-semibold leading-none tracking-[-0.04em]", unpublished ? "text-[26px] text-muted-foreground" : "text-[52px]"]}>{unpublished ? "Unpublished" : pop}</div>
-        <small class="mt-2 block text-xs text-subtle">{unpublished ? "The printing is confirmed, but no print run was published" : isMS ? "As stated for this printing" : "The “+” marks a floor: only copies Bandai's pages let us count"}</small>
+        <div class:list={["num font-semibold leading-none tracking-[-0.04em]", unpublished ? "text-[26px] text-muted-foreground" : "text-[52px]"]} title={popHint(pop)}>{unpublished ? "Unpublished" : pop}</div>
+        <small class="mt-2 block text-xs text-subtle">{unpublished ? "The printing is confirmed, but no print run was published" : isMS ? "As stated for this printing" : isExact(c) ? "An exact count: the placement says how many exist" : pop.includes("+") ? "At least this many. More may exist that can't be counted" : "Counted from Bandai's published pages"}{!unpublished && <> · <a class="underline underline-offset-2 hover:text-foreground" href="/glossary/">what the symbols mean</a></>}</small>
       </div>
     </Card>
 
     <Card className={`${box} col-span-12 p-6 md:col-span-8`}>
-      <span class={caps}>About this card</span>
+      <span class={caps}>{sheet ? "About this sheet" : "About this card"}</span>
+      {sheet && <p class="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-neutral-300">An uncut sheet is a full printed sheet before the cards are cut apart.</p>}
       <p class="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-neutral-300">{aboutLead}</p>
       {aboutMore && (
         <div data-more>
@@ -226,16 +245,11 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
         </div>
       </details>
     )}
-    {hasPage && (
-      <Card className={`${box} p-6`}>
-        <span class={caps}>For sale</span>
-        <div class="lp-listings mt-2" data-card={id}><p class="text-muted-foreground">Looking to buy or sell this card? See the <a class={link} href="/marketplace/">Marketplace</a>.</p></div>
-      </Card>
-    )}
   </div>
   )}
 
   {!dataPage ? (
+    <>
     <div class="mt-3.5 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[20px] border border-border bg-card p-6">
       {facts.filter(([, v]) => v && v.length < 60).slice(0, 3).map(([k, v]) => (
         <div class="min-w-0"><span class={caps}>{k}</span><p class="mt-1 truncate text-[14px] font-medium">{v}</p></div>
@@ -243,6 +257,19 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
       <span class="flex-1"></span>
       <a href={`${self}data/`} class={pill + " bg-foreground text-background hover:bg-foreground/90"}>Full data and sources →</a>
     </div>
+    {hasPage && (
+      <Card className={`${box} mt-3.5 p-6`}>
+        <span class={caps}>For sale</span>
+        <div class="lp-listings mt-2" data-card={id}><p class="text-muted-foreground">Looking to buy or sell this card? See the <a class={link} href="/marketplace/">Marketplace</a>.</p></div>
+      </Card>
+    )}
+    {(prev || next) && (
+      <nav aria-label="More cards in this group" class="mt-3.5 flex items-stretch justify-between gap-3.5">
+        {prev ? <a href={cardHref(prev)} class="min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 py-3 hover:border-input"><span class="block text-xs text-subtle">← Previous</span><span class="block truncate text-[14px] font-medium">{CARDS[prev].name} <span class="num text-muted-foreground">{CARDS[prev].number}</span></span></a> : <span class="flex-1"></span>}
+        {next ? <a href={cardHref(next)} class="min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 py-3 text-right hover:border-input"><span class="block text-xs text-subtle">Next →</span><span class="block truncate text-[14px] font-medium">{CARDS[next].name} <span class="num text-muted-foreground">{CARDS[next].number}</span></span></a> : <span class="flex-1"></span>}
+      </nav>
+    )}
+    </>
   ) : (
   <div class="pt-3.5">
     <div class="space-y-2.5">
@@ -280,7 +307,12 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
       <div data-panel="events">
     {!isMS && !c.pulled && (c.dist ?? []).length > 0 && (
       <details class={fold} open>
-        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Every event where this {c.fromSet ? "set" : sheet ? "sheet" : "card"} was awarded</span><span class="num text-xs text-subtle">{t.unknown && !t.events ? "no countable events" : `${t.events} events`}</span></summary>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Every event where this {c.fromSet ? "set" : sheet ? "sheet" : "card"} was awarded</span><span class="num text-xs text-subtle">{t.unknown && !t.events ? "no countable events" : plural(t.events, "event")}</span></summary>
+        {simple ? (
+          <dl class="border-t border-border px-6 py-2 text-[13.5px]">
+            {simple.map(([k, v]) => <div class="flex justify-between gap-6 border-t border-border py-2.5 first:border-t-0"><dt class="text-muted-foreground">{k}</dt><dd class="num text-right font-medium">{v}</dd></div>)}
+          </dl>
+        ) : (
         <div class="overflow-x-auto border-t border-border">
           <table class="w-full min-w-[720px] border-collapse text-[13px]">
             <thead>
@@ -311,6 +343,7 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
             </tbody>
           </table>
         </div>
+        )}
       </details>
     )}
       </div>
@@ -336,7 +369,7 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
             </details>
           )}
           <p class="mt-4 flex flex-wrap gap-2">
-            {names.map((n) => <a href={`/s/illustrators/?open=${encodeURIComponent(n)}`} class="inline-flex h-8 items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08]">Open {n} in Illustrators</a>)}
+            {names.map((n) => <a href={`/illustrators/?open=${encodeURIComponent(n)}`} class="inline-flex h-8 items-center rounded-full border border-input px-3.5 text-[13px] font-medium hover:bg-white/[0.08]">Open {n} in Illustrators</a>)}
           </p>
         </div>
       </details>
@@ -357,7 +390,7 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
       <div data-panel="sources" class="space-y-2.5">
     {!isMS && (c.gaps ?? []).length > 0 && (
       <details class={fold}>
-        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Where the count can't go</span><span class="num text-xs text-subtle">{c.gaps!.length} notes</span></summary>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Where the count can't go</span><span class="num text-xs text-subtle">{plural(c.gaps!.length, "note")}</span></summary>
         <div class="grid gap-x-10 gap-y-5 border-t border-border p-6 md:grid-cols-2">
           {c.gaps!.map((g) => (
             <div>
@@ -371,8 +404,8 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
     )}
 
     {sources.length > 0 && (
-      <details class={fold}>
-        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Proof: every source used on this page</span><span class="num text-xs text-subtle">{sources.length} sources</span></summary>
+      <details class={fold} open>
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Proof: every source used on this page</span><span class="num text-xs text-subtle">{plural(sources.length, "source")}</span></summary>
         <ol class="border-t border-border">
           {sources.map((k, i) => (
             <li class="flex gap-4 border-t border-border px-6 py-4 first:border-t-0">
@@ -423,8 +456,8 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
               <li>
                 <a href={r.href} class="block rounded-2xl border border-border bg-card p-2.5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-input">
                   <div class="aspect-[63/88] overflow-hidden rounded-[9px] bg-muted">{r.image && <img src={r.image} alt="" loading="lazy" decoding="async" class="size-full object-cover" />}</div>
-                  <b class="mt-2.5 block truncate px-0.5 font-medium">{r.name}</b>
-                  <small class="num block truncate px-0.5 pb-0.5 text-xs text-subtle">{r.meta}</small>
+                  <b class="mt-2.5 line-clamp-2 block px-0.5 font-medium leading-snug">{r.name}</b>
+                  <small class="num line-clamp-2 block px-0.5 pb-0.5 text-xs leading-snug text-muted-foreground" title={/unpublished/.test(r.meta) ? "No count: Bandai never published enough to count it" : undefined}>{r.meta.replace(/unpublished/g, "no count")}</small>
                 </a>
               </li>
             ))}

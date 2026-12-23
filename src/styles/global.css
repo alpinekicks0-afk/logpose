@@ -152,7 +152,8 @@
     .prose-lp .fold { display: none; }
     .prose-lp .row-sub { display: block; margin-top: 1px; }
   }
-  .prose-lp .thumb { width: 30px; height: 42px; flex: none; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); background: var(--muted); }
+  .prose-lp .row-from { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted-foreground); white-space: normal; }
+  .prose-lp .thumb { width: 40px; height: 56px; flex: none; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); background: var(--muted); }
 
   /* A long table's remaining rows, opened by the button under it */
   .prose-lp tbody.more-rows tr:first-child td { border-top: 1px solid var(--border); }
@@ -160,6 +161,26 @@
   .prose-lp .more-rows-toggle:hover { color: var(--foreground); background: rgb(255 255 255 / 0.03); }
   .prose-lp .more-rows-toggle svg { transition: transform .15s; }
   .prose-lp .more-rows-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  /* Text pages: a readable line length, starting at the same left edge as the wide pages */
+  .prose-lp.prose-text > * { max-width: 76ch; }
+  /* The folded "About this page" text */
+  .prose-lp details.about { margin: 1em 0; max-width: 76ch; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+  .prose-lp details.about summary { cursor: pointer; padding: 11px 16px; font-size: 14px; font-weight: 500; color: var(--foreground); }
+  .prose-lp details.about p { margin: 0; padding: 0 16px 14px; font-size: 14px; color: var(--muted-foreground); }
+  /* Related pages, as buttons */
+  .prose-lp ul.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.75em 0; padding: 0 !important; list-style: none !important; }
+  .prose-lp ul.links li { margin: 0; }
+  .prose-lp ul.links a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid var(--input); border-radius: 999px; font-size: 13.5px; font-weight: 500; text-decoration: none; }
+  .prose-lp ul.links a:hover { background: rgb(255 255 255 / 0.08); }
+  /* Tiers: each with what it means and an example card */
+  .prose-lp ul.tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0.75em 0; padding: 0 !important; list-style: none !important; }
+  .prose-lp ul.tiers li { display: flex; gap: 14px; margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+  .prose-lp ul.tiers li > div > a { font-weight: 600; text-decoration: none; }
+  .prose-lp ul.tiers li > div > a:hover { text-decoration: underline; }
+  .prose-lp ul.tiers span { margin-left: 6px; font: 12.5px var(--font-mono); color: var(--subtle); }
+  .prose-lp ul.tiers p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted-foreground); }
+  .prose-lp ul.tiers p.eg { font-size: 12.5px; color: var(--subtle); }
 
   /* Card grids */
   .prose-lp ul.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin: 1em 0; padding: 0; list-style: none; }
@@ -169,7 +190,18 @@
   .prose-lp ul.grid img { display: block; width: 100%; height: auto; aspect-ratio: 63/88; object-fit: cover; border-radius: 9px; background: var(--muted); }
   .prose-lp ul.grid img.sheet { aspect-ratio: 4/5; }
   .prose-lp ul.grid b { display: block; margin-top: 10px; padding: 0 2px; font-size: 14px; font-weight: 500; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prose-lp ul.grid span { display: block; padding: 0 2px 2px; font: 12px var(--font-mono); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prose-lp ul.grid span { display: block; padding: 0 2px 2px; font-size: 12.5px; line-height: 1.35; color: var(--muted-foreground); }
+  .prose-lp ul.grid span.pop { font-family: var(--font-mono); font-weight: 500; color: var(--foreground); }
+  .prose-lp ul.grid h2 { scroll-margin-top: 8rem; }
+  /* The same cards as rows */
+  .prose-lp ul.grid.as-list { display: block; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+  .prose-lp ul.grid.as-list li { border-top: 1px solid var(--border); }
+  .prose-lp ul.grid.as-list li:first-child { border-top: 0; }
+  .prose-lp ul.grid.as-list a { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border: 0; border-radius: 0; background: none; transform: none; }
+  .prose-lp ul.grid.as-list img { width: 34px; flex: none; border-radius: 4px; }
+  .prose-lp ul.grid.as-list b { margin: 0; flex: none; width: 120px; }
+  .prose-lp ul.grid.as-list span { padding: 0; flex: 1; }
+  .prose-lp ul.grid.as-list span.pop { flex: none; text-align: right; }
 
   /* Illustrator credit on card pages */
   .prose-lp.artist { font-size: 14px; }
@@ -206,5 +238,7 @@
   header .lp-count { background: var(--primary-foreground); color: var(--primary); }
 
 /* A row that scrolls sideways without showing a scrollbar (pill rows on narrow screens). */
+/* While sign-in is switched off, the buttons that only lead to a sign-in page stay away. */
+html[data-signin="off"] .lp-actions, html[data-signin="off"] [data-track-set] { display: none !important; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

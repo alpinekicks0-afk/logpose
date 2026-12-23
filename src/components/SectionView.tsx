@@ -167,13 +167,13 @@ export default function SectionView({ model }: { model: SectionModel }) {
             return (
               <React.Fragment key={f.name}>
                 {head && <h2 className="label-caps px-1 pb-1 pt-5">{head}</h2>}
-                <FolderBox name={f.name} count={f.cards.length} covers={covers(f.cards.length ? f.cards : f.extra?.cards ?? [])} open={open.has(f.name)} onToggle={(on) => toggle(f.name, on)} flash={flash === f.name}
-                  preview={model.tab === "characters" || model.tab === "events" ? <TileGrid ids={(f.cards.length ? f.cards : f.extra?.cards ?? []).slice(0, 5)} tiles={tiles} ranked={f.cards.length ? f.ranked : true} className={PREVIEW_ROW} /> : undefined}>
+                <FolderBox name={f.name} count={f.cards.length} countLabel={f.countLabel} covers={covers(f.cards.length ? f.cards : f.extra?.cards ?? [])} open={open.has(f.name)} onToggle={(on) => toggle(f.name, on)} flash={flash === f.name}
+                  preview={model.tab === "characters" || model.tab === "events" ? <TileGrid ids={(f.cards.length ? f.cards : f.extra?.cards ?? []).slice(0, 5)} tiles={tiles} ranked={f.cards.length ? f.ranked : true} brief={model.tab === "characters"} className={PREVIEW_ROW} /> : undefined}>
                   {f.blurb && <p className="mb-4 max-w-[76ch] text-[13.5px] text-muted-foreground">{f.blurb}</p>}
                   {f.packs ? (
                     <div className="space-y-2.5">{f.packs.map((p) => pack(f.name, p))}</div>
                   ) : (
-                    f.cards.length > 0 && <TileGrid ids={f.cards} tiles={tiles} ranked={f.ranked} />
+                    f.cards.length > 0 && <TileGrid ids={f.cards} tiles={tiles} ranked={f.ranked} brief={model.tab === "characters"} />
                   )}
                   {f.note && <p className={"rounded-2xl border border-dashed border-border px-4 py-3 text-[13.5px] text-muted-foreground" + (f.cards.length ? " mt-4" : "")}>{f.note}</p>}
                   {f.extra && <div className="mt-4">{pack(f.name, f.extra, true)}</div>}
@@ -198,8 +198,8 @@ export default function SectionView({ model }: { model: SectionModel }) {
 const PREVIEW_ROW = TILE_GRID + " max-sm:[&>li:nth-child(n+3)]:hidden max-md:[&>li:nth-child(n+4)]:hidden max-lg:[&>li:nth-child(n+5)]:hidden";
 
 /** A folder that opens and closes. With `preview`, a closed folder still shows that content under its heading. */
-function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, preview, children }: {
-  name: string; meta?: string; count: number; covers: string[]; open: boolean; onToggle: (open: boolean) => void; flash?: boolean; nested?: boolean; preview?: React.ReactNode; children: React.ReactNode;
+function FolderBox({ name, meta, count, countLabel, covers, open, onToggle, flash, nested, preview, children }: {
+  name: string; meta?: string; count: number; countLabel?: string; covers: string[]; open: boolean; onToggle: (open: boolean) => void; flash?: boolean; nested?: boolean; preview?: React.ReactNode; children: React.ReactNode;
 }) {
   const box = "scroll-mt-20 border border-border transition-colors " + (nested ? "rounded-2xl bg-background" : "rounded-[20px] bg-card") + (flash ? " border-ring" : "");
   const folder = (
@@ -217,7 +217,7 @@ function FolderBox({ name, meta, count, covers, open, onToggle, flash, nested, p
           <span className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] max-sm:line-clamp-2 sm:truncate">{name}</span>
           {meta && <span className="block truncate text-xs text-subtle">{meta}</span>}
         </span>
-        <span className="num shrink-0 text-xs text-subtle">{count} {count === 1 ? "card" : "cards"}</span>
+        <span className="num shrink-0 text-xs text-subtle">{countLabel ?? `${count} ${count === 1 ? "card" : "cards"}`}</span>
         <ChevronDown className={"size-4 shrink-0 text-muted-foreground transition-transform" + (open ? " rotate-180" : "")} />
       </summary>
       <div className="border-t border-border p-4 sm:p-5">{children}</div>

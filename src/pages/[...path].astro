@@ -8,15 +8,17 @@ import PageHeader from "@/components/PageHeader.astro";
 import { TileGrid } from "@/components/Tile.tsx";
 import { CARD_SLUGS, tilesFor } from "@/lib/catalog";
 import { allPaths, eventCards, proseBody, readPage } from "@/lib/legacy";
+import { SIGN_IN_LIVE } from "@/lib/site";
 
 export function getStaticPaths() {
   return allPaths()
-    .filter((p) => !p.startsWith("/card/") && !p.startsWith("/s/") && p !== "/cards/" && p !== "/characters/" && p !== "/events/")
+    .filter((p) => !p.startsWith("/card/") && !p.startsWith("/s/") && p !== "/cards/" && p !== "/characters/" && p !== "/events/" && p !== "/404/")
     .map((p) => ({ params: { path: p.replace(/^\/|\/$/g, "") } }));
 }
 const page = readPage(`/${Astro.params.path}/`);
-// The rarest list shows its top five; the rest open from a button under the table.
-let body = proseBody(page, Astro.params.path === "rarest" ? 5 : undefined);
+// The rarest list shows its top fifty; the rest open from a button under the table.
+const isRarest = Astro.params.path === "rarest", isCharacter = Astro.params.path!.startsWith("character/"), isAccount = Astro.params.path === "account";
+let body = proseBody(page, isRarest ? 50 : undefined);
 // The top-bar pages open with a few short points in place of the tools' paragraphs.
 const POINTS: Record<string, string[]> = {
   rarest: [
@@ -26,13 +28,13 @@ const POINTS: Record<string, string[]> = {
   ],
   marketplace: [
     "Cards that members have listed for sale, each with the seller's own photo, the grade and an asking price.",
-    'Anyone can browse. To contact a seller, <a href="/account/">sign in</a> and send a chat request from the listing. A chat opens only if the seller accepts.',
-    "To sell, add the card to your collection and press <strong>List for sale</strong> on it.",
+    ...(SIGN_IN_LIVE ? [
+      'Anyone can browse. To contact a seller, <a href="/account/">sign in</a> and send a chat request from the listing. A chat opens only if the seller accepts.',
+      "To sell, add the card to your collection and press <strong>List for sale</strong> on it.",
+    ] : ["Anyone can browse. Contacting a seller and listing your own cards will open when accounts are switched on."]),
   ],
   collections: [
-    "Public collector profiles: who they are and what they collect.",
-    "Each profile shows a look at their cards.",
-    "Shuffle to meet someone new.",
+    "Public collector profiles: who they are, what they collect, and a look at their cards.",
   ],
 };
 const points = POINTS[Astro.params.path!];
@@ -58,11 +60,40 @@ if (Astro.params.path!.startsWith("event/")) {
 }
 // Pages made mostly of card grids, tables or an app get the full width.
 const wide = /class="(grid|sortable)|<table|id="lp-/.test(body);
+// The cards in the rarest table, for its filters.
+const pickList = (attr: string) => [...new Set([...body.matchAll(new RegExp(` ${attr}="([^"]+)"`, "g"))].map((m) => m[1].replace(/&amp;/g, "&")))];
+const rTiers = isRarest ? pickList("data-tier") : [], rSeasons = isRarest ? pickList("data-sn").sort().reverse() : [], rNames = isRarest ? pickList("data-name").sort() : [];
+const sel = "h-9 min-w-0 max-w-full rounded-full border border-input bg-background px-3 text-[13.5px] font-medium text-foreground";
+// A character page's sections, for its jump links.
+const jumps = isCharacter ? [...body.matchAll(/<h2>([^<(]+)\((\d+)\)<\/h2>/g)].map((m, i) => ({ id: `part-${i + 1}`, label: m[1].replace(", rarest first", "").trim(), count: m[2] })) : [];
+// The rarest filters sit directly above the table they filter.
+let lead = "";
+if (isRarest) { const at = before.indexOf('<div class="table-wrap">'); if (at > 0) { lead = before.slice(0, at); before = before.slice(at); } }
+if (isCharacter) { let n = 0; before = before.replace(/<h2>/g, () => `<h2 id="part-${++n}">`); }
 ---
 <Base title={page.title} description={page.description} canonical={page.canonical} noindex={page.noindex} metas={page.metas} jsonld={page.jsonld}>
-  <div class:list={[wide ? "" : "mx-auto max-w-3xl"]}>
-    <PageHeader crumbs={page.crumbs} title={page.h1} />
-    <div class="prose-lp mt-4" set:html={before} />
+  {/* Every page shares one left edge: text pages keep a readable line length but no longer sit in a centred narrow column. */}
+  <div>
+    <PageHeader crumbs={page.crumbs} title={page.h1 || (isAccount ? "Your account" : "")} />
+    {lead && <div class="prose-lp mt-4" set:html={lead} />}
+    {isRarest && (
+      <div class="mt-4 flex flex-wrap items-center gap-2" data-rarest-filters>
+        <select class={sel} data-f="tier" aria-label="Filter by tier"><option value="">All tiers</option>{rTiers.map((t) => <option>{t}</option>)}</select>
+        <select class={sel} data-f="sn" aria-label="Filter by season"><option value="">All seasons</option>{rSeasons.map((t) => <option>{t}</option>)}</select>
+        <select class={sel} data-f="name" aria-label="Filter by character"><option value="">All characters</option>{rNames.map((t) => <option>{t}</option>)}</select>
+        <span class="num text-[13px] text-subtle" data-count></span>
+      </div>
+    )}
+    {isCharacter && (
+      <div class="sticky top-14 z-30 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 2xl:top-16" data-char-tools>
+        {jumps.map((j) => <a href={`#${j.id}`} class="inline-flex h-9 items-center rounded-full border border-input px-3.5 text-[13.5px] font-medium hover:bg-white/[0.08]">{j.label} <span class="num ml-1.5 text-subtle">{j.count}</span></a>)}
+        <span class="flex-1"></span>
+        <input type="search" placeholder="Number or tier" aria-label="Filter this character's cards" class="h-9 w-40 rounded-full border border-input bg-background px-3.5 text-[13.5px]" data-q />
+        <select class={sel} aria-label="Sort" data-sort><option value="">Rarest first</option><option value="no">Number</option><option value="tier">Tier A to Z</option></select>
+        <button type="button" class="inline-flex h-9 items-center rounded-full border border-input px-3.5 text-[13.5px] font-medium hover:bg-white/[0.08]" aria-pressed="false" data-list>List view</button>
+      </div>
+    )}
+    <div class:list={["prose-lp mt-4", !wide && "prose-text"]} set:html={before} />
     {ids.length > 0 && (
       <div class="lp-actions mt-4">
         <button type="button" class="lp-b ghost" data-track-set={Astro.params.path!.slice(6)}>＋ Track this set</button>
@@ -75,6 +106,57 @@ const wide = /class="(grid|sortable)|<table|id="lp-/.test(body);
 </Base>
 
 <script>
+  // Rarest: tier, season and character filters. Choosing one opens the whole list and hides what does not match.
+  const rf = document.querySelector<HTMLElement>("[data-rarest-filters]");
+  if (rf) {
+    const selects = [...rf.querySelectorAll<HTMLSelectElement>("select")];
+    const rows = [...document.querySelectorAll<HTMLElement>(".prose-lp tbody tr")];
+    const rest = document.querySelector<HTMLElement>("tbody.more-rows"), toggle = document.querySelector<HTMLElement>(".more-rows-toggle");
+    const apply = () => {
+      const on = selects.some((s) => s.value);
+      let n = 0;
+      for (const r of rows) {
+        const ok = selects.every((s) => !s.value || r.dataset[s.dataset.f!] === s.value);
+        r.hidden = !ok;
+        if (ok) n++;
+      }
+      if (rest && on) rest.hidden = false;
+      if (toggle) toggle.hidden = on;
+      rf.querySelector("[data-count]")!.textContent = on ? `${n} ${n === 1 ? "card" : "cards"}` : "";
+    };
+    for (const s of selects) s.addEventListener("change", apply);
+  }
+  // Character pages: filter, sort and a list view over the card grids.
+  const ct = document.querySelector<HTMLElement>("[data-char-tools]");
+  if (ct) {
+    const grids = [...document.querySelectorAll<HTMLElement>(".prose-lp ul.grid")];
+    const original = grids.map((g) => [...g.children] as HTMLElement[]);
+    const q = ct.querySelector<HTMLInputElement>("[data-q]")!, sort = ct.querySelector<HTMLSelectElement>("[data-sort]")!, list = ct.querySelector<HTMLButtonElement>("[data-list]")!;
+    const apply = () => {
+      const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      grids.forEach((g, i) => {
+        const items = [...original[i]];
+        if (sort.value === "no") items.sort((a, b) => (a.dataset.no ?? "").localeCompare(b.dataset.no ?? ""));
+        if (sort.value === "tier") items.sort((a, b) => (a.dataset.tier ?? "").localeCompare(b.dataset.tier ?? "") || (a.dataset.no ?? "").localeCompare(b.dataset.no ?? ""));
+        for (const li of items) {
+          const hay = `${li.dataset.no} ${li.dataset.tier} ${(li.dataset.no ?? "").replace(/-/g, "")}`.toLowerCase();
+          li.hidden = !words.every((w) => hay.includes(w));
+          g.appendChild(li);
+        }
+      });
+    };
+    q.addEventListener("input", apply);
+    sort.addEventListener("change", apply);
+    list.addEventListener("click", () => {
+      const on = list.getAttribute("aria-pressed") !== "true";
+      list.setAttribute("aria-pressed", String(on));
+      list.textContent = on ? "Grid view" : "List view";
+      for (const g of grids) g.classList.toggle("as-list", on);
+    });
+  }
+  // Account: the page has a heading before the script runs; once the app draws its own, the first one steps aside.
+  const acct = document.getElementById("lp-account"), first = document.querySelector<HTMLElement>("main h1");
+  if (acct && first && !acct.contains(first)) new MutationObserver(() => { if (acct.querySelector("h1")) first.hidden = true; }).observe(acct, { childList: true, subtree: true });
   // "Show the other N cards" under a long table: reveal or hide the rest of its rows.
   for (const button of document.querySelectorAll<HTMLButtonElement>(".more-rows-toggle")) {
     button.addEventListener("click", () => {

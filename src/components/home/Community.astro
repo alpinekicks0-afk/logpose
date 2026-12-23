@@ -4,19 +4,22 @@
 // then, and when there is nothing to show: no listings yet, or a visitor who is
 // signed out (profiles are for signed-in members).
 import Head from "./Head.astro";
+import { SIGN_IN_LIVE } from "@/lib/site";
 const panel = "flex flex-col items-start justify-between gap-4 rounded-[20px] border border-border bg-card p-4 sm:min-h-[190px] sm:gap-5 sm:p-6";
 const button = "inline-flex h-10 items-center rounded-full border border-input px-5 text-[14px] font-medium transition-colors hover:bg-muted";
 ---
-<section class="grid gap-x-3.5 gap-y-8 pt-10 sm:gap-y-10 sm:pt-14 lg:grid-cols-2">
-  <div class="min-w-0">
+{/* Marketplace shows once there are at least four listings, so one card never sits alone in an empty area.
+     Collections asks visitors to sign in only when signing in works. With neither to show, the whole section stays away. */}
+<section id="home-community" class="grid gap-x-3.5 gap-y-8 pt-10 sm:gap-y-10 sm:pt-14 lg:grid-cols-2" hidden={!SIGN_IN_LIVE}>
+  <div id="home-market-block" class="min-w-0" hidden>
     <Head title="Marketplace" text="Cards listed for sale by members." href="/marketplace/" more="Browse" />
-    <div id="home-market" class="grid grid-cols-3 gap-3.5" hidden></div>
-    <div id="home-market-empty" class={panel}>
+    <div id="home-market" class="grid grid-cols-2 gap-3.5 sm:grid-cols-4" hidden></div>
+    <div id="home-market-empty" class={panel} hidden>
       <p class="max-w-[52ch] text-muted-foreground">Members list cards here with their own photo, the grade and an asking price. To sell, add a card to your collection and press List for sale on it.</p>
       <a href="/marketplace/" class={button}>Open the Marketplace</a>
     </div>
   </div>
-  <div class="min-w-0">
+  <div id="home-collect-block" class="min-w-0" hidden={!SIGN_IN_LIVE}>
     <Head title="Collections" text="Public collector profiles." href="/collections/" more="Meet collectors" />
     <div id="home-collectors" class="space-y-3.5" hidden></div>
     <div id="home-collectors-empty" class={panel}>
@@ -52,9 +55,9 @@ const button = "inline-flex h-10 items-center rounded-full border border-input p
     const grid = document.getElementById("home-market");
     if (!grid) return;
     const items: Listing[] = (await api("/api/listings")).items ?? [];
-    if (!items.length) return;
+    if (items.length < 4) return;
     const index = await cardIndex();
-    for (const it of items.slice(0, 3)) {
+    for (const it of items.slice(0, 4)) {
       const c = index[it.cardId];
       const a = el("a", "block rounded-2xl border border-border bg-card p-2.5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-input");
       a.href = "/marketplace/";
@@ -72,7 +75,8 @@ const button = "inline-flex h-10 items-center rounded-full border border-input p
       grid.append(a);
     }
     show("home-market", true);
-    show("home-market-empty", false);
+    show("home-market-block", true);
+    show("home-community", true);
   }
 
   async function collectors() {
@@ -118,6 +122,8 @@ const button = "inline-flex h-10 items-center rounded-full border border-input p
     }
     show("home-collectors", true);
     show("home-collectors-empty", false);
+    show("home-collect-block", true);
+    show("home-community", true);
   }
 
   // If the accounts service cannot be reached, the panels stay as written.

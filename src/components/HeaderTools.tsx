@@ -12,8 +12,8 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-type Hit = { n: string; no: string; t: string; h: string; i: string; p: string; k: number | null; fs: string; se: string; hay: string };
-type Named = { name: string; count: number; cover: string; alias?: string };
+type Hit = { n: string; no: string; t: string; h: string; i: string; p: string; k: number | null; fs: string; se: string; /** set, for cards with no event */ st: string; hay: string };
+type Named = { name: string; count: number; total?: number; cover: string; alias?: string };
 type FolderHit = { title: string; sub: string; count: number; cover: string; hay: string; key: string; kind: string; href: string };
 type Index = { cards: Hit[]; chars: Named[]; ills: Named[]; folders: FolderHit[] };
 type NavItem = { label: string; href: string };
@@ -60,7 +60,9 @@ const searchNamed = (list: Named[], q: string) => {
 };
 
 /** The search palette and the phone menu. The rest of the header is plain HTML. */
-export default function HeaderTools({ nav }: { nav: NavItem[] }) {
+const EXAMPLES = ["Luffy", "OP05-119", "Top 16", "Treasure Cup", "Manga Rare"];
+
+export default function HeaderTools({ nav, current }: { nav: NavItem[]; current?: string }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState<Index>(EMPTY);
@@ -75,7 +77,10 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // Any button on a page can open the search: <button data-open-search>.
+    const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement | null)?.closest?.("[data-open-search]")) setOpen(true); };
+    document.addEventListener("click", onClick);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
   }, []);
 
   React.useEffect(() => {
@@ -114,13 +119,14 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
             <Menu />
           </Button>
         </SheetTrigger>
-        <SheetContent side="right" className="w-72">
+        <SheetContent side="right" className="w-72 overflow-y-auto">
           <SheetHeader>
             <SheetTitle>Log Pose</SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 px-4">
             {nav.map((n) => (
-              <a key={n.href} href={n.href} className="rounded-lg px-3 py-2.5 text-[15px] text-muted-foreground hover:bg-accent hover:text-foreground">
+              <a key={n.href} href={n.href} aria-current={current === n.href ? "page" : undefined}
+                className={"rounded-lg px-3 py-2.5 text-[15px] hover:bg-accent hover:text-foreground " + (current === n.href ? "bg-accent font-semibold text-foreground" : "text-muted-foreground")}>
                 {n.label}
               </a>
             ))}
@@ -132,26 +138,35 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
       </Sheet>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[18%] translate-y-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl" showCloseButton={false}>
+        <DialogContent className="top-0 flex h-dvh max-w-none translate-y-0 flex-col overflow-hidden rounded-none border-0 p-0 sm:top-[12%] sm:block sm:h-auto sm:max-w-2xl sm:rounded-2xl sm:border" showCloseButton={false}>
             <DialogHeader className="sr-only">
               <DialogTitle>Search Log Pose</DialogTitle>
               <DialogDescription>Search for a card by name, number or tier</DialogDescription>
           </DialogHeader>
-          <Command shouldFilter={false} className="[&_[cmdk-input-wrapper]]:h-12">
-        <CommandInput placeholder="Search any card: name, number, set, placement, season…" value={query} onValueChange={setQuery} />
-        <CommandList>
+          <Command shouldFilter={false} className="min-h-0 flex-1 [&_[cmdk-input-wrapper]]:h-12">
+        <div className="flex items-center [&>div]:flex-1">
+          <CommandInput placeholder="Search any card: name, number, set, placement, season…" value={query} onValueChange={setQuery} />
+          <button type="button" onClick={() => setOpen(false)} className="mr-3 shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:hidden">Close</button>
+        </div>
+        {!q && (
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2.5">
+            <span className="mr-1 text-xs text-subtle">Try</span>
+            {EXAMPLES.map((x) => <button key={x} type="button" onClick={() => setQuery(x)} className="h-7 rounded-full border border-input px-3 text-[12.5px] text-neutral-300 hover:bg-white/[0.08]">{x}</button>)}
+          </div>
+        )}
+        <CommandList className="max-h-none flex-1 sm:max-h-[min(60vh,520px)]">
           <CommandEmpty>No card matches. Try a card number like OP05-119, a name, or a placement like “Top 16”.</CommandEmpty>
           {chars.length + ills.length > 0 && (
             <CommandGroup heading="Characters and illustrators">
               {chars.map((c) => (
                 <CommandItem key={"c" + c.name} value={"c" + c.name} onSelect={() => go(`/characters/?open=${encodeURIComponent(c.name)}`)} className="gap-3">
                   <Thumb src={c.cover} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span><span className="block truncate text-xs text-subtle">Character Index · every championship card, rarest first</span></span>
-                  <span className="num text-xs text-subtle">{c.count} cards</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span><span className="block truncate text-xs text-subtle">Character Index · championship cards rarest first, then booster pulls and promos</span></span>
+                  <span className="num text-xs text-subtle">{c.total && c.total !== c.count ? `${c.count} championship · ${c.total} total` : `${c.count} cards`}</span>
                 </CommandItem>
               ))}
               {ills.map((c) => (
-                <CommandItem key={"i" + c.name} value={"i" + c.name} onSelect={() => go(`/s/illustrators/?open=${encodeURIComponent(c.name)}`)} className="gap-3">
+                <CommandItem key={"i" + c.name} value={"i" + c.name} onSelect={() => go(`/illustrators/?open=${encodeURIComponent(c.name)}`)} className="gap-3">
                   <Thumb src={c.cover} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span><span className="block truncate text-xs text-subtle">Illustrators · every card with this credit</span></span>
                   <span className="num text-xs text-subtle">{c.count} cards</span>
@@ -178,12 +193,17 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{c.n}</span>
                     <span className="block truncate text-xs text-subtle">
-                      <span className="num">{c.no}</span> · {c.t}{c.fs ? ` · ${c.fs}` : c.se ? ` · ${c.se}` : ""}
+                      <span className="num">{c.no}</span>{c.t && ` · ${c.t}`}{c.fs ? ` · ${c.fs}` : c.se ? ` · ${c.se}` : c.st ? ` · ${c.st}` : ""}
                     </span>
                   </span>
-                  <span className="num text-[13px] text-muted-foreground">{c.p}</span>
+                  <span className="num text-[13px] text-muted-foreground" title={c.k === null && !/\d/.test(c.p) ? "No count: Bandai never published enough to count it" : undefined}>{c.k === null && !/\d/.test(c.p) ? "—" : c.p}</span>
                 </CommandItem>
               ))}
+              {q && (
+                <CommandItem key="all" value={"all-results " + q} onSelect={() => go(`/cards/?q=${encodeURIComponent(query.trim())}`)} className="justify-center font-medium text-foreground">
+                  See all results for “{query.trim()}” →
+                </CommandItem>
+              )}
             </CommandGroup>
           )}
           {pages.length > 0 && (
@@ -203,10 +223,15 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
   );
 }
 
+/** A small card picture. It loads at once (the list is short), and a missing or broken one shows a card back instead of a blank. */
 function Thumb({ src }: { src: string }) {
-  return src ? (
-    <img src={"/" + src} alt="" width={28} height={39} loading="lazy" className="h-[39px] w-7 shrink-0 rounded-[4px] object-cover ring-1 ring-border" />
+  const [broken, setBroken] = React.useState(false);
+  React.useEffect(() => setBroken(false), [src]);
+  return src && !broken ? (
+    <img src={"/" + src} alt="" width={28} height={39} loading="eager" decoding="async" onError={() => setBroken(true)} className="h-[39px] w-7 shrink-0 rounded-[4px] bg-muted object-cover ring-1 ring-border" />
   ) : (
-    <span className="h-[39px] w-7 shrink-0 rounded-[4px] bg-muted" />
+    <span aria-hidden="true" className="grid h-[39px] w-7 shrink-0 place-items-center rounded-[4px] bg-[repeating-linear-gradient(135deg,#1c1c1c_0_4px,#232323_4px_8px)] ring-1 ring-border">
+      <span className="size-2.5 rounded-full border border-neutral-500" />
+    </span>
   );
 }

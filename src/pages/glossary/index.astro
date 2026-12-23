@@ -1,0 +1,55 @@
+---
+// Glossary: what the counts, symbols and tier names on the site mean, in plain English.
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/components/PageHeader.astro";
+
+const counts: [string, string][] = [
+  ["Documented copies", "Copies that can be counted from Bandai's published event and product pages. Also called the documented population. It is not a PSA or BGS population, and not a price."],
+  ["+ (for example 36+)", "At least this many. More may exist that can't be counted."],
+  ["≈ (for example ≈52+)", "An estimate, worked out from the packs awarded and the cards in each pack."],
+  ["A number with no sign (for example 1)", "An exact count: the card's own placement says how many exist."],
+  ["1/1", "Only one, numbered on the card."],
+  ["— or unpublished", "No count. Bandai never published enough to count it. Tiles show a dash; card pages say unpublished. They mean the same thing."],
+  ["So far", "The season is still being played, so the count covers the events held up to now."],
+];
+const tiers: [string, string][] = [
+  ["Champion, 2nd Place, 3rd Place, Top 4, Top 8, Top 16, Top 32, Top 64", "The finish a player needed at the event to be awarded the card."],
+  ["Finalist", "A card from a finalist prize set. The placement that earned it is listed on each card."],
+  ["Textured Finalist Pack", "A textured card awarded to finalists, in a small pack."],
+  ["Top Player Pack", "A prize pack handed to top-placing players. The placement that earned it is listed on each card."],
+  ["Serialized / Serial", "A card individually numbered on its face, like 001/100. The run size is printed on the card."],
+  ["SP", "Special card."],
+  ["SSP (Gold, Silver, Demon Pack)", "Chase rarity tiers above SP."],
+  ["TR", "Treasure Rare. Chinese TR, French TR and Japanese TR are Treasure Rares exclusive to that language."],
+  ["SEC", "Secret Rare."],
+  ["Alt-Art", "Alternate artwork: the same card with different art. A Leader Alt-Art is the alternate art of a Leader card."],
+  ["Manga Rare", "A chase card whose art is built from manga panels."],
+];
+const other: [string, string][] = [
+  ["SAMPLE", "Bandai's watermark on official images. Real cards don't have it."],
+  ["Prize card", "A card awarded at a tournament rather than pulled from a booster pack."],
+  ["Booster pull", "A card found in booster packs. Bandai publishes no print run for these, so they have no count."],
+  ["Chase set", "Cards that were given out together, such as a finalist card set or the prizes of one event."],
+  ["Uncut sheet", "A full printed sheet before the cards are cut, awarded as a prize."],
+];
+const groups: [string, [string, string][]][] = [["Counts and symbols", counts], ["Tiers and rarities", tiers], ["Other terms", other]];
+const description = "What the numbers and symbols on Log Pose mean: documented copies, +, ≈, 1/1 and unpublished, plus SP, TR, SEC, Alt-Art and the prize tiers.";
+---
+<Base title="Glossary: what the counts and symbols mean | Log Pose" description={description} canonical="https://logpose.cards/glossary/">
+  <PageHeader crumbs={[{ label: "Log Pose", href: "/" }, { label: "Glossary" }]} title="Glossary">
+    <p class="mt-2 max-w-[76ch] text-muted-foreground">What the counts, symbols and tier names on this site mean, in plain English. How a count is built is on the <a class="text-foreground underline underline-offset-4" href="/methodology/">methodology</a> page.</p>
+  </PageHeader>
+  {groups.map(([heading, rows]) => (
+    <section class="pt-10">
+      <h2 class="text-xl font-semibold tracking-[-0.02em]">{heading}</h2>
+      <dl class="mt-4 overflow-hidden rounded-[20px] border border-border bg-card">
+        {rows.map(([term, meaning]) => (
+          <div class="grid gap-x-8 gap-y-1 border-t border-border px-5 py-4 first:border-t-0 sm:grid-cols-[minmax(0,280px)_1fr]">
+            <dt class="font-semibold">{term}</dt>
+            <dd class="max-w-[70ch] text-[14.5px] text-neutral-300">{meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ))}
+</Base>

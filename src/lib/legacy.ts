@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse, type HTMLElement } from "node-html-parser";
-import { CARDS, NOT_PROMOS, popText } from "./catalog";
+import { CARDS, CARD_SLUGS, NOT_PROMOS, isExact, popText, seasonOf } from "./catalog";
 
 const ROOT = path.resolve("public");
 const SKIP_DIRS = new Set(["img", "assets"]);
@@ -47,8 +47,8 @@ export const SERIES: [string, string, string][] = [
   ["serials", "Serialized", "serialized"],
   ["special", "Special Tournaments", "special-tournaments"],
   ["storecs", "Store Championship", "store-championship"],
-  ["mainsets", "Main Series", "main-sets"],
-  ["promos", "Iconic Promos", "iconic-promos"],
+  ["mainsets", "Main series", "main-sets"],
+  ["promos", "Iconic promos", "iconic-promos"],
 ];
 
 function walk(dir: string, out: string[]) {
@@ -84,7 +84,9 @@ const RETIRED_KINDS: Record<string, string> = { "main-sets": "main", "iconic-pro
 function readFile(p: string) {
   const file = p === "/404/" ? path.join(ROOT, "404.html") : path.join(ROOT, p, "index.html");
   // The section once called Main Sets is Main Series everywhere it is shown. Addresses (main-sets) are unchanged.
-  return fs.readFileSync(file, "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series")
+  return fs.readFileSync(file, "utf8").replace(/Main Sets/gi, "Main series").replace(/Iconic Promos/g, "Iconic promos")
+    // Illustrators moved from /s/illustrators/ to /illustrators/.
+    .replace(/(href=["'])\/s\/illustrators\//g, "$1/illustrators/")
     // Nine sections have no page of their own any more: their links open the Cards page with the matching filter ticked.
     .replace(/href=(["'])\/s\/(world-finals|national-finals|regionals|treasure-cup|serialized|special-tournaments|store-championship|main-sets|iconic-promos)\/\1/g,
       (_m, q, slug) => `href=${q}/cards/?${RETIRED_KINDS[slug] ? "kind=" + RETIRED_KINDS[slug] : "series=" + RETIRED_SLUGS[slug]}${q}`);
@@ -156,6 +158,8 @@ export function proseBody(page: Page, foldAfter?: number): string {
     if ((cta.getAttribute("href") ?? "").startsWith("/#")) (cta.parentNode.tagName === "P" ? cta.parentNode : cta).remove();
   }
   const slugImage = slugImages();
+  const idOfSlug = new Map(Object.entries(CARD_SLUGS).map(([id, slug]) => [slug, id]));
+  // Related pages are a list of links, shown as buttons.
   // Give each table row that names a card a small picture of it.
   for (const table of main.querySelectorAll("table")) {
     let any = false;
@@ -174,8 +178,21 @@ export function proseBody(page: Page, foldAfter?: number): string {
           link.innerHTML = `<span class="row-name">${link.innerHTML}<small class="row-sub">${escapeHtml(under)}</small></span>`;
           for (const i of fold) cells[i].classList.add("fold");
         }
-        link.insertAdjacentHTML("afterbegin", `<img class="thumb" src="/${img}" alt="" loading="lazy" width="30" height="42">`);
+        link.insertAdjacentHTML("afterbegin", `<img class="thumb" src="/${img}" alt="" loading="lazy" width="40" height="56">`);
         any = true;
+      }
+      // Two prints of one card look the same in a row, so each row also says which set and season it came from.
+      const card = m ? CARDS[idOfSlug.get(m[1]) ?? ""] : undefined;
+      if (link && card) {
+        const season = seasonOf(card) ?? "";
+        const from = [card.fromSet, season && `${season} season`].filter(Boolean).join(" · ");
+        if (from) {
+          if (!link.querySelector(".row-name")) link.innerHTML = link.innerHTML.replace(/(<img[^>]*>)?([\s\S]*)/, `$1<span class="row-name">$2</span>`);
+          link.querySelector(".row-name")!.insertAdjacentHTML("beforeend", `<small class="row-from">${escapeHtml(from)}</small>`);
+        }
+        row.setAttribute("data-name", card.name);
+        row.setAttribute("data-tier", card.place ?? "");
+        if (season) row.setAttribute("data-sn", season);
       }
     }
     if (any) {
@@ -187,6 +204,16 @@ export function proseBody(page: Page, foldAfter?: number): string {
     table.remove();
     wrap.appendChild(table);
     const rows = table.querySelectorAll("tbody tr");
+    // A long run of cards with no published count is folded away under the counted ones.
+    const lastCell = (r: HTMLElement) => r.querySelectorAll("td").at(-1);
+    const blank = rows.filter((r) => lastCell(r)?.text.trim() === "unpublished");
+    for (const r of blank) lastCell(r)!.innerHTML = '<span title="No count: Bandai never published enough to count it">no count</span>';
+    if (!foldAfter && blank.length >= 6 && blank.length < rows.length) {
+      for (const row of blank) row.remove();
+      table.insertAdjacentHTML("beforeend", `<tbody class="more-rows" hidden>${blank.map((r) => r.outerHTML).join("")}</tbody>`);
+      const label = `the ${blank.length.toLocaleString("en-US")} cards with no published count`;
+      wrap.insertAdjacentHTML("beforeend", `<button type="button" class="more-rows-toggle" aria-expanded="false" data-label="${label}"><span>Show ${label}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`);
+    }
     if (foldAfter && rows.length > foldAfter) {
       // The rest go in a second, hidden body of the same table, so the columns stay lined up.
       const rest = rows.slice(foldAfter);
@@ -212,7 +239,7 @@ let liteCache: CardLite[] | undefined;
 /** Every card with a page of its own, with the population printed on that page. */
 export function allCards(): CardLite[] {
   if (liteCache) return liteCache;
-  const index = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "cards-index.json"), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series")) as Record<
+  const index = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "cards-index.json"), "utf8").replace(/Main Sets/gi, "Main series").replace(/Iconic Promos/g, "Iconic promos")) as Record<
     string,
     { n: string; no: string; p: string; i: string; s: string; t?: string[]; a?: string }
   >;
@@ -234,7 +261,7 @@ export function allCards(): CardLite[] {
       series: (c.t ?? []).filter((t) => !(t === "promos" && NOT_PROMOS.has(id))),
       artist: c.a,
       pop,
-      popKey: popKeyOf(pop) - (card.pin ? (50 - card.pin) / 100 : 0),
+      popKey: popKeyOf(pop) - (card.pin ? (50 - card.pin) / 100 : isExact(card) ? 0.001 : 0),
     });
   }
   return liteCache;

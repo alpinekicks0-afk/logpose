@@ -1,6 +1,8 @@
 ---
 // The Pointer panel: the highlights up front, the full story behind "Read more".
 import { pointer, pointerHighlights, pointerLore } from "@/lib/home";
+import { popHint } from "@/lib/site";
+const estimate = pointer.pop.includes("≈") ? " (estimate)" : "";
 interface Props { class?: string }
 const { class: cls = "" } = Astro.props;
 const href = `/card/${pointer.slug}/`;
@@ -12,7 +14,8 @@ const href = `/card/${pointer.slug}/`;
       <div>
         <span class="label-caps !text-[17px] !font-bold !tracking-[0.1em] !text-foreground sm:!text-[clamp(17px,2vw,22px)] lg:block lg:leading-8">Featured</span>
         <h2 class="mt-1.5 text-[30px] font-bold leading-[1.05] tracking-[-0.035em] sm:mb-3 sm:mt-2 sm:text-[clamp(36px,4.4vw,48px)]"><a href={href} class="after:absolute after:inset-0 after:z-[1]">The Pointer</a></h2>
-        <p class="mt-2 text-[13px] text-subtle sm:hidden"><b class="num text-[17px] font-semibold text-foreground">{pointer.pop}</b> expected copies</p>
+        <p class="-mt-0.5 mb-2 max-w-[44ch] text-[13.5px] text-muted-foreground sm:-mt-1.5 sm:mb-3">Nicknamed for Luffy pointing at you on the 1997 Jump cover.</p>
+        <p class="mt-2 text-[13px] text-subtle sm:hidden"><b class="num text-[17px] font-semibold text-foreground" title={popHint(pointer.pop)}>{pointer.pop}</b> documented copies{estimate}</p>
       </div>
       <img src={`/${pointer.image}`} alt="" class="w-[78px] shrink-0 rotate-3 rounded-[5%/3.6%] shadow-[0_12px_24px_rgba(0,0,0,.6)] sm:hidden" />
     </div>
@@ -26,8 +29,8 @@ const href = `/card/${pointer.slug}/`;
         <a href="/featured/" class="pointer-events-auto inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-full bg-foreground px-4 text-[13px] font-medium text-background hover:bg-foreground/85 sm:h-8 sm:px-3.5">More featured cards <span aria-hidden="true">→</span></a>
       </div>
     </div>
-    <div class="num mt-6 hidden text-[40px] font-semibold leading-none tracking-[-0.04em] sm:block">{pointer.pop}</div>
-    <small class="mt-1.5 hidden text-xs text-subtle sm:block">Expected copies of {pointer.number}</small>
+    <div class="num mt-6 hidden text-[40px] font-semibold leading-none tracking-[-0.04em] sm:block" title={popHint(pointer.pop)}>{pointer.pop}</div>
+    <small class="mt-1.5 hidden text-xs text-subtle sm:block">Documented copies of {pointer.number}{estimate}</small>
   </div>
   <img src={`/${pointer.image}`} alt={`${pointer.name} ${pointer.number}`} class="hidden w-full rotate-3 rounded-[5%/3.6%] shadow-[0_20px_40px_rgba(0,0,0,.6)] transition-transform duration-300 group-hover:rotate-0 group-hover:scale-[1.03] sm:block" />
 </section>

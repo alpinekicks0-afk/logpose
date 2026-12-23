@@ -43,6 +43,13 @@ TAB_SLUG = {
     "illustrators": "illustrators",
 }
 MANGA_ARTIST = "Eiichiro Oda"
+# Sections the Astro build no longer publishes as pages (see src/lib/catalog.ts, RETIRED_TABS).
+RETIRED_SECTIONS = {"illustrators", "world-finals", "national-finals", "regionals", "treasure-cup", "serialized",
+                    "special-tournaments", "store-championship", "main-sets", "iconic-promos"}
+# Pages the Astro build adds on its own, listed in the sitemap alongside the ones written here.
+BUILD_PAGES = ["/featured/", "/citations/", "/glossary/", "/illustrators/", "/events/world-finals/", "/events/national-finals/",
+               "/events/special-tournaments/", "/events/regionals/", "/events/treasure-cups/",
+               "/events/promos-and-product-releases/"]
 
 def esc(s):
     return html.escape(str(s or ""), quote=True)
@@ -119,6 +126,20 @@ def shrink_to(text, limit):
     return cut.rstrip(" -—|,")
 
 
+_DANGLING = {"of", "the", "a", "an", "and", "in", "on", "at", "for", "to", "from", "with", "·", "—", "-", "+", "&", "vs", "vol", "vol."}
+
+
+def _tidy_tail(text):
+    """Drop words a cut left hanging at the end, such as "of the" or an open bracket."""
+    words = text.split()
+    while len(words) > 1 and (words[-1].lower().strip(",;:") in _DANGLING or words[-1].startswith("(") and ")" not in words[-1]):
+        words.pop()
+    out = " ".join(words).rstrip(" ,;:—-·")
+    if out.count("(") > out.count(")"):
+        out = out[:out.rfind("(")].rstrip(" ,;:—-·")
+    return out or text
+
+
 def fit_title(core, limit=60):
     """Title of at most `limit` characters. The card name and number stay; the set is what shrinks."""
     core = re.sub(r"\s+", " ", str(core or "")).strip(" -—")
@@ -128,22 +149,27 @@ def fit_title(core, limit=60):
 
     def finish(text):
         text = re.sub(r"\s+", " ", text).strip(" -—")
-        if not branded and len(text) + len(_TITLE_SUFFIX) <= limit:
-            return text + _TITLE_SUFFIX
-        if len(text) <= limit:
-            return text
-        return shrink_to(text, limit)
+        if branded:
+            return text if len(text) <= limit else shrink_to(text, limit)
+        # The site name always closes the title; the text before it shrinks to make room.
+        if len(text) + len(_TITLE_SUFFIX) > limit:
+            text = _tidy_tail(shrink_to(text, limit - len(_TITLE_SUFFIX)))
+        return text + _TITLE_SUFFIX
 
     if " — " not in core:
         return finish(core)
     head, tail = core.split(" — ", 1)
+    # The long set name goes first: "OP-05 · Awakening of the New Era" becomes "OP-05" before any word is cut.
+    room = limit - (0 if branded else len(_TITLE_SUFFIX))
+    if len(f"{head} — {tail}") > room and " · " in tail:
+        tail = tail.split(" · ", 1)[0]
     words = tail.split()
     while True:
         trial = f"{head} — {' '.join(words)}".strip(" —") if words else head
-        trial = trial.rstrip(" ,;:—-")
+        trial = _tidy_tail(trial.rstrip(" ,;:—-"))
         if not branded and len(trial) + len(_TITLE_SUFFIX) <= limit:
             return trial + _TITLE_SUFFIX
-        if len(trial) <= limit:
+        if branded and len(trial) <= limit:
             return trial
         if not words:
             return finish(head)
@@ -258,10 +284,15 @@ def card_titles(cards, ids):
                 t = cand
                 break
         if t is None:
-            t = fit_title(f"{head} — {slug(cid)[-18:]}")
+            # Every candidate is taken by another printing: tell this one apart by the last part of its id.
+            mark = slug(cid).split("-")[-1]
+            t = fit_title(f"{c.get('name')} {c.get('number')} {mark}")
             n = 2
+            core = f"{c.get('name')} {c.get('number')} {mark}"
             while t in used:
-                t = shrink_to(f"{c.get('number')} {slug(cid)[-12:]} {n}", 60)
+                # The counter is added after shortening, so it can never be the part that is cut.
+                room = 60 - len(_TITLE_SUFFIX) - len(str(n)) - 1
+                t = f"{shrink_to(core, room)} {n}{_TITLE_SUFFIX}"
                 n += 1
         used[t] = cid
         titles[cid] = t
@@ -347,17 +378,46 @@ def is_counter_slug(old, base):
     return bool(old and base and re.fullmatch(re.escape(base) + r"-[2-9]\d*", old))
 
 
+def _cut_slug(s, limit):
+    """At most `limit` characters, ending on a whole word."""
+    if len(s) <= limit:
+        return s.strip("-")
+    cut = s[:limit]
+    if s[limit] != "-" and "-" in cut:
+        cut = cut[:cut.rfind("-")]
+    return cut.strip("-")
+
+
+def cut_mid_word(old, c, base):
+    """True when a published slug was cut off inside a word, so it is worth replacing (with a redirect)."""
+    place = slug(c.get("place") or "")
+    full = slug(set_short(c))
+    for code in {full[:42], full}:
+        parts = [base]
+        if place and place not in base.split("-"):
+            parts.append(place)
+        if code and code not in "-".join(parts):
+            parts.append(code)
+        whole = slug("-".join(parts))
+        if len(whole) > 90 and whole[90] != "-" and old == whole[:90].strip("-"):
+            return True
+    if len(full) > 42 and full[42] != "-" and old.endswith(full[:42].strip("-")):
+        return True
+    # A slug made from an older, longer set name: cut inside a word that the current name no longer has.
+    return bool(re.search(r"-(releases-octo|anniversar)$", old))
+
+
 def describe_slug(cid, c, base, taken):
     place = slug(c.get("place") or "")
-    code = slug(set_short(c))[:42]
+    code = _cut_slug(slug(set_short(c)), 42)
     parts = [base]
     if place and place not in base.split("-"):
         parts.append(place)
     if code and code not in "-".join(parts):
         parts.append(code)
-    s = slug("-".join(parts))[:90].strip("-") or base
+    s = _cut_slug(slug("-".join(parts)), 90) or base
     if s in taken or is_counter_slug(s, base):
-        s = slug(f"{base}-{place}-{cid}")[:90].strip("-")
+        s = _cut_slug(slug(f"{base}-{place}-{cid}"), 90)
     n = 2
     orig = s
     while s in taken or is_counter_slug(s, base):
@@ -396,7 +456,7 @@ def assign_slugs(cards, out_dir):
             continue
         base = slug(f"{c['name']}-{c['number']}")[:70] or slug(cid)[:70]
         old = existing.get(cid)
-        if old and old not in movable and not is_counter_slug(old, base) and old not in taken:
+        if old and old not in movable and not is_counter_slug(old, base) and old not in taken and not cut_mid_word(old, c, base):
             card_slug[cid] = old
             taken[old] = cid
         else:
@@ -564,7 +624,7 @@ footer{{border-top:1px solid var(--rule);margin-top:48px;padding-top:18px;font-s
 <p><strong>Log Pose</strong> is an unofficial fan project. Not affiliated with, endorsed by or connected to
 Bandai, Shueisha, Toei Animation or Eiichiro Oda. All card images and artwork belong to their respective owners.
 Population figures are our own research from the official sources cited on each page.</p>
-<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/collections/">Collections</a> · <a href="/socials/">Socials</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Chase sets</a> · <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/characters/">Characters</a> · <a href="/rarest/">Rarest</a> · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/marketplace/">Marketplace</a> · <a href="/collections/">Collections</a> · <a href="/socials/">Socials</a> · <a href="/account/">Account</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 <script src="/assets/account.js" defer></script>
@@ -823,7 +883,9 @@ def main(site_json, out_dir):
         page(f"/s/{sl}/", out_dir, title=esc(sec_title),
              desc=esc(sec_desc), canon=canon, ogtitle=esc(sec_title),
              jsonld=jl, body="\n".join(body))
-        urls.append((canon, "weekly", "0.8"))
+        # These sections have no page of their own in the built site: their addresses redirect to All cards.
+        if sl not in RETIRED_SECTIONS:
+            urls.append((canon, "weekly", "0.8"))
 
     # ---- illustrators page ----------------------------------------------
     ill = secs.get("illustrators")
@@ -859,7 +921,7 @@ def main(site_json, out_dir):
                  "isPartOf": {"@type": "WebSite", "name": NAME, "url": SITE + "/"}})
         page("/s/illustrators/", out_dir, title=esc(ill_title), desc=esc(ill_desc), canon=canon,
              ogtitle=esc(ill_title), jsonld=jl, body="\n".join(body))
-        urls.append((canon, "weekly", "0.8"))
+        # In the sitemap as /illustrators/, where the Astro build publishes it (see BUILD_PAGES).
 
     # ---- character pages ------------------------------------------------
     if chars:
@@ -888,15 +950,21 @@ def main(site_json, out_dir):
                 for i in ids:
                     c = cards[i]
                     img = card_img(c)
-                    out.append(f'<li><a href="/card/{card_slug[i]}/">{img}<b>{esc(c["number"])}</b>'
-                               f'<span>{esc(c.get("place") or "")} · {esc(c.get("pop") or "")}</span></a></li>')
+                    pop = c.get("pop") or ""
+                    counted = any(ch_.isdigit() for ch_ in pop)
+                    out.append(f'<li data-no="{esc(c["number"])}" data-tier="{esc(c.get("place") or "")}">'
+                               f'<a href="/card/{card_slug[i]}/">{img}<b>{esc(c["number"])}</b>'
+                               f'<span>{esc(c.get("place") or "")}</span>'
+                               + (f'<span class="pop">{esc(pop)}</span>' if counted
+                                  else '<span class="pop" title="No count: Bandai never published enough to count it">no count</span>')
+                               + "</a></li>")
                 out.append("</ul>")
                 return out
             if ranked:
                 body.append(f"<h2>Championship cards, rarest first ({len(ranked)})</h2>")
                 body.extend(grid(ranked))
             if extra:
-                body.append(f"<h2>Main sets and iconic promos ({len(extra)})</h2>")
+                body.append(f"<h2>Main series and Iconic promos ({len(extra)})</h2>")
                 body.append("<p>Booster pulls and handed-out promos. Bandai publishes no count for these.</p>")
                 body.extend(grid(extra))
             body.append(f'<p><a class="cta" href="/#characters">Open the Character Index →</a></p>')
@@ -991,7 +1059,7 @@ def main(site_json, out_dir):
                 'copies to most. Counts come from Bandai&rsquo;s own event and product pages; each card links to '
                 'the working behind its number. Cards with no published print run are listed separately at '
                 '<a href="/cards/">every card</a>.</p>',
-                "<table><thead><tr><th>#</th><th>Card</th><th>Number</th><th>Tier</th><th class='n'>Population</th></tr></thead><tbody>"]
+                "<table><thead><tr><th>#</th><th>Card</th><th>Number</th><th>Tier</th><th class='n'>Documented copies</th></tr></thead><tbody>"]
         for n, i in enumerate(ranked, 1):
             c = cards[i]
             body.append(
@@ -1022,9 +1090,9 @@ def main(site_json, out_dir):
     if ranked:
         top = cards[ranked[0]]
         qa.append(("What is the rarest ONE PIECE Card Game card?",
-                   f"By documented population the scarcest card tracked here is the {top['name']} {top['number']} "
-                   f"({top.get('place','')}), at {top.get('pop','')}. Several World Final and Coliseum trophy cards "
-                   "are one-of-one, awarded to a single champion and never sold."))
+                   "The rarest cards tracked here exist as a single copy each: the World Final trophy cards and the "
+                   "Flame-Flame Fruit Coliseum champion trophies, each awarded to one player and never sold. "
+                   "A figure with a plus sign, such as 8+, is different: it is a minimum, and more copies may exist."))
     pt = next((cards[i] for i in card_slug if cards[i]["number"] == "P-033"), None)
     if pt:
         qa.append(("How many textured finalist Luffy cards exist?",
@@ -1090,12 +1158,11 @@ def main(site_json, out_dir):
 <nav class="crumb"><a href="/">Log Pose</a> › About</nav>
 <h1>About Log Pose</h1>
 <p class="sub">An unofficial fan reference for ONE PIECE Card Game prize cards.</p>
-<p>Hey guys, after a lot of community demand and support for the previous pop report, we made this website to help people keep live track of the pop counts of prize cards easy and smooth, and not be overwhelmed or lost when it comes to learning about them since many people don't know where to look or how to check them. And other than just prize cards we want to make this a place where grail hunters and newcomers can easily find grails, so we also included the grail chases of every set and the iconic promo cards.</p>
-<p>We tallied all the prize cards from every Regional, Nationals, World Championship and Treasure Cup below, including all the side events where some additional ones were given out like the side events during Regionals and Nationals, and have cited all the official sources of distribution for each card on the card's page and under the Citations tab.</p>
-<p>Even though we tallied all the official distributions, there are some cards that got leaked, as with any TCG. Magic has leaked Alpha Black Lotus cards, Pokémon has a bunch of World Championship and even Illustrator cards that have been leaked, and so does Yu-Gi-Oh. It's part of every TCG, and even though it sucks it doesn't mean the cards themselves aren't valuable — look at the other TCGs for example. The leaks are real cards, made in case one gets damaged or lost, which make their way to the market.</p>
-<p>Bandai has been getting better with time by arresting employees who were behind the leaks. The pop counts on grading sites like Beckett and PSA aren't correct either, since many of these cards have been re-submitted to try and get a higher grade — and even if only a few people do it, when the pops are this low it can cause a big hindrance in their report. Some have also been mislabeled by Beckett and PSA (non-textured event cards as a textured finalist), so you can't trust the grading pop reports either. The Kaido Nationals winner, for example, has been resubmitted over 20 times to try and get a black label, just from people we know.</p>
-<p>Some cards have a few leaks while others do not, so as a general rule of thumb, assume the true pop accounting for leaks is 20–25%, or 10–15 cards, higher than the official pop mentioned below.</p>
-<p>That's all — have fun hunting, collect the grails you love, and find your One Piece!</p>
+<p>Log Pose tracks how many copies exist of ONE PIECE Card Game prize cards. It grew out of an earlier community population report, and is meant to make those counts easy to find and follow for newcomers and long-time collectors alike. Alongside prize cards it lists the chase cards of every set and the best-known promo cards.</p>
+<p>Every prize card from Regionals, National Finals, World Finals and Treasure Cups is tallied, including the side events held alongside them where extra copies were given out. The official source for each distribution is cited on the card's own page. Browse them under <a href="/cards/">All cards</a>, or see every source on the <a href="/citations/">Citations</a> page.</p>
+<p>Official distributions are not the whole picture. As in other trading card games, some copies reach the market outside the events: spare cards printed in case one is damaged or lost. They are real cards, and how many exist is not known.</p>
+<p>Grading-company population reports are not a reliable check either. Cards are often resubmitted in the hope of a higher grade, which counts the same copy more than once, and with populations this low a few resubmissions distort the report. Some cards have also been mislabeled by Beckett and PSA, with non-textured event cards recorded as textured finalist cards.</p>
+<p>The number of leaked copies is not known and differs from card to card, so no allowance for leaks is added to any count on this site. Read every figure as the documented minimum.</p>
 <p>How a count is built, and why it is not a PSA population, is on the <a href="/methodology/">methodology</a> page.</p>
 <h2>Disclaimer</h2>
 <p><strong>Unofficial fan project.</strong> One Piece TCG Log Pose is an independent, non-commercial fan site. It is not affiliated with, endorsed by, sponsored by, or in any way officially connected to Bandai Co., Ltd., Bandai Namco, Shueisha, Toei Animation, Eiichiro Oda, or any of their subsidiaries or affiliates.</p>
@@ -1130,7 +1197,7 @@ def main(site_json, out_dir):
 <p>Pack cards are an expected value: packs handed out, times cards per pack, divided by the number of card types in the pack. Those figures are marked with an approximation sign.</p>
 <h2>Not a PSA or Beckett population</h2>
 <p>Graded population reports count cards submitted for grading, and the same card can be counted twice if it is cracked and resubmitted. These figures count copies awarded at source, which is a different measure and usually a much smaller number. Grading companies have also mislabeled some prints (a non-textured event card filed as a textured finalist), so a graded pop is not a check on the count here.</p>
-<p>Leaks happen, as they do in every trading card game: extra copies made in case one is damaged, which later reach the market. As a rule of thumb, assume the true pop accounting for leaks is about 20–25 percent, or 10–15 cards, higher than the official figure. That adjustment is not added into the number on the card, because it cannot be sourced.</p>
+<p>Leaks happen, as they do in every trading card game: extra copies made in case one is damaged, which later reach the market. How many is not known and it differs from card to card, so no allowance for leaks is added to the number on the card.</p>
 <p>Who keeps the site, and the disclaimer that goes with an unofficial fan project, is on the <a href="/about/">about</a> page.</p>
 """.strip()
     page("/methodology/", out_dir, title=esc(method_title), desc=esc(method_desc),
@@ -1145,7 +1212,7 @@ def main(site_json, out_dir):
     # ---- support, privacy, terms ----------------------------------------
     # Plain-language pages. Keep them factual: the privacy page has to match
     # what the site really does (no accounts, no forms, no ads; three display
-    # preferences in localStorage; Cloudflare hosting; Google Fonts in the app).
+    # preferences in localStorage; Cloudflare hosting; self-hosted fonts).
     updated = "December 2, 2026"
     contact = ('Message Log Pose on Instagram: '
                '<a href="https://www.instagram.com/logpose.cards/" rel="noopener">@logpose.cards</a>.')
@@ -1166,7 +1233,7 @@ def main(site_json, out_dir):
 <h2>Get in touch</h2>
 <p>Email <a href="mailto:usersupport@logpose.cards">usersupport@logpose.cards</a>. {contact} We read every message, though as a two-person fan project replies can take a few days.</p>
 <h2>Report a wrong count or a missing card</h2>
-<p>Corrections are welcome and they make the ledger better. To help us check quickly, send:</p>
+<p>Corrections are welcome and they make the site better. To help us check quickly, send:</p>
 <ul>
 <li>the card name and number (for example, OP15-092) and a link to its page here;</li>
 <li>what you believe the right figure or detail is;</li>
@@ -1177,7 +1244,7 @@ def main(site_json, out_dir):
 <dl>
 <dt>Images are blank</dt><dd>Reload the page. If a card still shows an empty frame, close the tab and open <a href="/">logpose.cards</a> again, then tell us which card it was.</dd>
 <dt>A link says page not found</dt><dd>Some card addresses changed as the site grew. Find the card from <a href="/cards/">All cards</a> or its <a href="/sets/">set</a>.</dd>
-<dt>A number looks out of date</dt><dd>Ongoing seasons are counted event by event as they are played, so a figure marked with a plus sign is still growing.</dd>
+<dt>A number looks out of date</dt><dd>Ongoing seasons are counted event by event as they are played, so the figure can change. A plus sign means at least this many; ongoing seasons may still add to it.</dd>
 </dl>
 <h2>Rights holders</h2>
 <p>If you own rights in anything shown here and want it changed or removed, message us at either account above and we will act on it promptly.</p>
@@ -1219,7 +1286,7 @@ def main(site_json, out_dir):
 <h2>Hosting and visitor statistics</h2>
 <p>The site is delivered by Cloudflare. Like any web host, Cloudflare's servers handle technical details of each request — such as IP address, browser type and the page requested — in order to deliver pages and protect the site from abuse. Cloudflare also gives us aggregate statistics, such as how many visits a page had and which countries or sites they came from. Those statistics do not let us identify individual visitors and are not used for advertising. Cloudflare's own policy is at <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">cloudflare.com/privacypolicy</a>.</p>
 <h2>Fonts and outside links</h2>
-<p>The interactive ledger loads its typefaces from Google Fonts, which means your browser requests those font files from Google's servers. Card pages also link to outside sites, including Bandai's official pages and Instagram; once you follow a link, that site's own privacy policy applies.</p>
+<p>Typefaces are served from this site; your browser makes no font request to Google. Card pages also link to outside sites, including Bandai's official pages and Instagram; once you follow a link, that site's own privacy policy applies.</p>
 <h2>Changes and contact</h2>
 <p>If the site ever starts collecting anything more, this page will be updated before that happens. Questions: {contact}</p>
 """)
@@ -1359,17 +1426,17 @@ def main(site_json, out_dir):
     # homepage's title. A real not-found page is clearer for people and for
     # search engines. It is not indexable and has no canonical.
     nf_title = "Page not found | Log Pose"
-    nf_desc = "This page is not in the Log Pose ledger. Find the card from the full card list, its set or its character."
+    nf_desc = "This page is not on Log Pose. Find the card from the full card list, its set or its character."
     nf_html = SHELL.format(
         title=esc(nf_title), desc=esc(nf_desc), canon=SITE + "/", ogtitle=esc(nf_title), ogtype="website",
         ogimage=OG_IMAGE, jsonld="",
         ogextra=og_extra(OG_ALT, 1200, 630),
         body="""<h1>Page not found</h1>
-<p class="sub">That address is not in the ledger.</p>
+<p class="sub">That address is not on the site.</p>
 <p>The link may be old or mistyped. Some card addresses changed as the site grew, so the card you want is most likely still here:</p>
 <ul>
-<li><a href="/cards/">Every card</a>, searchable with your browser's find</li>
-<li><a href="/sets/">Sets</a>, <a href="/events/">events</a> and <a href="/tiers/">prize tiers</a></li>
+<li><a href="/cards/">All cards</a>, with search and filters</li>
+<li><a href="/sets/">Sets</a>, <a href="/events/">chase sets</a> and <a href="/tiers/">tiers</a></li>
 <li><a href="/characters/">Characters</a> and the <a href="/rarest/">rarest cards</a></li>
 </ul>
 <p><a href="/"><strong>Open the Log Pose home page →</strong></a></p>""")
@@ -1458,6 +1525,11 @@ def main(site_json, out_dir):
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
            f"  <url><loc>{SITE}/</loc><lastmod>{lm}</lastmod>"
            f"<changefreq>weekly</changefreq><priority>1.0</priority></url>"]
+    for p in BUILD_PAGES:
+        urls.append((SITE + p, "weekly", "0.7"))
+    for cid, c in cards.items():
+        if c.get("kind") == "sheet":
+            urls.append((f"{SITE}/card/{cid}/", "monthly", "0.5"))
     for u, freq, pri in urls:
         out.append(f"  <url><loc>{u}</loc><lastmod>{lm}</lastmod>"
                    f"<changefreq>{freq}</changefreq><priority>{pri}</priority></url>")

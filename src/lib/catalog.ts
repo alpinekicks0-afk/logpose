@@ -85,7 +85,7 @@ function loadRaw(): Raw {
   const assets = path.join(ROOT, "assets");
   const dataFile = fs.readdirSync(assets).find((f) => /^data\.[0-9a-f]+\.js$/.test(f));
   if (!dataFile) throw new Error("public/assets/data.*.js not found");
-  const lines = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series").split("\n");
+  const lines = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/Main Sets/gi, "Main series").replace(/Iconic Promos/g, "Iconic promos").split("\n");
   const grab = (name: string, end?: string) => {
     const start = lines.findIndex((l) => l.startsWith(`const ${name} = `));
     if (start < 0) throw new Error(`${name} not found in public/index.html`);
@@ -109,7 +109,7 @@ function loadRaw(): Raw {
   const ctx: Record<string, unknown> = {};
   vm.createContext(ctx);
   // Shown as Main Series; the data and the addresses keep the old name.
-  vm.runInContext(fs.readFileSync(path.join(assets, dataFile), "utf8").replace(/Main Sets/g, "Main Series").replace(/Main sets/g, "Main series"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(assets, dataFile), "utf8").replace(/Main Sets/gi, "Main series").replace(/Iconic Promos/g, "Iconic promos"), ctx);
   const out = vm.runInContext(
     tables +
       "\nFEATURED.groups.forEach(g => { g.ids = g.pick(); });" +
@@ -161,7 +161,7 @@ export const RETIRED_TABS = new Set(["worlds", "nationals", "regionals", "treasu
 /** Main Series and Iconic Promos are one of the three kinds at the top of the Cards filters, not a series. */
 const KIND_TABS: Record<string, string> = { mainsets: "main", promos: "promos" };
 /** Where a section's name links to. */
-export const sectionHref = (tab: string) => (KIND_TABS[tab] ? `/cards/?kind=${KIND_TABS[tab]}` : RETIRED_TABS.has(tab) ? `/cards/?series=${tab}` : `/s/${TAB_SLUG[tab]}/`);
+export const sectionHref = (tab: string) => (KIND_TABS[tab] ? `/cards/?kind=${KIND_TABS[tab]}` : RETIRED_TABS.has(tab) ? `/cards/?series=${tab}` : tab === "illustrators" ? "/illustrators/" : `/s/${TAB_SLUG[tab]}/`);
 export const SLUG_TAB: Record<string, string> = Object.fromEntries(Object.entries(TAB_SLUG).map(([k, v]) => [v, k]));
 export const VIEW_TABS = new Set(["regionals", "treasure", "nationals", "worlds", "storecs", "special", "serials", "mainsets", "promos"]);
 export const CSSET_TABS = new Set(["regionals", "treasure", "nationals", "worlds"]);
@@ -197,8 +197,24 @@ const NOT_OUT_YET = 1e9;
 /** The number a card is ranked by: fewest copies first, unpublished last. */
 export function popKey(c: Card): number {
   // A card with pin:N sorts ahead of the other cards that share its count, in pin order.
+  // Otherwise an exact count ranks ahead of a floor: "1" before "1+".
   const k = popKeyRaw(c);
-  return c.pin && Number.isFinite(k) ? k - (50 - c.pin) / 100 : k;
+  if (!Number.isFinite(k)) return k;
+  return c.pin ? k - (50 - c.pin) / 100 : isExact(c) ? k - 0.001 : k;
+}
+/** True when the count is exact rather than a floor: a numbered "1/1", or a placement that states how many exist. */
+export function isExact(c: Card): boolean {
+  if (c.popOverride) return /^\d+\/\d+$/.test(String(c.popOverride));
+  const m = /\((\d+) in the world/.exec(c.placement ?? "");
+  if (!m || !c.dist) return false;
+  const t = totals(c);
+  return !t.unknown && !t.ongoing && !c.packs && t.all === Number(m[1]);
+}
+/** The number a card shows, for lists ordered by what a visitor reads: copies documented to date. Ties: exact first, then pins. */
+export function shownKey(c: Card): number {
+  const m = popText(c).replace(/,/g, "").match(/\d+/);
+  if (!m) return Infinity;
+  return Number(m[0]) - (c.pin ? (50 - c.pin) / 100 : isExact(c) ? 0.001 : 0);
 }
 function popKeyRaw(c: Card): number {
   if (c.popOverride) {
@@ -221,7 +237,7 @@ export function popText(c: Card): string {
   const t = totals(c);
   const pre = c.packs ? "≈" : "";
   if (c.uncountable || (t.unknown && !t.events)) return "unpublished";
-  return pre + (t.ongoing ? t.toDate : t.all).toLocaleString("en-US") + "+";
+  return pre + (t.ongoing ? t.toDate : t.all).toLocaleString("en-US") + (isExact(c) ? "" : "+");
 }
 
 const MONTHS: Record<string, number> = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
@@ -316,7 +332,8 @@ export function characters(): CharacterEntry[] {
     const ex = cat.exclude ? new RegExp(cat.exclude, "i") : null;
     const hit = (id: string) => re.test(CARDS[id].name) && !(ex && ex.test(CARDS[id].name));
     const ranked = ids.filter((id) => !id.startsWith("ms-") && hit(id) && popKey(CARDS[id]) !== Infinity);
-    ranked.sort((a, b) => popKey(CARDS[a]) - popKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name));
+    // Rarest first by the number each card shows. Ties run A to Z, then by card number.
+    ranked.sort((a, b) => shownKey(CARDS[a]) - shownKey(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name) || String(CARDS[a].number).localeCompare(String(CARDS[b].number)));
     const seen = new Set(ranked);
     const rest = ids.filter((id) => !seen.has(id) && hit(id) && CARDS[id].kind !== "sheet");
     const ms = rest.filter((id) => id.startsWith("ms-"));

@@ -88,7 +88,7 @@ OFFICIAL_SET_NAMES = {
 }
 
 OLD_FOOT = '<p><a href="/">Home</a> · <a href="/cards/">All cards</a> · <a href="/#citations">Citations</a></p>'
-NEW_FOOT = ('<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Events</a> '
+NEW_FOOT = ('<p><a href="/">Home</a> · <a href="/sets/">Sets</a> · <a href="/events/">Chase sets</a> '
             '· <a href="/tiers/">Tiers</a> · <a href="/cards/">All cards</a> · <a href="/#citations">Citations</a></p>')
 CARDS_INDEX_LINE = ('Browse the same cards by <a href="/sets/">set</a>, '
                     '<a href="/events/">event or prize set</a> and <a href="/tiers/">tier</a>.')
@@ -195,13 +195,18 @@ def choose_title(candidates, used):
             continue
         if len(core) + len(suffix) <= 60:
             options.append(core + suffix)
-        elif len(core) <= 60:
-            options.append(core)
         else:
-            cut = core[:60]
-            if " " in cut:
+            # The site name always closes the title; the text before it is cut on a word, with nothing left hanging.
+            cut = core[: 60 - len(suffix)]
+            if len(core) > len(cut) and core[len(cut)] != " " and " " in cut:
                 cut = cut.rsplit(" ", 1)[0]
-            options.append(cut)
+            words = cut.split()
+            while len(words) > 1 and (words[-1].lower().strip(",;:") in {"of", "the", "a", "and", "in", "on", "at", "for", "to", "prize", "·", "–", "—", "-", "+", "&"} or (words[-1].startswith("(") and ")" not in words[-1])):
+                words.pop()
+            cut = " ".join(words).rstrip(" ,;:—-·")
+            if cut.count("(") > cut.count(")"):
+                cut = cut[:cut.rfind("(")].rstrip(" ,;:—-·")
+            options.append(cut + suffix)
     for title in options:
         if title not in used and 8 <= len(title) <= 60:
             used.add(title)
@@ -210,7 +215,8 @@ def choose_title(candidates, used):
     n = 2
     while True:
         extra = f" ({n})"
-        title = base[: 60 - len(extra)].rstrip() + extra
+        core = base[: -len(suffix)] if base.endswith(suffix) else base
+        title = core[: 60 - len(extra) - len(suffix)].rstrip() + extra + suffix
         if title not in used and len(title) <= 60:
             used.add(title)
             return title
@@ -224,10 +230,12 @@ def choose_desc(candidates, used):
         if len(desc) > 155:
             cut = desc[:155]
             dot = max(cut.rfind(". "), cut.rfind("."))
-            if dot >= 90:
+            if dot >= 40:
                 desc = cut[: dot + 1]
-            elif " " in cut:
-                desc = cut.rsplit(" ", 1)[0]
+            else:
+                # No sentence ends in time: stop at the last clause and close it, never mid-phrase.
+                stop = max(cut.rfind(", "), cut.rfind("; "), cut.rfind(": "))
+                desc = (cut[:stop] if stop >= 60 else cut.rsplit(" ", 1)[0]).rstrip(" ,;:—-") + "."
         if desc and len(desc) <= 155:
             options.append(desc)
     for desc in options:
@@ -256,7 +264,7 @@ def release_sentence(code, ms_release):
             others = [c for c in codes if c != code]
             combos.append((others, date))
     if solo:
-        return f"Release date on file: {solo[0]}."
+        return f"Released: {solo[0]}."
     if combos:
         bits = []
         for others, date in combos:
@@ -317,11 +325,26 @@ def sort_ids(ids, cards):
 
 
 def tier_label(place, ms_tier):
+    # One list of display names for the whole site: the name stored on the card, as its tiles and filters show it.
+    return place
+
+
+def tier_path_label(place, ms_tier):
+    """The longer name the tier pages were first published under. Only their addresses still use it."""
     return ms_tier.get(place) or MS_TIER.get(place) or place
+
+
+def tier_cards(label):
+    """"SP cards", not "SP Card cards"."""
+    return re.sub(r"\s+Card$", "", label) + " cards"
 
 
 def _counted_sentence(n, nd, nu, low, cards):
     low_bit = f", the lowest being {card_sentence(low, cards)}" if low else ""
+    if n == 1:
+        if nd:
+            return "It has a documented print-run population."
+        return "It has no documented print-run population: the printing is confirmed, but no print run was published."
     if nd == 0:
         if nu == 1:
             return ("None of them has a documented print-run population. The card is unpublished, "
@@ -460,7 +483,8 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             shown = [f"{tier_label(p, ms_tier)} ({k})" for p, k in tiers[:4]]
             tier_bit = f"The tiers on this page are {join_list(shown)}."
         parts = [
-            f"{subject} on Log Pose is every prize card, promo and chase pull tracked for that {fam[:-1].lower() if fam.endswith('s') else fam}, {n} {'card' if n == 1 else 'cards'} in all. It is not a checklist of the whole set.",
+            (f"{subject} on Log Pose has one tracked card. It is not a checklist of the whole set." if n == 1 else
+             f"{subject} on Log Pose is every prize card, promo and chase pull tracked for that {fam[:-1].lower() if fam.endswith('s') else fam}, {n} cards in all. It is not a checklist of the whole set."),
             rel,
             _counted_sentence(n, nd, nu, low, cards),
             tier_bit,
@@ -475,7 +499,8 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
         ], used_titles)
         low_bit = f" Lowest documented is {cards[low]['name']} {cards[low]['number']} at {cards[low]['pop']}." if low else ""
         desc = choose_desc([
-            f"{subject}: {n} prize, promo and chase cards on Log Pose, {nd} with a documented population.{low_bit} Print-run counts from Bandai's pages, not a PSA census.",
+            (f"{subject}: one tracked card on Log Pose.{low_bit} Print-run counts from Bandai's pages, not a PSA census." if n == 1 else
+             f"{subject}: {n} prize, promo and chase cards on Log Pose, {nd} with a documented population.{low_bit} Print-run counts from Bandai's pages, not a PSA census."),
             f"{n} tracked {code} cards, {nd} with a documented population.{low_bit}",
         ], used_descs)
         path = f"/set/{set_url_slug(code)}/"
@@ -526,7 +551,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
         h1 = name
         parts = [
             f"{name} is a prize set of {n} cards tracked on Log Pose.",
-            f"Season on file: {season}." if season else "",
+            f"Season: {season}." if season else "",
             f"Handed out {distributed}." if distributed else "",
             shared or (f"The lowest documented population is {card_sentence(low, cards)}." if low else ""),
             f"{nd} {'has' if nd == 1 else 'have'} a documented population and {nu} {'is' if nu == 1 else 'are'} unpublished." if nu else "",
@@ -548,7 +573,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             f"{n} cards in {name}, with the documented population of each.",
         ], used_descs)
         page = _page("event", "prize", path, h1, title, desc, intro, ids, [
-            ("Log Pose", "/"), ("Events", "/events/"), (name, None),
+            ("Log Pose", "/"), ("Chase sets", "/events/"), (name, None),
         ])
         page["spec"] = name
         out.events.append(page)
@@ -612,7 +637,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
                 f"{n} cards from {name}, each with its documented population.",
             ], used_descs)
             page = _page("event", group, path, h1, title, desc, intro, ids, [
-                ("Log Pose", "/"), ("Events", "/events/"), (name, None),
+                ("Log Pose", "/"), ("Chase sets", "/events/"), (name, None),
             ])
             cat_pages.append((tab, name, page, idset))
             out.by_path[path] = page
@@ -690,7 +715,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
         parts = [
             f"{title_name} gathers {n} winner cards that each come from their own store event. "
             f"Kept together, they are one page instead of {len(rows)} single-card URLs.",
-            f"The events on file include {listing}.",
+            f"The events include {listing}.",
             f"{nd} {'has' if nd == 1 else 'have'} a documented population and {nu} {'is' if nu == 1 else 'are'} unpublished. "
             "Store events often have no published store count, which is why a winner card can sit here without a number.",
             f"The lowest documented population is {card_sentence(low, cards)}." if low else "",
@@ -708,7 +733,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             "Grouped so one-card events are not thin duplicate pages. Counts from Bandai's event pages.",
         ], used_descs)
         page = _page("event", "store", path, h1, title, desc, intro, ids, [
-            ("Log Pose", "/"), ("Events", "/events/"), (h1, None),
+            ("Log Pose", "/"), ("Chase sets", "/events/"), (h1, None),
         ])
         out.events.append(page)
         grouped_pages[group_name] = page
@@ -748,7 +773,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             f"{nd} with a documented population. Grouped to avoid thin pages. Counts from the cited sources.",
         ], used_descs)
         page = _page("event", "promo", path, title_name, title, desc, intro, ids, [
-            ("Log Pose", "/"), ("Events", "/events/"), (title_name, None),
+            ("Log Pose", "/"), ("Chase sets", "/events/"), (title_name, None),
         ])
         out.events.append(page)
         grouped_pages["one-off-promos"] = page
@@ -804,18 +829,19 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
             "This page lists every card with that tier, rarest first, and links to the card page for the working.",
         ]
         intro = fit_words(parts)
-        h1 = f"{label} cards"
-        path = f"/tier/{slugify(label) or slugify(place)}/"
+        h1 = tier_cards(label)
+        path_label = tier_path_label(place, ms_tier)
+        path = f"/tier/{slugify(path_label) or slugify(place)}/"
         # guard slug collisions inside tiers
         base = path
         k = 2
         while path in out.by_path:
-            path = f"/tier/{slugify(label)}-{k}/"
+            path = f"/tier/{slugify(path_label)}-{k}/"
             k += 1
         title = choose_title([
-            f"{label} cards and populations",
+            f"{tier_cards(label)} and populations",
             f"{label} One Piece TCG cards",
-            f"{label} cards",
+            tier_cards(label),
         ], used_titles)
         desc = choose_desc([
             f"{label}: {n} One Piece TCG cards on Log Pose, {nd} with a documented population."
@@ -889,7 +915,7 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
                     break
         place = card.get("place") or ""
         if place in tier_by_place:
-            add(tier_by_place[place]["path"], f"All {tier_by_place[place]['label']} cards")
+            add(tier_by_place[place]["path"], f"All {tier_cards(tier_by_place[place]['label'])}")
         out.links[cid] = anchors
 
     # Related blocks: sets <-> events/tiers, from the cards actually listed.
@@ -970,7 +996,7 @@ def _hub_sets(sets, used_titles, used_descs):
         "Set pages: prize cards and populations",
     ], used_titles)
     desc = choose_desc([
-        f"{n} set pages for the ONE PIECE Card Game cards tracked on Log Pose: boosters, extra boosters, premium boosters and starter decks, each with its prize and chase cards and documented populations.",
+        f"{n} set pages for the ONE PIECE Card Game cards tracked on Log Pose, each with its prize and chase cards and their documented populations.",
     ], used_descs)
     page = _page("hub", "sets", "/sets/", "Sets", title, desc, intro, [], [
         ("Log Pose", "/"), ("Sets", None),
@@ -986,21 +1012,21 @@ def _hub_events(events, used_titles, used_descs):
         by[p["group"]] += 1
     bits = [f"{by[g]} {GROUP_LABEL[g].lower()}" for g in GROUP_ORDER if by[g]]
     intro = fit_words([
-        f"Events and prize sets on Log Pose, {n} pages. People search by the tournament or the product a card was handed out in, and each page below is one of those.",
+        f"Chase sets on Log Pose, {n} pages. People search by the tournament or the product a card was handed out in, and each page below is one of those.",
         f"The index is {join_list(bits)}.",
         "A prize card set is the pack Bandai awarded as one unit, such as a Regional finalist set. A wave or cup page lists every card from that run, including the individual prizes and the sets. One-card store events and one-card release events are grouped onto two pages so they are not thin copies of a single card.",
         "Booster names such as Romance Dawn stay on the set pages. A product name that is only a booster is not repeated here.",
         methodology(),
     ])
     title = choose_title([
-        "One Piece TCG events and prize sets",
-        "Event and prize set populations",
+        "One Piece TCG chase sets and prize sets",
+        "Chase set populations",
     ], used_titles)
     desc = choose_desc([
-        f"{n} event and prize-set pages: Treasure Cups, Regionals, Finals, World Finals, special tournaments, store events and promo releases, each listing its cards and documented populations.",
+        f"{n} chase sets, from Treasure Cups and Regionals to World Finals and promo releases, each with its cards and their documented populations.",
     ], used_descs)
-    page = _page("hub", "events", "/events/", "Events and prize sets", title, desc, intro, [], [
-        ("Log Pose", "/"), ("Events", None),
+    page = _page("hub", "events", "/events/", "Chase sets", title, desc, intro, [], [
+        ("Log Pose", "/"), ("Chase sets", None),
     ])
     page["children"] = events
     return page
@@ -1010,7 +1036,7 @@ def _hub_tiers(tiers, used_titles, used_descs):
     n = len(tiers)
     top = join_list(f"{p['label']} ({len(p['ids'])})" for p in tiers[:5])
     intro = fit_words([
-        f"Prize tiers and chase rarities on Log Pose, {n} pages. A tier is the rarity or placement stored on the card, such as Champion, Finalist, Top 16 or SP Card.",
+        f"Prize tiers and chase rarities on Log Pose, {n} pages. A tier is the rarity or placement stored on the card, such as Champion, Finalist, Top 16 or SP.",
         f"The largest are {top}.",
         f"Each page lists every card filed under that label, rarest first. Tiers with fewer than {TIER_MIN} cards do not get their own URL; those cards stay on their card, set and event pages.",
         "Promo product names that share the same field, such as an anniversary set, are event pages rather than tiers.",
@@ -1021,7 +1047,7 @@ def _hub_tiers(tiers, used_titles, used_descs):
         "Prize tiers and populations",
     ], used_titles)
     desc = choose_desc([
-        f"{n} tier pages for ONE PIECE Card Game prize and chase cards, from Champion and Finalist to SP Card and Manga Rare, each with every card and its documented population.",
+        f"{n} tier pages for ONE PIECE Card Game prize and chase cards, from Champion to Manga Rare, each with every card and its documented population.",
     ], used_descs)
     page = _page("hub", "tiers", "/tiers/", "Tiers", title, desc, intro, [], [
         ("Log Pose", "/"), ("Tiers", None),
@@ -1045,7 +1071,7 @@ def _crumb(crumbs):
 
 def _table(ids, cards, card_slug):
     rows = ['<table class="sortable"><caption>Rarest first. Choose a column heading to sort.</caption>',
-            "<thead><tr><th>Card</th><th>Number</th><th>Tier</th><th class='n'>Population</th></tr></thead><tbody>"]
+            "<thead><tr><th>Card</th><th>Number</th><th>Tier</th><th class='n'>Documented copies</th></tr></thead><tbody>"]
     for i in ids:
         c = cards[i]
         rows.append(
@@ -1067,8 +1093,76 @@ def _table(ids, cards, card_slug):
 def _related(page):
     if not page.get("related"):
         return ""
-    links = " · ".join(f'<a href="{esc(h)}">{esc(l)}</a>' for h, l in page["related"])
-    return f"<h2>Related</h2><p>{links}</p>"
+    links = "".join(f'<li><a href="{esc(h)}">{esc(l)}</a></li>' for h, l in page["related"])
+    return f'<h2>Related</h2><ul class="links">{links}</ul>'
+
+
+_ABBR = ("Vol.", "vol.", "Ver.", "No.", "vs.", "St.", "Jr.")
+
+
+def _sentences(text):
+    """Split prose into sentences, leaving "Vol. 2" and similar whole."""
+    out = []
+    for piece in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9“\"])", text):
+        if out and out[-1].endswith(_ABBR):
+            out[-1] += " " + piece
+        else:
+            out.append(piece)
+    return out
+
+
+def _lead_and_rest(page):
+    """A page opens with one sentence. The rest of its text goes in a folded
+    "About" block, under the cards on a card list."""
+    s = _sentences(page["intro"])
+    lead = [s[0]]
+    # When every card in a set shares one count, that is said once, up front.
+    lead += [x for x in s[1:] if "each documented population is" in x]
+    rest = [x for x in s[1:] if x not in lead]
+    return " ".join(lead), " ".join(rest)
+
+
+# What each tier means, in a line. A tier with no entry here gets no line: nothing is guessed.
+TIER_DEFS = {
+    "Champion": "Awarded to the winner of an event.",
+    "2nd Place": "Awarded to the player who finished second.",
+    "3rd Place": "Awarded to the player who finished third.",
+    "Top 4": "Awarded to players who finished in the top 4.",
+    "Top 8": "Awarded to players who finished in the top 8.",
+    "Top 16": "Awarded to players who finished in the top 16.",
+    "Top 32": "Awarded to players who finished in the top 32.",
+    "Top 64": "Awarded to players who finished in the top 64.",
+    "Store Winner": "Awarded to the winner of a store-run event.",
+    "Participation": "Given to players for taking part.",
+    "Finalist": "A card from a finalist prize set.",
+    "Top Player Pack": "A card from a prize pack handed to top-placing players.",
+    "Textured Finalist Pack": "A textured card awarded to finalists, in a small pack.",
+    "Serial": "Individually numbered on the card, like 001/100.",
+    "Alt-Art": "Alternate artwork: the same card with different art, pulled from booster packs.",
+    "Leader Alt-Art": "Alternate artwork of a Leader card.",
+    "SP Card": "Special card: a chase version pulled from booster packs.",
+    "Secret Rare": "SEC, a booster set's top regular rarity.",
+    "Manga Rare": "A chase card whose art is built from manga panels.",
+    "Treasure Rare": "TR, a chase rarity pulled from booster packs.",
+    "Chinese TR": "A Treasure Rare exclusive to the Chinese-language release.",
+    "French TR": "A Treasure Rare exclusive to the French-language release.",
+    "Japanese TR": "A Treasure Rare exclusive to the Japanese-language release.",
+}
+TIER_PLACEMENTS = ["Champion", "2nd Place", "3rd Place", "Top 4", "Top 8", "Top 16", "Top 32", "Top 64",
+                   "Finalist", "Textured Finalist Pack", "Top Player Pack", "Store Winner", "Participation", "Serial"]
+TIER_RARITIES = ["Crew Alt-Art", "Special Manga", "Gold SSP", "Silver SSP", "Oda Signature", "Manga Rare",
+                 "PRB-01 Manga Reprint", "Manga Leader", "Event Manga", "Special Alt-Art", "Demon Pack SSP",
+                 "Wanted SP", "SP Card", "Chinese TR", "French TR", "Japanese TR", "Treasure Rare",
+                 "Anime 25th parallel", "Leader Alt-Art", "Alt-Art", "Secret Rare"]
+
+
+def _tier_groups(children):
+    def rank(order):
+        return lambda p: order.index(p["label"])
+    placed = sorted([p for p in children if p["label"] in TIER_PLACEMENTS], key=rank(TIER_PLACEMENTS))
+    rare = sorted([p for p in children if p["label"] in TIER_RARITIES], key=rank(TIER_RARITIES))
+    other = [p for p in children if p not in placed and p not in rare]
+    return [("Placements and prize packs", placed), ("Booster rarities", rare), ("Other", other)]
 
 
 SORT_SCRIPT = """<script>
@@ -1144,8 +1238,12 @@ def _jsonld(page):
 
 
 def _body(page, cards, card_slug):
-    parts = [_crumb(page["crumbs"]), f"<h1>{esc(page['h1'])}</h1>", f"<p>{esc(page['intro'])}</p>"]
+    lead, rest = _lead_and_rest(page)
+    about_name = {"sets": "About set pages", "events": "About chase sets", "tiers": "About tiers"}.get(page["group"], "About this page")
+    about = f'<details class="about"><summary>{about_name}</summary><p>{esc(rest)}</p></details>' if rest else ""
+    parts = [_crumb(page["crumbs"]), f"<h1>{esc(page['h1'])}</h1>", f"<p>{esc(lead)}</p>"]
     if page["kind"] == "hub":
+        parts.append(about)
         if page["group"] == "sets":
             for fam in FAMILY_ORDER:
                 kids = [p for p in page["children"] if p["group"] == fam]
@@ -1173,19 +1271,38 @@ def _body(page, cards, card_slug):
                     )
                 parts.append("</ul>")
         else:
-            parts.append("<ul>")
-            for child in page["children"]:
-                parts.append(
-                    f'<li><a href="{esc(child["path"])}">{esc(child["h1"])}</a>'
-                    f' — {len(child["ids"])} {"card" if len(child["ids"]) == 1 else "cards"}</li>'
-                )
-            parts.append("</ul>")
+            # Tiers: placements and rarities apart, each with what it means and its rarest card as an example.
+            for heading, kids in _tier_groups(page["children"]):
+                if not kids:
+                    continue
+                parts.append(f'<h2>{esc(heading)} ({len(kids)})</h2><ul class="tiers">')
+                for child in kids:
+                    meaning = TIER_DEFS.get(child["label"], "")
+                    sample = next((i for i in child["ids"] if cards[i].get("image")), child["ids"][0])
+                    sc = cards[sample]
+                    img = (f'<img class="thumb" src="/{esc(sc["image"])}" alt="" loading="lazy" width="40" height="56">'
+                           if sc.get("image") else "")
+                    parts.append(
+                        f'<li>{img}<div><a href="{esc(child["path"])}">{esc(child["h1"])}</a>'
+                        f' <span>{len(child["ids"])} {"card" if len(child["ids"]) == 1 else "cards"}</span>'
+                        + (f"<p>{esc(meaning)}</p>" if meaning else "")
+                        + f'<p class="eg">Example: <a href="/card/{esc(card_slug[sample])}/">{esc(sc.get("name"))} {esc(sc.get("number"))}</a></p>'
+                        "</div></li>"
+                    )
+                parts.append("</ul>")
         parts.append('<p><a class="cta" href="/cards/">Every card and its population →</a></p>')
     else:
         n, nd, _ = count_line(page["ids"], cards)
         card_word = "card" if n == 1 else "cards"
         parts.append(f'<p class="sub">{n} {card_word} · {nd} with a documented population · rarest first</p>')
         parts.append(_table(page["ids"], cards, card_slug))
+        if page.get("label") == "Serial":
+            # The Serialized section is wider than this tier: say so, so the two counts are not read as a mistake.
+            every = sum(1 for i in card_slug if cards[i].get("serial"))
+            parts.append(f'<p class="note">This tier holds the {len(page["ids"])} cards whose tier is Serial. '
+                         f'The Serialized section lists {every}: it also includes serial-numbered trophy cards, '
+                         'which are filed under their placement.</p>')
+        parts.append(about)
         parts.append(_related(page))
     return "\n".join(parts)
 

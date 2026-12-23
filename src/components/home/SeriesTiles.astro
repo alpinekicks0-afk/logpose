@@ -6,10 +6,10 @@ const championship = series.filter((s) => !["storecs", "mainsets", "promos"].inc
 import Fan from "./Fan.astro";
 const ABOUT: Record<string, string> = {
   worlds: "Trophy cards from the highest level of tournament. Only top finishers at a National Final earn an invitation to compete.",
-  nationals: "Prize cards from each country's national final, where players must qualify for an invitation to compete.",
+  nationals: "Prizes from each country's national championship (invite only).",
   regionals: "Prize cards from regional qualifier events.",
   treasure: "Prize cards from Treasure Cup tournaments.",
-  serials: "Cards stamped with their own serial number.",
+  serials: "Cards individually numbered, like 001/100.",
   special: "Prizes from one-off and invitational events.",
 };
 interface Props { class?: string; items?: typeof series }
