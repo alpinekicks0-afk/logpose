@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -204,13 +204,16 @@ export default function CardBrowser({ cards, series, mainSets, seasons, tiers, l
             </Badge>
           ))}
           <span className="flex-1" />
-          <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full bg-muted p-[3px]">
+          <div className="flex min-w-0 max-w-full items-center gap-2.5">
+          <h2 className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold tracking-[-0.01em]"><ArrowUpDown className="size-[15px]" />Sort by</h2>
+          <div className="no-scrollbar inline-flex min-w-0 overflow-x-auto rounded-full bg-muted p-[3px]">
             {SORTS.map(([k, text]) => (
               <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}
                 className={"h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors lg:h-7 " + (sort === k ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
                 {text}
               </button>
             ))}
+          </div>
           </div>
         </div>
 
