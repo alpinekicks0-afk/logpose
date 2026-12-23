@@ -168,7 +168,7 @@ export default function SectionView({ model }: { model: SectionModel }) {
               <React.Fragment key={f.name}>
                 {head && <h2 className="label-caps px-1 pb-1 pt-5">{head}</h2>}
                 <FolderBox name={f.name} count={f.cards.length} countLabel={f.countLabel} covers={covers(f.cards.length ? f.cards : f.extra?.cards ?? [])} open={open.has(f.name)} onToggle={(on) => toggle(f.name, on)} flash={flash === f.name}
-                  preview={model.tab === "characters" || model.tab === "events" ? <TileGrid ids={(f.cards.length ? f.cards : f.extra?.cards ?? []).slice(0, 5)} tiles={tiles} ranked={f.cards.length ? f.ranked : true} brief={model.tab === "characters"} className={PREVIEW_ROW} /> : undefined}>
+                  preview={model.tab === "characters" || model.tab === "events" ? <TileGrid ids={(f.cards.length ? f.cards : f.extra?.cards ?? []).slice(0, 6)} tiles={tiles} ranked={f.cards.length ? f.ranked : true} brief={model.tab === "characters"} className={PREVIEW_ROW} /> : undefined}>
                   {f.blurb && <p className="mb-4 max-w-[76ch] text-[13.5px] text-muted-foreground">{f.blurb}</p>}
                   {f.packs ? (
                     <div className="space-y-2.5">{f.packs.map((p) => pack(f.name, p))}</div>
@@ -194,8 +194,8 @@ export default function SectionView({ model }: { model: SectionModel }) {
   );
 }
 
-// One row of the tile grid: as many of the first five cards as fit across at each width.
-const PREVIEW_ROW = TILE_GRID + " max-sm:[&>li:nth-child(n+3)]:hidden max-md:[&>li:nth-child(n+4)]:hidden max-lg:[&>li:nth-child(n+5)]:hidden";
+// One row of the tile grid: as many of the first six cards as fit across at each width (six on the widest screens).
+const PREVIEW_ROW = TILE_GRID + " max-sm:[&>li:nth-child(n+3)]:hidden max-md:[&>li:nth-child(n+4)]:hidden max-lg:[&>li:nth-child(n+5)]:hidden max-2xl:[&>li:nth-child(n+6)]:hidden";
 
 /** A folder that opens and closes. With `preview`, a closed folder still shows that content under its heading. */
 function FolderBox({ name, meta, count, countLabel, covers, open, onToggle, flash, nested, preview, children }: {
