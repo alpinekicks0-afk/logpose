@@ -39,10 +39,10 @@ const active = navFor(Astro.url.pathname);
     <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur-xl">
       <div class="mx-auto flex h-14 max-w-6xl 2xl:max-w-[1400px] items-center gap-1.5 px-4 sm:px-6">
         <a href="/" class="mr-4 flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
-        <nav class="hidden flex-1 items-center gap-0.5 lg:flex" aria-label="Main">
+        <nav class="hidden flex-1 items-center gap-0.5 xl:gap-1 lg:flex" aria-label="Main">
           {NAV.map((n) => (
             <a href={n.href} aria-current={active === n.href ? "page" : undefined}
-              class:list={["whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13.5px] transition-colors hover:text-foreground", active === n.href ? "bg-white/[0.08] text-foreground" : "text-muted-foreground"]}>{n.label}</a>
+              class:list={["inline-flex h-9 items-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold tracking-[-0.01em] transition-colors xl:px-3.5", active === n.href ? "bg-foreground text-background" : "text-neutral-200 hover:bg-white/[0.08] hover:text-white"]}>{n.label}</a>
           ))}
         </nav>
         <span class="flex-1 lg:hidden"></span>

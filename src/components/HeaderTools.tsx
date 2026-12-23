@@ -98,11 +98,11 @@ export default function HeaderTools({ nav }: { nav: NavItem[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-[34px] w-60 items-center gap-2 rounded-lg border border-input bg-[#0e0e0e] px-3 text-[13.5px] text-muted-foreground transition-colors hover:border-ring md:flex"
+        className="hidden h-[34px] w-60 shrink-0 items-center lg:w-auto xl:w-60 gap-2 rounded-lg border border-input bg-[#0e0e0e] px-3 text-[13.5px] text-muted-foreground transition-colors hover:border-ring md:flex"
       >
         <Search className="size-[15px]" />
-        <span className="flex-1 text-left">Search cards</span>
-        <kbd className="num rounded-[5px] border border-border px-1.5 py-px text-[11px]">/</kbd>
+        <span className="flex-1 whitespace-nowrap text-left">Search<span className="lg:hidden xl:inline"> cards</span></span>
+        <kbd className="num rounded-[5px] border border-border px-1.5 py-px text-[11px] lg:hidden xl:inline">/</kbd>
       </button>
       <Button variant="ghost" size="icon" className="rounded-lg md:hidden" aria-label="Search cards" onClick={() => setOpen(true)}>
         <Search />
