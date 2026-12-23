@@ -1,9 +1,9 @@
 ---
 import { ArrowRight } from "lucide-react";
-interface Props { title: string; text?: string; href?: string; more?: string }
-const { title, text, href, more = "View all" } = Astro.props;
+interface Props { title: string; text?: string; href?: string; more?: string; class?: string }
+const { title, text, href, more = "View all", class: cls = "" } = Astro.props;
 ---
-<div class="mb-4 flex items-end justify-between gap-6">
-  <div><h2 class="text-xl font-semibold tracking-[-0.02em]">{title}</h2>{text && <p class="mt-1 max-w-[60ch] text-muted-foreground">{text}</p>}</div>
+<div class:list={["mb-4 flex items-end justify-between gap-6", cls]}>
+  <div><h2 class="text-[24px] font-bold leading-[1.15] tracking-[-0.03em] sm:text-[28px]">{title}</h2>{text && <p class="mt-1.5 max-w-[60ch] text-[15px] leading-[1.45] text-muted-foreground">{text}</p>}</div>
   {href && <a href={href} class="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">{more} <ArrowRight className="size-3.5" /></a>}
 </div>

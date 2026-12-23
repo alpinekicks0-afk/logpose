@@ -5,13 +5,13 @@ interface Props { class?: string }
 const { class: cls = "" } = Astro.props;
 const href = `/card/${pointer.slug}/`;
 ---
-<section data-pointer-panel class:list={["group relative items-center gap-6 overflow-hidden rounded-[20px] border border-border bg-[radial-gradient(90%_120%_at_100%_0%,#1d1d1d,#111_60%)] p-4 transition-colors hover:border-input sm:grid sm:grid-cols-[1fr_200px] sm:p-8", cls]}>
-  <div>
+<section data-pointer-panel class:list={["group relative items-center gap-6 overflow-hidden rounded-[20px] border border-border bg-[radial-gradient(90%_120%_at_100%_0%,#1d1d1d,#111_60%)] p-4 transition-colors hover:border-input sm:grid sm:grid-cols-[1fr_200px] sm:p-8 lg:pt-6", cls]}>
+  <div class="lg:self-start">
     {/* On a phone the card sits beside the title, so the points below get the full width. */}
     <div class="flex items-center justify-between gap-4">
       <div>
-        <span class="label-caps">Featured</span>
-        <h2 class="mt-1.5 text-[26px] font-semibold leading-[1.05] tracking-[-0.035em] sm:mb-3 sm:mt-2 sm:text-[36px]"><a href={href} class="after:absolute after:inset-0 after:z-[1]">The Pointer</a></h2>
+        <span class="label-caps !text-[17px] !font-bold !tracking-[0.1em] !text-foreground sm:!text-[clamp(17px,2vw,22px)] lg:block lg:leading-8">Featured</span>
+        <h2 class="mt-1.5 text-[30px] font-bold leading-[1.05] tracking-[-0.035em] sm:mb-3 sm:mt-2 sm:text-[clamp(36px,4.4vw,48px)]"><a href={href} class="after:absolute after:inset-0 after:z-[1]">The Pointer</a></h2>
         <p class="mt-2 text-[13px] text-subtle sm:hidden"><b class="num text-[17px] font-semibold text-foreground">{pointer.pop}</b> expected copies</p>
       </div>
       <img src={`/${pointer.image}`} alt="" class="w-[78px] shrink-0 rotate-3 rounded-[5%/3.6%] shadow-[0_12px_24px_rgba(0,0,0,.6)] sm:hidden" />

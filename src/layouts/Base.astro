@@ -37,12 +37,12 @@ const active = navFor(Astro.url.pathname);
   <body class="min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
     <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur-xl">
-      <div class="mx-auto flex h-14 max-w-6xl 2xl:max-w-[1400px] items-center gap-1.5 px-4 sm:px-6">
-        <a href="/" class="mr-4 flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight"><Logo size={20} />Log Pose</a>
-        <nav class="hidden flex-1 items-center gap-0.5 xl:gap-1 lg:flex" aria-label="Main">
+      <div class="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-4 sm:px-6 2xl:h-16 2xl:max-w-[1400px]">
+        <a href="/" class="mr-2.5 flex shrink-0 items-center gap-2 whitespace-nowrap text-[18px] font-bold tracking-tight 2xl:mr-4 2xl:text-[20px]"><Logo size={24} />Log Pose</a>
+        <nav class="hidden flex-1 items-center gap-1 lg:flex xl:flex-none 2xl:gap-1.5" aria-label="Main">
           {NAV.map((n) => (
             <a href={n.href} aria-current={active === n.href ? "page" : undefined}
-              class:list={["inline-flex h-9 items-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold tracking-[-0.01em] transition-colors xl:px-3.5", active === n.href ? "bg-foreground text-background" : "text-neutral-200 hover:bg-white/[0.08] hover:text-white"]}>{n.label}</a>
+              class:list={["inline-flex h-[38px] items-center whitespace-nowrap rounded-full px-2 text-[15.5px] font-bold tracking-[-0.01em] transition-colors 2xl:h-10 2xl:px-3.5 2xl:text-[17px]", active === n.href ? "bg-foreground text-background" : "bg-white/[0.08] text-white hover:bg-white/[0.16]"]}>{n.label}</a>
           ))}
         </nav>
         <span class="flex-1 lg:hidden"></span>

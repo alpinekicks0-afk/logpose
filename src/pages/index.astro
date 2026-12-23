@@ -1,5 +1,6 @@
 ---
 import { ArrowRight } from "lucide-react";
+import Logo from "@/components/Logo.astro";
 import Base from "@/layouts/Base.astro";
 import Head from "@/components/home/Head.astro";
 import Fan from "@/components/home/Fan.astro";
@@ -12,29 +13,46 @@ import { readPage } from "@/lib/legacy";
 import { beyond, people } from "@/lib/home";
 
 const home = readPage("/");
+const steps = [
+  ["Browse", "Pick a tile below, or search for any card by name or number."],
+  ["Check the count", "Open a card to see how many copies exist and the sources behind it."],
+  ["Track and trade", "Sign in to save your cards, track sets and list cards for sale."],
+];
 ---
 <Base title={home.title} description={home.description} canonical="https://logpose.cards/" metas={home.metas} jsonld={home.jsonld}>
   <section class="flex flex-wrap items-end justify-between gap-x-10 gap-y-2.5 pt-6 sm:gap-y-4 sm:pt-8">
     <div>
-      <h1 class="text-[24px] font-semibold tracking-[-0.03em] sm:text-[28px]">Collect, Trade, and explore official data</h1>
-      <p class="mt-1.5 max-w-[66ch] text-muted-foreground">Fan made social &amp; data ecosystem for OPTCG.<br />All features for free, forever.</p>
+      <h1 class="flex items-center gap-[0.3em] text-[clamp(30px,4.2vw,42px)] font-bold leading-[1.1] tracking-[-0.03em] [&>svg]:size-[0.95em]"><Logo />LogPose.Cards</h1>
+      <p class="mt-2.5 max-w-[66ch] text-[17px] text-muted-foreground">Learn to trade and collect One Piece TCG like a professional</p>
     </div>
-    <a href="/about/" class="flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">What is Log Pose? <ArrowRight className="size-3.5" /></a>
+    <a href="/about/" class="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-600 px-[18px] text-[14.5px] font-semibold transition-colors hover:border-neutral-400 hover:bg-white/[0.06]">What is Log Pose? <ArrowRight className="size-3.5" /></a>
   </section>
 
-  <div class="grid grid-cols-12 gap-3 pt-5 sm:gap-3.5 sm:pt-6">
+  {/* How the site works, in three steps. */}
+  <ol class="grid gap-3 pt-5 sm:grid-cols-3 sm:gap-3.5 sm:pt-[22px]">
+    {steps.map(([title, text], i) => (
+      <li class="flex items-start gap-3.5 rounded-[20px] border border-border bg-card p-3.5 sm:p-[18px]">
+        <span class="grid size-[30px] shrink-0 place-items-center rounded-full bg-foreground text-sm font-bold text-background">{i + 1}</span>
+        <div><b class="text-[19px] font-bold tracking-[-0.01em]">{title}</b><p class="mt-0.5 text-sm leading-[1.45] text-muted-foreground">{text}</p></div>
+      </li>
+    ))}
+  </ol>
+
+  <div class="grid grid-cols-12 gap-3 pt-6 sm:gap-3.5 sm:pt-7">
+    <Head class="col-span-12 !mb-0" title="Start exploring" text="This month's featured card and the rarest cards on record." />
     <PointerHero class="col-span-12 lg:col-span-7" />
     <RarestList n={6} grow class="col-span-12 lg:col-span-5" />
+    <Head class="col-span-12 !mb-0 mt-5" title="Championship cards" text="Prize cards grouped by tournament." />
     {/* On a phone the six tiles are one row that swipes sideways. */}
     <SeriesTiles class="no-scrollbar col-span-12 -mx-4 flex min-w-0 snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3.5 sm:overflow-visible sm:px-0" />
   </div>
 
   <section class="pt-10 sm:pt-14">
-    <Head title="Beyond the championships" text="The rest of the catalog, and other ways to browse it." />
+    <Head title="Beyond the championships" text="Booster pulls, promos, characters and artists." />
     <div class="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
       {beyond.map((a) => (
         <a href={a.href} class="group flex flex-col justify-between rounded-[20px] border border-border bg-card p-3.5 sm:min-h-[200px] sm:p-[18px] transition-colors hover:border-input hover:bg-card-2">
-          <div><h3 class="text-[15px] font-semibold tracking-[-0.01em]">{a.title}</h3><small class="text-[12.5px] text-subtle">{a.count}</small><p class="mt-2 hidden text-[13px] text-muted-foreground sm:block">{a.text}</p></div>
+          <div><h3 class="text-[19px] font-bold leading-[1.2] tracking-[-0.01em]">{a.title}</h3><small class="text-[12.5px] text-subtle">{a.count}</small><p class="mt-2 hidden text-[13px] text-muted-foreground sm:block">{a.text}</p></div>
           <div class="mt-3 self-end sm:hidden"><Fan cards={a.fan} size="sm" /></div>
           <div class="mt-4 hidden self-end sm:block"><Fan cards={a.fan} /></div>
         </a>
@@ -43,7 +61,7 @@ const home = readPage("/");
   </section>
 
   <section class="pt-10 sm:pt-14">
-    <Head title="By character" href="/characters/" more="All characters" />
+    <Head title="By character" text="Every card of every character, with the rarest cards displayed first." href="/characters/" more="All characters" />
     <Row>
       {people.slice(0, 12).map((p) => (
         <a href={p.href} class="group w-[120px] text-center">
