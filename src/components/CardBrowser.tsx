@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-export type BrowseCard = { n: string; no: string; t: string; s: string; i: string; p: string; k: number | null; g: string[]; d: number | null; l: string; a: string; sn: string; al: string };
+export type BrowseCard = { n: string; no: string; t: string; s: string; i: string; p: string; k: number | null; g: string[]; d: number | null; l: string; a: string; sn: string; al: string; /** main series set, e.g. OP-05 */ m: string };
 type Option = { value: string; label: string; count: number; /** a small heading shown above the first option of each group */ group?: string };
 
 const PAGE = 60;
@@ -28,12 +28,13 @@ type Kind = "champ" | "main" | "promos";
 const kindOf = (c: BrowseCard): Kind => (isChamp(c) ? "champ" : c.g.includes("mainsets") ? "main" : "promos");
 const KINDS: [Kind, string][] = [["champ", "Championship cards"], ["promos", "Iconic promos"], ["main", "Main series"]];
 
-export default function CardBrowser({ cards, series, seasons, tiers, languages }: { cards: BrowseCard[]; series: Option[]; seasons: Option[]; tiers: Option[]; languages: Option[] }) {
+export default function CardBrowser({ cards, series, mainSets, seasons, tiers, languages }: { cards: BrowseCard[]; series: Option[]; mainSets: Option[]; seasons: Option[]; tiers: Option[]; languages: Option[] }) {
   const [query, setQuery] = React.useState("");
   const [pickSeries, setPickSeries] = React.useState<string[]>([]);
   const [pickTiers, setPickTiers] = React.useState<string[]>([]);
   const [pickSeasons, setPickSeasons] = React.useState<string[]>([]);
   const [pickKinds, setPickKinds] = React.useState<string[]>([]);
+  const [pickSets, setPickSets] = React.useState<string[]>([]);
   const [pickLangs, setPickLangs] = React.useState<string[]>([]);
   const [sort, setSort] = React.useState<Sort>("rarest");
   const [shown, setShown] = React.useState(PAGE);
@@ -53,16 +54,19 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     // Main Series and Iconic Promos links tick their own kind.
     else if (kind === "other") setPickKinds(["main", "promos"]);
     else if (kind) setPickKinds(kind.split(",").filter((k) => k === "main" || k === "promos" || k === "champ"));
+    const ms = params.get("set");
+    if (ms) setPickSets(ms.split(","));
     const sn = params.get("season");
     if (sn) setPickSeasons(sn.split(","));
     setReady(true);
   }, []);
-  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, sort]);
+  React.useEffect(() => setShown(PAGE), [query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, pickSets, sort]);
 
   const list = React.useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const out = cards.filter((c) => {
       if (pickSeries.length && !pickSeries.some((s) => c.g.includes(s))) return false;
+      if (pickSets.length && !pickSets.includes(c.m)) return false;
       if (pickSeasons.length && !pickSeasons.includes(c.sn)) return false;
       if (pickTiers.length && !pickTiers.includes(c.t)) return false;
       if (pickLangs.length && !pickLangs.includes(c.l)) return false;
@@ -81,13 +85,14 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
       out.sort((a, b) => (a.d === null ? (b.d === null ? 0 : 1) : b.d === null ? -1 : (a.d - b.d) * dir) || a.n.localeCompare(b.n));
     }
     return out;
-  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, sort]);
+  }, [cards, query, pickSeries, pickSeasons, pickTiers, pickLangs, pickKinds, pickSets, sort]);
 
   const kindCount = React.useMemo(() => { const n = { champ: 0, main: 0, promos: 0 }; for (const c of cards) n[kindOf(c)]++; return n; }, [cards]);
   const toggle = (set: React.Dispatch<React.SetStateAction<string[]>>, v: string) =>
     set((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
   const active = [
     ...pickSeries.map((v) => ({ v, label: series.find((s) => s.value === v)?.label ?? v, off: () => toggle(setPickSeries, v) })),
+    ...pickSets.map((v) => ({ v, label: mainSets.find((s) => s.value === v)?.label ?? v, off: () => toggle(setPickSets, v) })),
     ...pickSeasons.map((v) => ({ v, label: v + " season", off: () => toggle(setPickSeasons, v) })),
     ...pickTiers.map((v) => ({ v, label: v, off: () => toggle(setPickTiers, v) })),
     ...pickLangs.map((v) => ({ v, label: v, off: () => toggle(setPickLangs, v) })),
@@ -132,13 +137,14 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
   const groups = (
     <>
       {group("Series", series, pickSeries, setPickSeries)}
+      {group("Main series set", mainSets, pickSets, setPickSets)}
       {group("Season handed out", seasons, pickSeasons, setPickSeasons)}
       {group("Tier", tiers, pickTiers, setPickTiers)}
       {group("Language", languages, pickLangs, setPickLangs)}
     </>
   );
   const picked = active.length + pickKinds.length;
-  const clearAll = () => { setPickSeries([]); setPickSeasons([]); setPickTiers([]); setPickLangs([]); setPickKinds([]); };
+  const clearAll = () => { setPickSeries([]); setPickSets([]); setPickSeasons([]); setPickTiers([]); setPickLangs([]); setPickKinds([]); };
   // Pull the drawer down by its handle to close it.
   const dragStart = (e: React.TouchEvent) => { dragFrom.current = e.touches[0].clientY; };
   const dragMove = (e: React.TouchEvent) => { if (dragFrom.current !== null) setDrag(Math.max(0, e.touches[0].clientY - dragFrom.current)); };
@@ -148,6 +154,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-[18px] pb-20 pt-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-0">
       {/* Wide screens: the filters sit in a panel beside the cards. */}
       <aside className="hidden space-y-6 rounded-[20px] border border-border bg-card p-[18px] lg:sticky lg:top-[76px] lg:block lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        <h2 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]"><SlidersHorizontal className="size-[17px]" />Search filters</h2>
         {search}
         {kinds}
         {groups}
@@ -169,7 +176,7 @@ export default function CardBrowser({ cards, series, seasons, tiers, languages }
           <div className="shrink-0 touch-none" onTouchStart={dragStart} onTouchMove={dragMove} onTouchEnd={dragEnd}>
             <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-white/25" />
             <div className="flex items-center justify-between px-5 pb-3 pt-3">
-              <SheetTitle className="text-lg font-semibold tracking-[-0.02em]">Filters</SheetTitle>
+              <SheetTitle className="text-lg font-semibold tracking-[-0.02em]">Search filters</SheetTitle>
               <button type="button" onClick={clearAll} disabled={!picked} className="text-[13px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">Clear all</button>
             </div>
           </div>

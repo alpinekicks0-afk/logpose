@@ -3,7 +3,7 @@ import Base from "@/layouts/Base.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import CardBrowser, { type BrowseCard } from "@/components/CardBrowser.tsx";
 import { allCards, byRarity, readPage, SERIES } from "@/lib/legacy";
-import { CARDS, cardDate, seasonOf } from "@/lib/catalog";
+import { CARDS, MS_RELEASE, cardDate, seasonOf } from "@/lib/catalog";
 
 const page = readPage("/cards/");
 const sorted = [...allCards()].sort(byRarity);
@@ -11,10 +11,18 @@ const cards: BrowseCard[] = sorted.map((c) => {
   const full = CARDS[c.id];
   return {
     n: c.name, no: c.number, t: c.tier, s: c.slug, i: c.image, p: c.pop,
-    k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "", al: full.alias ?? "",
+    k: Number.isFinite(c.popKey) ? c.popKey : null, g: c.series, d: cardDate(full), l: full.language ?? "", a: c.artist ?? "", sn: seasonOf(full) ?? "", al: full.alias ?? "", m: full.mainset ?? "",
   };
 });
 const series = SERIES.map(([value, label]) => ({ value, label, count: sorted.filter((c) => c.series.includes(value)).length }));
+// One filter per main series booster, in number order: OP sets, then Extra Boosters, then Premium Boosters.
+// EB-04 was released in two halves alongside OP-14 and OP-15, so it is part of those two rows.
+const setLabel = (k: string) => k.replace(/^OP(\d+)-EB(\d+)$/, "OP-$1 · EB-$2");
+const setGroup = (k: string) => (k.startsWith("OP") ? "Booster sets" : k.startsWith("EB") ? "Extra Boosters" : "Premium Boosters");
+const setRank = (k: string) => (k.startsWith("OP") ? 0 : k.startsWith("EB") ? 1 : 2) * 100 + Number(k.match(/\d+/)?.[0] ?? 0);
+const mainSets = Object.keys(MS_RELEASE).sort((a, b) => setRank(a) - setRank(b))
+  .map((value) => ({ value, label: setLabel(value), group: setGroup(value), count: cards.filter((c) => c.m === value).length }))
+  .filter((o) => o.count);
 const seasonCount = new Map<string, { count: number; first: number }>();
 for (const c of cards) if (c.sn) seasonCount.set(c.sn, { count: (seasonCount.get(c.sn)?.count ?? 0) + 1, first: Math.min(seasonCount.get(c.sn)?.first ?? Infinity, c.d ?? Infinity) });
 const seasons = [...seasonCount].sort((a, b) => b[1].first - a[1].first).map(([value, v]) => ({ value, label: value, count: v.count }));
@@ -50,5 +58,5 @@ const languages = [...langCount].sort((a, b) => b[1] - a[1]).map(([value, count]
   <a href="/featured/" class="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-semibold text-background transition-colors hover:bg-foreground/85">
     <span aria-hidden="true">★</span> Featured cards <span aria-hidden="true">→</span>
   </a>
-  <CardBrowser client:load cards={cards} series={series} seasons={seasons} tiers={tiers} languages={languages} />
+  <CardBrowser client:load cards={cards} series={series} mainSets={mainSets} seasons={seasons} tiers={tiers} languages={languages} />
 </Base>
