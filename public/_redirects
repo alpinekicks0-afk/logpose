@@ -28,6 +28,9 @@
 /s/main-sets/ /cards/?kind=main 301
 /s/iconic-promos /cards/?kind=promos 301
 /s/iconic-promos/ /cards/?kind=promos 301
+# Anniversary Set 1 is the English set only; the Japanese cards have a set of their own.
+/event/anniversary-set-1-english-japanese-1st-anniversary /event/anniversary-set-1-english-1st-anniversary/ 301
+/event/anniversary-set-1-english-japanese-1st-anniversary/ /event/anniversary-set-1-english-1st-anniversary/ 301
 # Illustrators has a plain address now.
 /s/illustrators /illustrators/ 301
 /s/illustrators/ /illustrators/ 301

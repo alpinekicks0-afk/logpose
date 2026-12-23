@@ -64,6 +64,8 @@ GROUP_LABEL = {
     "promo": "Promos and product releases",
 }
 GROUP_ORDER = ["prize", "treasure", "regionals", "nationals", "worlds", "special", "store", "promo"]
+# Section folders that get no chase-set page: their cards keep their own pages and stay in All cards.
+NOT_CHASE_SETS = {"Japanese 1st ANNIVERSARY SET"}
 TAB_GROUP = {
     "treasure": "treasure", "regionals": "regionals", "nationals": "nationals",
     "worlds": "worlds", "special": "special", "storecs": "store", "promos": "promo",
@@ -591,6 +593,9 @@ def plan(cards, card_slug, sections, prize_sets, ms_release, ms_tier, existing_t
         if not group:
             continue
         for cat in sec.get("categories") or []:
+            # Kept on the site as cards, but not offered as a chase set.
+            if cat.get("name") in NOT_CHASE_SETS:
+                continue
             ids = live_ids(cat.get("cards") or [], cards, card_slug)
             if tab == "storecs" and len(ids) < 2:
                 if ids:
