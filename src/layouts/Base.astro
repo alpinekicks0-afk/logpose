@@ -26,13 +26,13 @@ const share: Meta[] = metas.length || noindex ? metas : [
   { key: "og:type", attr: "property", content: "website" },
   ...(canonical ? [{ key: "og:url", attr: "property", content: canonical } as Meta] : []),
   { key: "og:site_name", attr: "property", content: "Log Pose" },
-  { key: "og:image", attr: "property", content: "https://logpose.cards/og-v4.png" },
+  { key: "og:image", attr: "property", content: "https://logpose.cards/og-v5.png" },
   { key: "og:image:width", attr: "property", content: "1200" },
   { key: "og:image:height", attr: "property", content: "630" },
   { key: "twitter:card", attr: "name", content: "summary_large_image" },
   { key: "twitter:title", attr: "name", content: title },
   { key: "twitter:description", attr: "name", content: description },
-  { key: "twitter:image", attr: "name", content: "https://logpose.cards/og-v4.png" },
+  { key: "twitter:image", attr: "name", content: "https://logpose.cards/og-v5.png" },
 ];
 const tab = "inline-flex h-[38px] items-center whitespace-nowrap rounded-full px-2 text-[15.5px] font-bold tracking-[-0.01em] transition-colors 2xl:h-10 2xl:px-3.5 2xl:text-[17px]";
 const tabOn = "bg-foreground text-background", tabOff = "bg-white/[0.08] text-white hover:bg-white/[0.16]";
@@ -48,6 +48,7 @@ const tabOn = "bg-foreground text-background", tabOff = "bg-white/[0.08] text-wh
     <meta name="theme-color" content="#080808" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {share.map((m) => (m.attr === "property" ? <meta property={m.key} content={m.content} /> : <meta name={m.key} content={m.content} />))}
     {jsonld.map((j) => <script type="application/ld+json" set:html={j} />)}
