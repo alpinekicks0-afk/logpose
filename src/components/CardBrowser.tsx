@@ -104,7 +104,7 @@ export default function CardBrowser({ cards, series, mainSets, seasons, tiers, l
     ...pickSeries.map((v) => ({ v, label: series.find((s) => s.value === v)?.label ?? v, off: () => toggle(setPickSeries, v) })),
     ...pickSets.map((v) => ({ v, label: mainSets.find((s) => s.value === v)?.label ?? v, off: () => toggle(setPickSets, v) })),
     ...pickSeasons.map((v) => ({ v, label: v + " season", off: () => toggle(setPickSeasons, v) })),
-    ...pickTiers.map((v) => ({ v, label: v, off: () => toggle(setPickTiers, v) })),
+    ...pickTiers.map((v) => ({ v, label: tiers.find((t) => t.value === v)?.label ?? v, off: () => toggle(setPickTiers, v) })),
     ...pickLangs.map((v) => ({ v, label: v, off: () => toggle(setPickLangs, v) })),
   ];
   // Before the script has run, show everything so the page works without it.

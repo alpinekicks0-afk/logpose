@@ -37,19 +37,26 @@ const seasons = [...seasonCount].sort((a, b) => b[1].first - a[1].first).map(([v
 const tierCount = new Map<string, number>();
 for (const c of sorted) tierCount.set(c.tier, (tierCount.get(c.tier) ?? 0) + 1);
 // Tiers are listed in a fixed order under small headings: placements from the top down,
-// anniversaries from the first on. A tier not named here lands under "Other", most cards first.
+// anniversaries from the first on. A tier not named here lands under "Other", most cards first,
+// and needs eight cards to earn a row. A tier named here always has its row, however few cards
+// it holds: Crew Alt-Art is three cards so far, Special Manga is four (the three red OP-13 mangas
+// and the gold Gol.D.Roger) and Manga Leader is three so far.
+// The main set rarities are in the order the owner asked for; PRB-01 Manga Reprint was not in that
+// list and stays directly under Manga Rare, where it was.
 const TIER_ORDER: [string, string[]][] = [
   ["Placement", ["Champion", "Top 8", "Top 16", "Top 64", "Store Winner", "Participation"]],
   ["Prize packs", ["Top Player Pack", "Finalist", "Textured Finalist Pack"]],
-  ["Main set rarities", ["SP Card", "Wanted SP", "Manga Rare", "PRB-01 Manga Reprint", "Event Manga", "Treasure Rare", "Chinese TR", "French TR", "Leader Alt-Art", "Alt-Art", "Secret Rare"]],
+  ["Main set rarities", ["Crew Alt-Art", "Special Manga", "Manga Rare", "PRB-01 Manga Reprint", "Manga Leader", "Event Manga", "SP Card", "Wanted SP", "Treasure Rare", "Chinese TR", "French TR", "Leader Alt-Art", "Alt-Art", "Secret Rare"]],
   ["Anniversary sets", ["1st Anniversary Set (EN)", "2nd Anniversary Set (EN)", "2nd ANNIVERSARY SET (JP)", "3rd ANNIVERSARY SET (JP)", "25th Anniversary Edition", "Anime 25th parallel"]],
   ["Other promos", ["Round1 collaboration 2026", "Premium Card Collection -Kumamoto Prefecture Special-", "Storage Box Set premium foil"]],
 ];
+// A row can read differently from the label the catalog prints on the cards under it.
+const TIER_LABEL: Record<string, string> = { "Crew Alt-Art": "Crew Alternate" };
 const tierPlace = new Map(TIER_ORDER.flatMap(([group, names], g) => names.map((name, i) => [name, { group, rank: g * 100 + i }] as const)));
 const tiers = [...tierCount]
-  .filter(([t, n]) => t && n >= 8)
+  .filter(([t, n]) => t && (n >= 8 || tierPlace.has(t)))
   .sort((a, b) => (tierPlace.get(a[0])?.rank ?? 1e6) - (tierPlace.get(b[0])?.rank ?? 1e6) || b[1] - a[1])
-  .map(([value, count]) => ({ value, label: value, count, group: tierPlace.get(value)?.group ?? "Other" }));
+  .map(([value, count]) => ({ value, label: TIER_LABEL[value] ?? value, count, group: tierPlace.get(value)?.group ?? "Other" }));
 const langCount = new Map<string, number>();
 for (const c of cards) if (c.l) langCount.set(c.l, (langCount.get(c.l) ?? 0) + 1);
 const languages = [...langCount].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, label: value, count }));
