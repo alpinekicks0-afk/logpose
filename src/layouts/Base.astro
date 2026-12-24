@@ -34,6 +34,16 @@ const share: Meta[] = metas.length || noindex ? metas : [
   { key: "twitter:description", attr: "name", content: description },
   { key: "twitter:image", attr: "name", content: "https://logpose.cards/og-v5.png" },
 ];
+// Cloudflare builds every branch except main as a preview with its own address
+// (<branch>-logpose.alpinekicks0.workers.dev, the rule .github/workflows/preview-check.yml uses).
+// A picture that is new on the branch is not on the live site yet, so a link preview that
+// asks logpose.cards for it gets nothing and shows an empty box. On a preview build the
+// share picture points at the preview's own copy. Builds of main, and local builds, are unchanged.
+const LIVE = "https://logpose.cards";
+const branch = process.env.WORKERS_CI_BRANCH ?? "";
+const previewOrigin = branch && branch !== "main" ? `https://${branch.toLowerCase().replace(/[^a-z0-9]/g, "-")}-logpose.alpinekicks0.workers.dev` : "";
+const shared: Meta[] = !previewOrigin ? share : share.map((m) =>
+  (m.key === "og:image" || m.key === "twitter:image") && m.content.startsWith(LIVE + "/") ? { ...m, content: previewOrigin + m.content.slice(LIVE.length) } : m);
 const tab = "inline-flex h-[38px] items-center whitespace-nowrap rounded-full px-2 text-[15.5px] font-bold tracking-[-0.01em] transition-colors 2xl:h-10 2xl:px-3.5 2xl:text-[17px]";
 const tabOn = "bg-foreground text-background", tabOff = "bg-white/[0.08] text-white hover:bg-white/[0.16]";
 ---
@@ -50,7 +60,7 @@ const tabOn = "bg-foreground text-background", tabOff = "bg-white/[0.08] text-wh
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    {share.map((m) => (m.attr === "property" ? <meta property={m.key} content={m.content} /> : <meta name={m.key} content={m.content} />))}
+    {shared.map((m) => (m.attr === "property" ? <meta property={m.key} content={m.content} /> : <meta name={m.key} content={m.content} />))}
     {jsonld.map((j) => <script type="application/ld+json" set:html={j} />)}
     <slot name="head" />
   </head>
