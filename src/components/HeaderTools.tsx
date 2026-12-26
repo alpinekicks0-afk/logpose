@@ -62,7 +62,15 @@ const searchNamed = (list: Named[], q: string) => {
 /** The search palette and the phone menu. The rest of the header is plain HTML. */
 const EXAMPLES = ["Luffy", "OP05-119", "Top 16", "Treasure Cup", "Manga Rare"];
 
-export default function HeaderTools({ nav, current }: { nav: NavItem[]; current?: string }) {
+// The search box in the top bar. Other pages: an icon on phones, a box from tablet width up.
+const BOX = "hidden h-[34px] w-60 shrink-0 items-center lg:w-auto xl:ml-2.5 xl:min-w-[150px] xl:flex-1 gap-2 rounded-lg border border-input bg-[#0e0e0e] px-3 text-[13.5px] text-muted-foreground transition-colors hover:border-ring md:flex";
+// The home page has no logo in the bar, so the box is there at every width and takes the spare
+// room on phones and tablets. On wide screens the page buttons widen into the logo's room instead:
+// the bar's nav grows 2 parts to this box's 3 (4 on the widest screens), which leaves the box and
+// the Account button where they sit on every other page, to within 2px.
+const BOX_HOME = "flex h-[34px] min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg border border-input bg-[#0e0e0e] px-3 text-[13.5px] text-muted-foreground transition-colors hover:border-ring lg:flex-none xl:ml-2.5 xl:min-w-[150px] xl:flex-[3_1_0%] 2xl:flex-[4_1_0%]";
+
+export default function HeaderTools({ nav, current, home = false }: { nav: NavItem[]; current?: string; /** the home page's bar, which has no logo */ home?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState<Index>(EMPTY);
@@ -103,15 +111,17 @@ export default function HeaderTools({ nav, current }: { nav: NavItem[]; current?
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-[34px] w-60 shrink-0 items-center lg:w-auto xl:ml-2.5 xl:min-w-[150px] xl:flex-1 gap-2 rounded-lg border border-input bg-[#0e0e0e] px-3 text-[13.5px] text-muted-foreground transition-colors hover:border-ring md:flex"
+        className={home ? BOX_HOME : BOX}
       >
-        <Search className="size-[15px]" />
+        <Search className={home ? "size-[15px] shrink-0" : "size-[15px]"} />
         <span className="flex-1 whitespace-nowrap text-left">Search<span className="lg:hidden xl:inline"> cards</span></span>
-        <kbd className="num rounded-[5px] border border-border px-1.5 py-px text-[11px] lg:hidden xl:inline">/</kbd>
+        <kbd className={"num rounded-[5px] border border-border px-1.5 py-px text-[11px] lg:hidden xl:inline" + (home ? " max-md:hidden" : "")}>/</kbd>
       </button>
-      <Button variant="ghost" size="icon" className="rounded-lg md:hidden" aria-label="Search cards" onClick={() => setOpen(true)}>
-        <Search />
-      </Button>
+      {!home && (
+        <Button variant="ghost" size="icon" className="rounded-lg md:hidden" aria-label="Search cards" onClick={() => setOpen(true)}>
+          <Search />
+        </Button>
+      )}
 
       <Sheet>
         <SheetTrigger asChild>
