@@ -10,7 +10,12 @@ import vm from "node:vm";
 
 const ROOT = path.resolve("public");
 
-export type Dist = { schedule: string; perEvent: number; placement?: string };
+/**
+ * An estimate of the copies a store-level round handed out, for a round the documented count leaves out.
+ * It never enters a population: the card's own page shows it beside the documented count, and nothing else reads it.
+ */
+export type StoreEstimate = { copies: number; low?: number; high?: number; basis?: string; note: string; links?: { title: string; url: string }[] };
+export type Dist = { schedule: string; perEvent: number; placement?: string; est?: StoreEstimate };
 export type Gap = { status?: string; title: string; text: string };
 export type Card = {
   name: string;

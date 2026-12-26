@@ -9,6 +9,7 @@ import { allPaths, readCard, readPage, type Crumb } from "@/lib/legacy";
 import {
   CARDS, CARD_SLUGS, ICONIC_ART, MS_RELEASE, REGIONS, SCHEDULES, SRC, TAB_NAMES, TAB_SLUG, sectionHref,
   SECTIONS, artistNames, cardHref, isExact, played, popKey, popText, tabOf, tilesFor, totals,
+  type Gap, type StoreEstimate,
 } from "@/lib/catalog";
 import { popHint } from "@/lib/site";
 import { STORIES } from "@/lib/stories";
@@ -72,6 +73,37 @@ const countFacts: [string, string][] = isMS ? [] : [
   ...(c.pulled ? [["Boxes made", fmt(c.pulled.boxes)], ["Boxes containing this card", fmt(c.pulled.withCard)]] as [string, string][] : []),
   ...(c.pulled ? [] : [["Events distributing it", (t.events ? `${t.ongoing ? `${t.eventsToDate} played of ${t.events}` : t.events}${t.unknown ? " + channels with no published count" : ""}` : t.unknown ? "Channels with no published count" : "0")] as [string, string]]),
 ];
+const noCount = c.uncountable || (t.unknown && !t.events);
+
+// Store rounds the documented count leaves out, where the catalog carries an estimate for them.
+// The estimate, and the total built on it, are shown on this page and its full data page and nowhere
+// else: every list, tile and search result keeps showing the documented count alone.
+const estRows = isMS || noCount || c.popOverride || c.packs ? [] : (c.dist ?? []).filter((d) => d.est && SCHEDULES[d.schedule]?.storeLevel);
+const est = estRows.length
+  ? (() => {
+      const sum = (pick: (e: StoreEstimate) => number) => estRows.reduce((n, d) => n + pick(d.est!), 0);
+      const copies = sum((e) => e.copies), low = sum((e) => e.low ?? e.copies), high = sum((e) => e.high ?? e.copies);
+      // An estimate with a range is a rounded figure, so the total built on it is rounded to the nearest ten too.
+      const ranged = low !== high;
+      const round = (n: number) => (ranged ? Math.round(n / 10) * 10 : n);
+      const documented = t.ongoing ? t.toDate : t.all;
+      return { copies, low, high, ranged, total: round(documented + copies), totalLow: round(documented + low), totalHigh: round(documented + high) };
+    })()
+  : null;
+const EST_STORE = "Est. Store Championship total";
+const EST_TOTAL = t.ongoing ? "Est. total population so far" : "Est. total population";
+// Each figure with its likely range, where it has one.
+const estFacts: [string, string, string][] = est
+  ? [
+      [EST_STORE, `≈${fmt(est.copies)}`, est.ranged ? `likely ${fmt(est.low)}–${fmt(est.high)}` : ""],
+      [EST_TOTAL, `≈${fmt(est.total)}`, est.ranged ? `likely ${fmt(est.totalLow)}–${fmt(est.totalHigh)}` : ""],
+    ]
+  : [];
+const estBasis = [...new Set(estRows.map((d) => d.est!.basis).filter(Boolean))].join("; ");
+const estLinks = estRows.flatMap((d) => d.est!.links ?? []);
+// The sources of the store rounds that carry an estimate, to find the note that speaks of the same round.
+const estSources = estRows.map((d) => SCHEDULES[d.schedule].src);
+const isEstGap = (g: Gap) => g.status !== "ruled-out" && estSources.some((k) => g.text.includes(`[${k}]`));
 
 // The event table: one block per event series, with a subtotal per region.
 const sources = (c.sources ?? []).filter((k) => SRC[k]);
@@ -84,7 +116,10 @@ for (const d of isMS ? [] : c.dist ?? []) {
   if (!s) continue;
   rows.push({ kind: "head", text: `${s.season} — ${s.label} · ${d.placement ?? ""}`, src: srcNum(s.src) });
   if (s.storeLevel) {
-    rows.push({ kind: "note", text: `Run by local stores worldwide (${s.period ?? ""}). Bandai does not publish how many stores ran one, so these copies cannot be counted.`, copies: `${d.perEvent} / store`, src: srcNum(s.src) });
+    const text = est && d.est
+      ? `Run by local stores (${s.period ?? ""}). These copies are not part of the documented count. Log Pose estimates about ${fmt(d.est.copies)} of them: see the estimate below.`
+      : `Run by local stores worldwide (${s.period ?? ""}). Bandai does not publish how many stores ran one, so these copies cannot be counted.`;
+    rows.push({ kind: "note", text, copies: `${d.perEvent} / store`, src: srcNum(s.src) });
     continue;
   }
   if (!s.events.length && s.count) {
@@ -103,7 +138,6 @@ for (const d of isMS ? [] : c.dist ?? []) {
   }
   rows.push({ kind: "strong", text: `${s.label} — ${s.events.length} event${s.events.length === 1 ? "" : "s"} × ${d.perEvent || "n/a"}`, copies: d.perEvent ? fmt(s.events.length * d.perEvent) : "n/a" });
 }
-const noCount = c.uncountable || (t.unknown && !t.events);
 const totalRows: [string, string][] = isMS ? [] : noCount
   ? [["Documented total — no published count (see notes)", "unpublished"]]
   : t.ongoing
@@ -209,6 +243,16 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
       <div>
         <div class:list={["num font-semibold leading-none tracking-[-0.04em]", unpublished ? "text-[26px] text-muted-foreground" : "text-[52px]"]} title={popHint(pop)}>{unpublished ? "Unpublished" : pop}</div>
         <small class="mt-2 block text-xs text-subtle">{unpublished ? "The printing is confirmed, but no print run was published" : isMS ? "As stated for this printing" : isExact(c) ? "An exact count: the placement says how many exist" : pop.includes("+") ? "At least this many. More may exist that can't be counted" : "Counted from Bandai's published pages"}{!unpublished && <> · <a class="underline underline-offset-2 hover:text-foreground" href="/glossary/">what the symbols mean</a></>}</small>
+        {est && (
+          <div class="mt-4 border-t border-border pt-3" data-estimate>
+            <dl class="text-[12.5px]">
+              {estFacts.map(([k, v]) => (
+                <div class="flex items-baseline justify-between gap-3 py-1"><dt class="text-muted-foreground">{k}</dt><dd class="num shrink-0 font-medium">{v}</dd></div>
+              ))}
+            </dl>
+            <small class="mt-1.5 block text-xs text-subtle">Log Pose estimates, not official counts · <a class="underline underline-offset-2 hover:text-foreground" href={`${self}data/#estimate`}>how they were worked out</a></small>
+          </div>
+        )}
       </div>
     </Card>
 
@@ -298,13 +342,19 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
                 <dt class="shrink-0 text-muted-foreground">{k}</dt><dd class="text-right font-medium">{v}</dd>
               </div>
             ))}
+            {estFacts.map(([k, v, range]) => (
+              <div class="flex justify-between gap-4 border-t border-border py-2.5 text-[13px]">
+                <dt class="shrink-0 text-muted-foreground">{k}</dt><dd class="text-right font-medium"><span class="num">{v}</span>{range && <span class="whitespace-nowrap font-normal text-muted-foreground"> · {range}</span>}</dd>
+              </div>
+            ))}
           </dl>
+          {est && <p class="border-t border-border pt-2.5 text-xs text-subtle">The two estimates are Log Pose's own, not official counts. <a class="underline underline-offset-2 hover:text-foreground" href="#estimate">How they were worked out</a></p>}
         </CardContent>
       </Card>
     )}
       </div>
       {hasEvents && (
-      <div data-panel="events">
+      <div data-panel="events" class={est ? "space-y-2.5" : undefined}>
     {!isMS && !c.pulled && (c.dist ?? []).length > 0 && (
       <details class={fold} open>
         <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Every event where this {c.fromSet ? "set" : sheet ? "sheet" : "card"} was awarded</span><span class="num text-xs text-subtle">{t.unknown && !t.events ? "no countable events" : plural(t.events, "event")}</span></summary>
@@ -344,6 +394,37 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
           </table>
         </div>
         )}
+      </details>
+    )}
+    {est && (
+      <details class={fold} open id="estimate">
+        <summary class={foldHead}><span class="text-[15px] font-semibold tracking-[-0.01em]">Store Championship estimate</span><span class="text-xs text-subtle">not an official count</span></summary>
+        <div class="border-t border-border p-6">
+          <dl class="grid gap-x-10 gap-y-5 sm:grid-cols-3">
+            <div>
+              <dt class={caps}>{popLabel}</dt>
+              <dd class="num mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em]">{pop}</dd>
+              <dd class="mt-2 text-xs text-subtle">The official count, and the only number shown on the rest of the site</dd>
+            </div>
+            <div>
+              <dt class={caps}>{EST_STORE}</dt>
+              <dd class="num mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em]">{estFacts[0][1]}</dd>
+              <dd class="mt-2 text-xs text-subtle">{estBasis}{estBasis && estFacts[0][2] && " · "}<span class="whitespace-nowrap">{estFacts[0][2]}</span></dd>
+            </div>
+            <div>
+              <dt class={caps}>{EST_TOTAL}</dt>
+              <dd class="num mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em]">{estFacts[1][1]}</dd>
+              <dd class="mt-2 text-xs text-subtle">{popLabel} plus the estimate{estFacts[1][2] && " · "}<span class="whitespace-nowrap">{estFacts[1][2]}</span></dd>
+            </div>
+          </dl>
+          {estRows.map((d) => <p class="mt-5 max-w-[90ch] text-[13.5px] text-muted-foreground">{cite(d.est!.note)}</p>)}
+          <p class="mt-3 max-w-[90ch] text-[13.5px] text-muted-foreground">{EST_TOTAL} adds this estimate to the {popLabel.toLowerCase()}. Anything else listed under "Where the count can't go" is still left out.</p>
+          {estLinks.length > 0 && (
+            <p class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+              {estLinks.map((l) => <a href={l.url} rel="nofollow noopener" target="_blank" class="inline-flex items-start gap-1.5 text-muted-foreground hover:text-foreground"><ExternalLink className="mt-[3px] size-3 shrink-0" />{l.title}</a>)}
+            </p>
+          )}
+        </div>
       </details>
     )}
       </div>
@@ -394,9 +475,9 @@ const pill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-in
         <div class="grid gap-x-10 gap-y-5 border-t border-border p-6 md:grid-cols-2">
           {c.gaps!.map((g) => (
             <div>
-              <Badge variant="outline" className="rounded-full font-normal text-muted-foreground">{g.status === "ruled-out" ? "Checked · 0 copies" : "Adds copies · no number"}</Badge>
+              <Badge variant="outline" className="rounded-full font-normal text-muted-foreground">{g.status === "ruled-out" ? "Checked · 0 copies" : isEstGap(g) ? "Adds copies · estimated" : "Adds copies · no number"}</Badge>
               <h3 class="mt-2 font-medium">{g.title}</h3>
-              <p class="mt-1 text-[13.5px] text-muted-foreground">{cite(g.text)}</p>
+              <p class="mt-1 text-[13.5px] text-muted-foreground">{cite(g.text)}{isEstGap(g) && <> <a class={link} href="#estimate">See the estimate</a>.</>}</p>
             </div>
           ))}
         </div>
